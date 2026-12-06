@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.translation import get_language
+from django.utils.translation import get_language, ngettext
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
@@ -64,6 +64,7 @@ def batch_detail(request, pk):
         {
             **_progress_context(batch),
             "review": rows.filter(state=ImportRow.State.REVIEW),
+            "lists": services.list_overview(batch),
             "added": rows.filter(state=ImportRow.State.ADDED),
         },
     )
@@ -99,3 +100,42 @@ def resolve_row(request, pk, row_pk):
     except services.ImportFailed as error:
         messages.error(request, str(error))
     return redirect(reverse("imports:batch", args=[batch.pk]) + "#review")
+
+
+@login_required
+@require_POST
+def confirm_lists(request, pk):
+    """Save each list's city and start matching."""
+    batch = _batch_for(request.user, pk)
+    names = list(batch.list_cities or {})
+    cities = {}
+    for index, name in enumerate(names):
+        cities[name] = request.POST.get(f"city-{index}", "")
+    services.confirm_lists(batch, cities)
+    return redirect("imports:batch", pk=batch.pk)
+
+
+@login_required
+@require_POST
+def rematch_list(request, pk):
+    """Search one list's unsure and unmatched entries again, in the city given."""
+    batch = _batch_for(request.user, pk)
+    try:
+        count = services.rematch_list(
+            batch,
+            list_name=request.POST.get("list_name", ""),
+            city=request.POST.get("city", ""),
+        )
+    except services.ImportFailed as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(
+            request,
+            ngettext(
+                "%(count)s place will be searched again.",
+                "%(count)s places will be searched again.",
+                count,
+            )
+            % {"count": count},
+        )
+    return redirect("imports:batch", pk=batch.pk)

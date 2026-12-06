@@ -784,3 +784,29 @@ a.app-link-row::after {
   color: var(--bs-secondary-color);
   text-decoration: line-through;
 }
+
+/* An import's lists, each with a city to search again in. */
+.app-list-row {
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--app-separator);
+}
+
+.app-group > .app-list-row:first-child {
+  border-top: 0;
+}
+
+.app-inline-form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.app-inline-form .bootstrap-field {
+  flex: 1;
+}
+
+.app-inline-form .btn {
+  flex: none;
+  min-height: 2.75rem;
+}

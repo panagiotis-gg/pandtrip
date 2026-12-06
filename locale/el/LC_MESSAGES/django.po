@@ -1019,3 +1019,61 @@ msgid "Moved %(count)s stop by %(minutes)s minutes."
 msgid_plural "Moved %(count)s stops by %(minutes)s minutes."
 msgstr[0] "Μετακινήθηκε %(count)s στάση κατά %(minutes)s λεπτά."
 msgstr[1] "Μετακινήθηκαν %(count)s στάσεις κατά %(minutes)s λεπτά."
+
+msgid "This CSV file isn't a Google Maps list: it has no URL column."
+msgstr ""
+"Αυτό το αρχείο CSV δεν είναι λίστα του Google Maps: δεν έχει στήλη URL."
+
+msgid ""
+"%(matched)s on the map · %(unmatched)s kept as in Google Maps · %(review)s "
+"to choose"
+msgstr ""
+"%(matched)s στον χάρτη · %(unmatched)s όπως στο Google Maps · %(review)s για"
+" επιλογή"
+
+msgid "City for %(name)s"
+msgstr "Πόλη για: %(name)s"
+
+msgid "Lists"
+msgstr "Λίστες"
+
+msgid ""
+"Most saved places in Google lists have no pin, so the map searches them by "
+"name. Telling it each list's city finds far more of them. Leave a list empty"
+" if its places are in many cities."
+msgstr ""
+"Τα περισσότερα μέρη στις λίστες του Google δεν έχουν πινέζα, οπότε ο χάρτης "
+"τα ψάχνει με το όνομα. Αν δώσετε την πόλη κάθε λίστας, βρίσκονται πολύ "
+"περισσότερα. Αφήστε κενό μια λίστα με μέρη σε πολλές πόλεις."
+
+msgid ""
+"Places not found on the map are kept as in Google Maps, without opening "
+"hours or a position for “near me”. Give a list its city and search again: "
+"places found are upgraded, keeping your notes and plans."
+msgstr ""
+"Όσα μέρη δεν βρέθηκαν στον χάρτη κρατήθηκαν όπως στο Google Maps, χωρίς "
+"ωράριο και θέση για το «Κοντά μου». Δώστε την πόλη μιας λίστας και ψάξτε "
+"ξανά: όσα βρεθούν αναβαθμίζονται και κρατούν τις σημειώσεις και τα πλάνα "
+"σας."
+
+msgid "Search again"
+msgstr "Νέα αναζήτηση"
+
+msgid "Start matching"
+msgstr "Έναρξη αντιστοίχισης"
+
+msgid "That list isn't in this import."
+msgstr "Αυτή η λίστα δεν ανήκει σε αυτή την εισαγωγή."
+
+msgid "Where are these lists?"
+msgstr "Πού είναι αυτές οι λίστες;"
+
+msgid "%(total)s place"
+msgid_plural "%(total)s places"
+msgstr[0] "%(total)s μέρος"
+msgstr[1] "%(total)s μέρη"
+
+msgid "%(count)s place will be searched again."
+msgid_plural "%(count)s places will be searched again."
+msgstr[0] "Θα γίνει νέα αναζήτηση για %(count)s μέρος."
+msgstr[1] "Θα γίνει νέα αναζήτηση για %(count)s μέρη."

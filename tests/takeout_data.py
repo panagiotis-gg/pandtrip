@@ -73,3 +73,66 @@ def takeout_zip(extra=None):
         for name, data in (extra or {}).items():
             archive.writestr(name, data)
     return buffer.getvalue()
+
+
+# A Greek account's export: Google names folders, files and columns in the account's language.
+GREEK_LIST_CSV = (
+    "﻿Τίτλος,Σημείωση,URL,Ετικέτες,Σχόλιο\n"
+    "Ακρόπολη,Νωρίς το πρωί,https://www.google.com/maps/place/Acropolis/data=!4m2!3m1!1s0x14:0x7,,\n"
+    'Πινέζα,,"https://www.google.com/maps/search/37.9715,23.7257",,\n'
+    ",,,Ετικέτα μόνο,\n"
+)
+
+GOOGLE_NOTICE_EL = "Δεν υπάρχουν διαθέσιμες πληροφορίες τοποθεσίας γι' αυτό το αποθηκευμένο μέρος"
+
+GREEK_SAVED_PLACES = {
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [23.7257, 37.9715]},
+            "properties": {
+                "google_maps_url": "http://maps.google.com/?cid=1",
+                "location": {"name": "Μουσείο Ακρόπολης", "address": "Αθήνα"},
+            },
+        },
+        {
+            # Google lost this one's details but kept what was searched for.
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [0, 0]},
+            "properties": {
+                "google_maps_url": "http://maps.google.com/?q=Taverna+Psaras,+Plaka&ftid=0x1:0x2",
+                "Comment": GOOGLE_NOTICE_EL,
+            },
+        },
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [0, 0]},
+            "properties": {
+                "google_maps_url": "http://maps.google.com/?q=37.97,23.72",
+                "Comment": GOOGLE_NOTICE_EL,
+            },
+        },
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [0, 0]},
+            "properties": {"google_maps_url": "http://maps.google.com/?ftid=0x3:0x4"},
+        },
+    ],
+}
+
+
+def greek_takeout_zip():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr(
+            "Takeout/Saved/Μέρη που θέλετε να επισκεφτείτε.csv", GREEK_LIST_CSV.encode()
+        )
+        archive.writestr(
+            "Takeout/Χάρτες (τα μέρη σας)/Αποθηκευμένα μέρη.json",
+            json.dumps(GREEK_SAVED_PLACES).encode(),
+        )
+        # Other products' files that happen to be CSV or JSON are skipped.
+        archive.writestr("Takeout/Contacts/contacts.csv", b"Name,Email\nA,a@example.com\n")
+        archive.writestr("Takeout/Profile/profile.json", b'{"displayName": "x"}')
+    return buffer.getvalue()

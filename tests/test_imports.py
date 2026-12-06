@@ -1,3 +1,4 @@
+from datetime import time
 from unittest.mock import patch
 
 import pytest
@@ -21,10 +22,14 @@ MUSEUM_FOUND = found(MUSEUM)
 OTHER_CAFE = found({**PASTEIS, "osm_id": 99, "name": "Pastelaria Lisboa", "namedetails": {}})
 
 
-def start(user, data=None, name="takeout.zip", city="Lisboa"):
-    return services.start_import(
+def start(user, data=None, name="takeout.zip", city="Lisboa", ready=True):
+    batch = services.start_import(
         user, file_name=name, data=data or takeout_zip(), city_hint=city, language="en"
     )
+    if ready:
+        # As if the person accepted the cities suggested for each list.
+        services.confirm_lists(batch, batch.list_cities)
+    return batch
 
 
 def fake_map(query, *, near="", language="en", around=None):
@@ -96,12 +101,25 @@ def test_starting_an_import_reads_every_row_and_waits_to_match(user):
 
 
 def test_the_same_file_twice_points_to_the_first_import(user):
-    first = start(user)
+    complete = LIST_CSV.replace(",Just a note,,,\n", "").encode()
+    first = start(user, data=complete, name="list.csv")
 
     with pytest.raises(services.AlreadyImported) as raised:
-        start(user)
+        start(user, data=complete, name="list.csv")
 
     assert raised.value.batch == first
+
+
+def test_a_file_only_partly_read_before_can_be_imported_again(user):
+    first = start(user)  # two of its rows couldn't be read
+    with patch("apps.imports.services.osm.search", side_effect=fake_map):
+        services.process_some(first, seconds=60, limit=100)
+
+    again = start(user)
+
+    assert again != first
+    assert again.rows.filter(state="duplicate").count() == 6
+    assert again.rows.filter(state="pending").count() == 0
 
 
 def test_a_file_that_is_not_takeout_explains_itself(user):
@@ -306,3 +324,148 @@ def test_imported_places_open_their_google_maps_link(owner_client, user):
     content = owner_client.get(reverse("places:detail", args=[saved.pk])).content.decode()
 
     assert "https://www.google.com/maps/place/Time+Out+Market/" in content
+
+
+# Cities per list
+
+LONDON_CSV = b"Title,URL\nTate,\n"
+
+
+def test_each_list_gets_the_city_its_name_mentions_or_the_one_given(user):
+    data = takeout_zip({"Takeout/Saved/Activities in London.csv": LONDON_CSV})
+
+    batch = start(user, data=data, ready=False)
+
+    assert batch.list_cities == {
+        "Activities in London": "London",
+        "Lisbon food": "Lisboa",
+        "Saved Places": "Lisboa",
+    }
+    assert not batch.lists_ready
+
+
+def test_matching_waits_until_the_lists_are_confirmed(user):
+    batch = start(user, ready=False)
+    with patch("apps.imports.services.osm.search", side_effect=fake_map) as search:
+        services.process_some(batch, seconds=60, limit=100)
+
+    search.assert_not_called()
+    assert batch.rows.filter(state="pending").count() == 6
+
+
+def test_each_list_is_searched_in_its_own_city(user):
+    data = takeout_zip({"Takeout/Saved/Activities in London.csv": LONDON_CSV})
+    batch = start(user, data=data, ready=False)
+    services.confirm_lists(batch, {**batch.list_cities, "Lisbon food": "Lisboa centro"})
+
+    with patch("apps.imports.services.osm.search", side_effect=fake_map) as search:
+        services.process_some(batch, seconds=60, limit=100)
+
+    calls = {call.args[0]: call.kwargs["near"] for call in search.call_args_list}
+    assert calls["Tate"] == "London"
+    assert calls["Pastéis de Belém"] == "Lisboa centro"
+
+
+def test_the_list_step_is_shown_before_matching(owner_client, user):
+    batch = start(user, ready=False)
+    url = reverse("imports:batch", args=[batch.pk])
+
+    content = owner_client.get(url).content.decode()
+    assert "Where are these lists?" in content
+    assert "hx-post" not in content
+
+    owner_client.post(reverse("imports:confirm_lists", args=[batch.pk]), {"city-0": "Porto"})
+    batch.refresh_from_db()
+    assert batch.lists_ready
+    assert "Porto" in batch.list_cities.values()
+
+
+def run_all(batch, answers=fake_map):
+    with patch("apps.imports.services.osm.search", side_effect=answers):
+        services.process_some(batch, seconds=60, limit=100)
+
+
+def test_searching_a_list_again_upgrades_places_kept_from_google(user, trip):
+    from apps.trips import itinerary
+
+    batch = start(user, data=LIST_CSV.encode(), name="list.csv", city="")
+    run_all(batch, answers=lambda *a, **k: [])  # nothing found anywhere the first time
+    kept = SavedPlace.objects.get(place__name="Pastéis de Belém")
+    assert kept.place.source == Place.Source.GOOGLE
+    from apps.places import services as place_services
+
+    place_services.set_note(user, kept, version=kept.version, note="Go early")
+    kept.refresh_from_db()
+    stop = itinerary.add_item(
+        user, trip, date=trip.stops.get().starts_on, starts_at=time(10), ends_at=time(11),
+        saved_place=kept,
+    )  # fmt: skip
+
+    count = services.rematch_list(batch, list_name="list", city="Lisboa")
+    run_all(batch)
+
+    assert count == 2  # the two named entries; the dropped pin has no name to search
+    kept.refresh_from_db()
+    assert kept.place.osm_id == 1234567
+    assert (kept.note, kept.status) == ("Go early", "scheduled")
+    stop.refresh_from_db()
+    assert stop.place == kept.place
+    assert not Place.objects.filter(source=Place.Source.GOOGLE, name="Pastéis de Belém").exists()
+
+
+def test_searching_again_merges_with_a_place_already_saved(user):
+    batch = start(user, data=LIST_CSV.encode(), name="list.csv", city="")
+    run_all(batch, answers=lambda *a, **k: [])
+    place_services.save_from_osm(user, PASTEIS_FOUND)
+
+    services.rematch_list(batch, list_name="list", city="Lisboa")
+    run_all(batch)
+
+    assert SavedPlace.objects.filter(place__osm_id=1234567).count() == 1
+    assert not SavedPlace.objects.filter(
+        place__name="Pastéis de Belém", place__source="google"
+    ).exists()
+
+
+def test_unsure_entries_kept_before_offer_no_skip(owner_client, user):
+    batch = start(user, data=LIST_CSV.encode(), name="list.csv", city="")
+    run_all(batch, answers=lambda *a, **k: [])
+    twin = found({**PASTEIS, "osm_id": 2, "lat": "38.70", "lon": "-9.10"})
+    services.rematch_list(batch, list_name="list", city="Lisboa")
+    run_all(batch, answers=lambda *a, **k: [PASTEIS_FOUND, twin])
+    row = batch.rows.get(state="review", name="Pastéis de Belém")
+
+    content = owner_client.get(reverse("imports:batch", args=[batch.pk])).content.decode()
+    assert 'value="skip"' not in content
+
+    services.resolve(row, choice="skip")
+    assert SavedPlace.objects.filter(place__name="Pastéis de Belém").exists()
+
+
+def test_searching_again_needs_a_list_from_this_import(user):
+    batch = start(user)
+
+    with pytest.raises(services.ImportFailed):
+        services.rematch_list(batch, list_name="Someone else's list", city="Rome")
+
+
+def test_the_lists_section_offers_to_search_again(owner_client, user):
+    batch = start(user, data=LIST_CSV.encode(), name="list.csv", city="")
+    run_all(batch, answers=lambda *a, **k: [])
+
+    content = owner_client.get(reverse("imports:batch", args=[batch.pk])).content.decode()
+
+    assert "Search again" in content
+    owner_client.post(
+        reverse("imports:rematch_list", args=[batch.pk]), {"list_name": "list", "city": "Lisboa"}
+    )
+    assert batch.rows.filter(state="pending").count() == 2
+
+
+def test_an_import_from_before_cities_per_list_can_search_again(user):
+    batch = start(user, data=LIST_CSV.encode(), name="list.csv", city="")
+    run_all(batch, answers=lambda *a, **k: [])
+    batch.list_cities = {}
+    batch.save()
+
+    assert services.rematch_list(batch, list_name="list", city="Lisboa") == 2

@@ -7,9 +7,10 @@ the next few entries again and again while it's open, and picks up where it left
 
 import dataclasses
 import hashlib
+import re
 import time
 
-from django.db import transaction
+from django.db import models, transaction
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
@@ -31,6 +32,7 @@ READ_ERRORS = {
     "nothing-saved": gettext_lazy("No saved places were found in this archive."),
     "empty": gettext_lazy("No saved places were found in this file."),
     "bad-zip": gettext_lazy("This zip file couldn't be opened."),
+    "not-a-list": gettext_lazy("This CSV file isn't a Google Maps list: it has no URL column."),
     "unknown-type": gettext_lazy(
         "Upload the Takeout zip, a list's CSV file, or Saved Places.json."
     ),
@@ -54,7 +56,9 @@ def _read_error(code):
 @transaction.atomic
 def start_import(user, *, file_name, data, city_hint, language):
     file_hash = hashlib.sha256(data).hexdigest()
-    earlier = ImportBatch.objects.filter(user=user, file_hash=file_hash).first()
+    # The same file again opens the earlier import, unless part of it couldn't be read then: the
+    # reader may have learned since, and places already imported are skipped either way.
+    earlier = ImportBatch.objects.filter(user=user, file_hash=file_hash, unreadable=0).first()
     if earlier is not None:
         raise AlreadyImported(earlier)
     try:
@@ -62,11 +66,17 @@ def start_import(user, *, file_name, data, city_hint, language):
     except takeout.TakeoutError as error:
         raise ImportFailed(_read_error(str(error))) from error
 
+    city_hint = city_hint.strip()[:100]
     batch = ImportBatch.objects.create(
         user=user,
         file_name=file_name[:255],
         file_hash=file_hash,
-        city_hint=city_hint.strip()[:100],
+        city_hint=city_hint,
+        list_cities={
+            name[:200]: guess_city(name) or city_hint
+            for name in dict.fromkeys(row.list_name for row in reading.rows)
+        },
+        lists_ready=False,
         language=language,
         unreadable=reading.unreadable,
     )
@@ -98,6 +108,81 @@ def start_import(user, *, file_name, data, city_hint, language):
     return batch
 
 
+CITY_IN_NAME = re.compile(
+    r"(?:^|\s)(?:in|at|σε|στην|στη|στον|στο|στα)\s+(?P<city>[^\d(][^()]*?)\s*(?:\(\d+\))?$",
+    re.IGNORECASE,
+)
+
+
+def guess_city(list_name):
+    """The city a list's name mentions, such as "Activities in London" or "Φαγητό στην Αθήνα"."""
+    match = CITY_IN_NAME.search(list_name.strip())
+    return match.group("city").strip()[:100] if match else ""
+
+
+def confirm_lists(batch, cities):
+    """The person has seen the lists and their cities: matching can start."""
+    known = set(batch.list_cities or {})
+    batch.list_cities = {name: (cities.get(name) or "").strip()[:100] for name in known}
+    batch.lists_ready = True
+    batch.save(update_fields=["list_cities", "lists_ready"])
+    return batch
+
+
+@transaction.atomic
+def rematch_list(batch, *, list_name, city):
+    """Search one list's unsure and unmatched entries again, in the given city.
+
+    Entries kept as they were in Google Maps are upgraded in place when found, so nothing the
+    person did with them since (status, notes, plans) is lost. Returns how many will be searched.
+    """
+    batch = ImportBatch.objects.select_for_update().get(pk=batch.pk)
+    # Checked against the rows, since imports from before cities per list have none stored.
+    if not batch.rows.filter(list_name=list_name).exists():
+        raise ImportFailed(_("That list isn't in this import."))
+    batch.list_cities = {**batch.list_cities, list_name: city.strip()[:100]}
+    batch.save(update_fields=["list_cities"])
+    again = (
+        batch.rows.filter(list_name=list_name)
+        .exclude(name="")
+        .filter(
+            models.Q(state=ImportRow.State.REVIEW)
+            | models.Q(state=ImportRow.State.ADDED, match=ImportRow.Match.UNMATCHED)
+        )
+    )
+    return again.update(state=ImportRow.State.PENDING, candidates=[], match="")
+
+
+def list_overview(batch):
+    """Each list in the import with its city and how its entries went."""
+    lists = {
+        name: {
+            "name": name,
+            "city": city,
+            "total": 0,
+            "pins": 0,
+            "matched": 0,
+            "unmatched": 0,
+            "review": 0,
+            "pending": 0,
+        }
+        for name, city in (batch.list_cities or {}).items()
+    }
+    for row in batch.rows.only("list_name", "lat", "state", "match"):
+        entry = lists.setdefault(
+            row.list_name,
+            {"name": row.list_name, "city": batch.city_for(row.list_name), "total": 0,
+             "pins": 0, "matched": 0, "unmatched": 0, "review": 0, "pending": 0},
+        )  # fmt: skip
+        entry["total"] += 1
+        entry["pins"] += row.lat is not None
+        entry["matched"] += row.match == ImportRow.Match.CONFIRMED
+        entry["unmatched"] += row.state == ImportRow.State.ADDED and row.match == "unmatched"
+        entry["review"] += row.state == ImportRow.State.REVIEW
+        entry["pending"] += row.state == ImportRow.State.PENDING
+    return sorted(lists.values(), key=lambda entry: -entry["total"])
+
+
 def _row_fields(row):
     return {
         "name": row.name,
@@ -112,6 +197,14 @@ def _row_fields(row):
 
 
 def _store(row, found):
+    if row.saved_place_id is not None:
+        # Searched again after being kept as in Google Maps: upgrade that entry if found.
+        if found is not None:
+            row.saved_place = place_services.rehome(
+                row.saved_place, found, google_url=row.google_url
+            )
+        row.state = ImportRow.State.ADDED
+        return
     saved, created = place_services.save_import(row.batch.user, found=found, **_row_fields(row))
     row.saved_place = saved
     row.state = ImportRow.State.ADDED if created else ImportRow.State.DUPLICATE
@@ -126,7 +219,7 @@ def _match(row, language):
     else:
         results = osm.search(
             row.name,
-            near="" if has_spot else row.batch.city_hint,
+            near="" if has_spot else row.batch.city_for(row.list_name),
             language=language,
             around=(row.lat, row.lon) if has_spot else None,
         )
@@ -143,6 +236,8 @@ def _match(row, language):
 
 def process_some(batch, *, seconds=None, limit=None):
     """Match the next few waiting entries. Returns False if the map's search is unavailable."""
+    if not batch.lists_ready:
+        return True
     seconds = STEP_SECONDS if seconds is None else seconds
     limit = STEP_ROWS if limit is None else limit
     started = time.monotonic()
@@ -172,8 +267,11 @@ def resolve(row, *, choice):
     row = ImportRow.objects.select_for_update().select_related("batch__user").get(pk=row.pk)
     if row.state != ImportRow.State.REVIEW:
         raise ImportFailed(_("This entry was already dealt with."))
-    if choice == "skip":
+    if choice == "skip" and row.saved_place_id is None:
         row.state = ImportRow.State.SKIPPED
+    elif choice == "skip":
+        # Already on the list from the first search: "don't import" means leave it as it was.
+        row.state = ImportRow.State.ADDED
     elif choice == "keep":
         _store(row, None)
     else:

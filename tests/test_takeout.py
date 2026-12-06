@@ -1,11 +1,18 @@
 import io
+import json
 import zipfile
 
 import pytest
 
 from apps.imports import takeout
 
-from .takeout_data import LIST_CSV, saved_places_json, takeout_zip
+from .takeout_data import (
+    GREEK_SAVED_PLACES,
+    LIST_CSV,
+    greek_takeout_zip,
+    saved_places_json,
+    takeout_zip,
+)
 
 
 def test_the_byte_order_mark_google_adds_is_ignored():
@@ -106,7 +113,8 @@ def test_links_by_cid_keep_the_cid():
         ("broken.zip", b"PK not really", "bad-zip"),
         ("Saved Places.json", b"{not json", "not-json"),
         ("Saved Places.json", b'{"type": "Feature"}', "not-geojson"),
-        ("list.csv", b"Title\n", "empty"),
+        ("list.csv", b"Title,Note,URL\n", "empty"),
+        ("contacts.csv", b"Name,Email\n", "not-a-list"),
         ("list.csv", b"\xff\xfe\x00bad", "not-text"),
     ],
 )
@@ -139,3 +147,45 @@ def test_too_many_places_are_refused(monkeypatch):
 
     with pytest.raises(takeout.TakeoutError, match="too-many"):
         takeout.read_upload("list.csv", LIST_CSV.encode())
+
+
+# Exports from accounts in other languages
+
+
+def test_a_greek_export_is_read_like_an_english_one():
+    reading = takeout.read_upload("takeout.zip", greek_takeout_zip())
+
+    lists = {row.list_name for row in reading.rows}
+    assert lists == {"Μέρη που θέλετε να επισκεφτείτε", "Αποθηκευμένα μέρη"}
+    acropolis = next(row for row in reading.rows if row.name == "Ακρόπολη")
+    assert acropolis.note == "Νωρίς το πρωί"
+    # The tag-only row has nothing to import.
+    assert reading.unreadable == 1
+
+
+def test_columns_in_an_unknown_language_are_read_by_google_s_order():
+    text = "Titel X,Notiz X,URL,Tags X,Kommentar X\nKaffee,Gut,https://maps.example/a,,Ja\n"
+
+    rows, _unreadable = takeout.read_list_csv(text, "Liste")
+
+    assert (rows[0].name, rows[0].note) == ("Kaffee", "Gut Ja")
+
+
+def test_starred_places_google_lost_are_recovered_from_their_links():
+    rows, unreadable = takeout.read_saved_places_json(
+        json.dumps(GREEK_SAVED_PLACES), "Αποθηκευμένα μέρη"
+    )
+
+    museum, searched, pinned, link_only = rows
+    assert museum.name == "Μουσείο Ακρόπολης"
+    assert (searched.name, searched.lat) == ("Taverna Psaras, Plaka", None)
+    assert (pinned.lat, pinned.lon) == (37.97, 23.72)
+    assert (link_only.name, link_only.url) == ("", "http://maps.google.com/?ftid=0x3:0x4")
+    # Google's "no location information" notice isn't the person's note.
+    assert searched.note == "" and pinned.note == ""
+    assert unreadable == 0
+
+
+def test_a_csv_that_is_not_a_google_list_is_refused_on_its_own():
+    with pytest.raises(takeout.TakeoutError, match="not-a-list"):
+        takeout.read_upload("contacts.csv", b"Name,Email\nA,a@example.com\n")

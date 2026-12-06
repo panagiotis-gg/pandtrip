@@ -130,6 +130,60 @@ def save_import(user, *, found, name, note, list_name, google_url, lat, lon, add
     return saved, created
 
 
+@transaction.atomic
+def rehome(saved, found, *, google_url=""):
+    """Point a saved place kept from Google Maps at the map's own place, once it's been found.
+
+    The person's status, note and tags stay; stops planned with it follow. If the map's place is
+    already on their list, the two become one. Returns the saved place that remains.
+    """
+    from apps.trips.models import ItineraryItem
+
+    saved = SavedPlace.objects.select_for_update().select_related("place").get(pk=saved.pk)
+    old = saved.place
+    place = _place_from_osm(found)
+    if google_url and not place.google_maps_url:
+        place.google_maps_url = google_url
+        place.save(update_fields=["google_maps_url"])
+    if place.pk == old.pk:
+        return saved
+    before = snapshot(saved, SAVED_FIELDS)
+    existing = SavedPlace.objects.filter(user=saved.user, place=place).first()
+    if existing is not None:
+        ItineraryItem.objects.filter(saved_place=saved).update(saved_place=existing, place=place)
+        record(
+            actor=saved.user,
+            entity=saved,
+            action=ChangeLog.Action.DELETE,
+            before=before,
+        )
+        saved.delete()
+        result = existing
+    else:
+        saved.place = place
+        if saved.category == Category.OTHER:
+            saved.category = place.category
+        saved.version += 1
+        saved.save()
+        ItineraryItem.objects.filter(saved_place=saved).update(place=place)
+        record(
+            actor=saved.user,
+            entity=saved,
+            action=ChangeLog.Action.UPDATE,
+            before=before,
+            after=snapshot(saved, SAVED_FIELDS),
+        )
+        result = saved
+    # The entry kept from Google goes when nothing uses it any more.
+    if (
+        old.source == Place.Source.GOOGLE
+        and not old.saves.exists()
+        and not ItineraryItem.objects.filter(place=old).exists()
+    ):
+        old.delete()
+    return result
+
+
 def _locked(user, saved, version):
     current = SavedPlace.objects.select_for_update().get(pk=saved.pk)
     if current.user_id != user.pk:

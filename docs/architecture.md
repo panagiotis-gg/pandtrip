@@ -246,6 +246,20 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
   Continue button does the same. Rows are locked while matched, so two open tabs don't repeat one.
 - Imported places keep their Google link. The place page offers *Directions* and *Open in Google
   Maps*, which opens that link.
+- **After the first real export** (a Greek account), three things changed. Takeout names columns,
+  folders and files in the account's language («Τίτλος, Σημείωση, URL…», `Χάρτες (τα μέρη
+  σας)/Αποθηκευμένα μέρη.json`), so columns are recognised by heading in several languages or by
+  Google's fixed order, and every CSV and JSON in the zip is read by content, not name. Starred
+  places whose details Google lost (no name, 0,0, Google's own "no location information" text as
+  the comment) are recovered from their link's search text or coordinates, or kept with the link
+  alone; that text is never kept as a note. A file only partly read before can be uploaded again.
+- **Cities per list**: most list entries have no pin, so the city decides the matches. After
+  upload, each list gets a city, guessed from its name ("Activities in London" → London,
+  «Φαγητό στην Αθήνα» → Αθήνα) or taken from the one typed, and matching waits until the person
+  has seen and confirmed them. Afterwards any list can be searched again with a city: its unsure
+  entries, and those kept as in Google Maps, are searched again, and an entry found is upgraded in
+  place (`rehome`), keeping status, note, tags and planned stops; if the map's place was already
+  saved, the two become one. Lists mixing many cities stay hard to match by name alone.
 
 ### As built in M4
 

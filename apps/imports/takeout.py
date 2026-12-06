@@ -3,10 +3,11 @@
 Google offers no way for an app to read saved lists, so people download them from
 takeout.google.com and upload the file here. Two parts of Takeout hold them:
 
-- "Saved": one CSV file per list, with columns such as Title, Note, URL, Tags and Comment.
+- "Saved": one CSV file per list, with columns such as Title, Note, URL, Tags and Comment,
+  headed in the account's language.
   Rows rarely carry coordinates, except dropped pins, whose URL holds them.
 - "Maps (your places)": "Saved Places.json", GeoJSON of starred places, with coordinates and
-  usually an address.
+  usually an address. Both the folder and the file are named in the account's language.
 
 Google has changed both formats before, so everything here is read loosely: column names in any
 case, several known spellings of each field, and rows that can't be read are counted, not fatal.
@@ -108,14 +109,59 @@ def _pick(record, *names):
     return ""
 
 
+# Takeout writes the column headings in the account's language. These are the known ones; others
+# fall back to Google's fixed order: title, note, URL, tags, comment.
+COLUMN_NAMES = {
+    "title": {"title", "name", "τίτλος", "titel", "titre", "título", "titolo"},
+    "note": {"note", "σημείωση", "notiz", "nota", "notitie"},
+    "comment": {"comment", "σχόλιο", "kommentar", "commentaire", "comentario", "commento"},
+    "url": {"url"},
+}
+GOOGLE_ORDER = {"title": 0, "note": 1, "url": 2, "comment": 4}
+
+
+class NotAList(Exception):
+    """A CSV that isn't a Google Maps list, such as one from another part of Takeout."""
+
+
+def _columns(header):
+    """Which column holds what, by heading in any known language, else by Google's order."""
+    headings = [heading.strip().lower() for heading in header]
+    found = {}
+    for field, names in COLUMN_NAMES.items():
+        for index, heading in enumerate(headings):
+            if heading in names:
+                found[field] = index
+                break
+    if "url" not in found:
+        raise NotAList
+    if found["url"] == GOOGLE_ORDER["url"]:
+        for field, index in GOOGLE_ORDER.items():
+            if index < len(headings):
+                found.setdefault(field, index)
+    return found
+
+
 def read_list_csv(text, list_name):
+    reader = csv.reader(io.StringIO(text))
+    header = next(reader, None)
+    if not header:
+        return [], 0
+    columns = _columns(header)
+
+    def cell(record, field):
+        index = columns.get(field)
+        if index is None or index >= len(record):
+            return ""
+        return record[index].strip()
+
     rows, unreadable = [], 0
-    for record in csv.DictReader(io.StringIO(text)):
-        if not any((value or "").strip() for value in record.values() if isinstance(value, str)):
+    for record in reader:
+        if not any(value.strip() for value in record):
             continue
-        url = _pick(record, "url")
-        name = _pick(record, "title", "name")
-        note = " ".join(filter(None, (_pick(record, "note"), _pick(record, "comment"))))
+        url = cell(record, "url")
+        name = cell(record, "title")
+        note = " ".join(filter(None, (cell(record, "note"), cell(record, "comment"))))
         coordinates = coordinates_from_url(url)
         if not name and not coordinates:
             unreadable += 1
@@ -133,7 +179,15 @@ def read_list_csv(text, list_name):
     return rows, unreadable
 
 
-def _feature_coordinates(feature, properties, location):
+# What Google writes in place of a comment when it lost a starred place's details. It isn't the
+# person's note, so it isn't kept as one.
+GOOGLE_NOTICES = {
+    "no location information is available for this saved place",
+    "δεν υπάρχουν διαθέσιμες πληροφορίες τοποθεσίας γι' αυτό το αποθηκευμένο μέρος",
+}
+
+
+def _feature_coordinates(feature, location):
     geo = location.get("Geo Coordinates") or {}
     try:
         if geo:
@@ -141,7 +195,16 @@ def _feature_coordinates(feature, properties, location):
         lon, lat = (feature.get("geometry") or {}).get("coordinates")[:2]
         return _valid(float(lat), float(lon))
     except KeyError, TypeError, ValueError:
-        return coordinates_from_url(_pick(properties, "google_maps_url", "google maps url"))
+        return None
+
+
+def _searched_text(url):
+    """The words in a link like maps.google.com/?q=Some+Place, when they aren't coordinates."""
+    for value in parse_qs(urlparse(url or "").query).get("q", []):
+        value = value.strip()
+        if value and not re.fullmatch(r"-?\d+(?:\.\d+)?,\s*-?\d+(?:\.\d+)?", value):
+            return value[:200]
+    return ""
 
 
 def read_saved_places_json(text, list_name):
@@ -159,17 +222,27 @@ def read_saved_places_json(text, list_name):
             continue
         properties = feature.get("properties") or {}
         location = properties.get("location") or properties.get("Location") or {}
-        name = _pick(location, "name", "business name") or _pick(properties, "title", "name")
-        coordinates = _feature_coordinates(feature, properties, location)
-        if not name and not coordinates:
+        url = _pick(properties, "google_maps_url", "google maps url")
+        # Places Google lost the details of have no name and 0,0, but their link may still name
+        # the place or hold its coordinates.
+        name = (
+            _pick(location, "name", "business name")
+            or _pick(properties, "title", "name")
+            or _searched_text(url)
+        )
+        coordinates = _feature_coordinates(feature, location) or coordinates_from_url(url)
+        note = _pick(properties, "comment", "note")
+        if note.lower() in GOOGLE_NOTICES:
+            note = ""
+        if not name and not coordinates and not url:
             unreadable += 1
             continue
         rows.append(
             Row(
                 list_name=list_name,
                 name=name,
-                note=_pick(properties, "comment", "note"),
-                url=_pick(properties, "google_maps_url", "google maps url"),
+                note=note,
+                url=url,
                 address=_pick(location, "address"),
                 lat=coordinates[0] if coordinates else None,
                 lon=coordinates[1] if coordinates else None,
@@ -186,22 +259,30 @@ def _decode(data):
         raise TakeoutError("not-text") from error
 
 
-def _read_one(name, data):
+def _read_one(name, data, *, from_archive=False):
+    """The places in one file. In an archive, files that turn out not to hold saved places are
+    skipped; uploaded on their own, they're refused with the reason."""
     stem = PurePosixPath(name).stem
-    if name.lower().endswith(".csv"):
-        return read_list_csv(_decode(data), stem)
-    if name.lower().endswith((".json", ".geojson")):
-        return read_saved_places_json(_decode(data), stem)
+    try:
+        if name.lower().endswith(".csv"):
+            try:
+                return read_list_csv(_decode(data), stem)
+            except NotAList as error:
+                raise TakeoutError("not-a-list") from error
+        if name.lower().endswith((".json", ".geojson")):
+            return read_saved_places_json(_decode(data), stem)
+    except TakeoutError:
+        if from_archive:
+            return [], 0
+        raise
     raise TakeoutError("unknown-type")
 
 
 def _wanted(entry_name):
-    """Only the files that hold saved places, wherever Takeout put them in the archive."""
-    path = PurePosixPath(entry_name)
-    lowered = [part.lower() for part in path.parts]
-    if path.suffix.lower() == ".csv" and "saved" in lowered[:-1]:
-        return True
-    return path.name.lower() in ("saved places.json", "saved places.geojson")
+    """Files that may hold saved places. Takeout names its folders and files in the account's
+    language ("Saved Places.json", "Αποθηκευμένα μέρη.json"...), so names aren't relied on:
+    every CSV and JSON is looked at, and only Google Maps lists and GeoJSON are kept."""
+    return PurePosixPath(entry_name).suffix.lower() in (".csv", ".json", ".geojson")
 
 
 def _read_zip(data):
@@ -229,10 +310,11 @@ def read_upload(name, data):
     """Every saved place in an uploaded Takeout zip, list CSV or Saved Places JSON."""
     if len(data) > MAX_UPLOAD_BYTES:
         raise TakeoutError("too-big")
-    files = _read_zip(data) if name.lower().endswith(".zip") else [(name, data)]
+    archive = name.lower().endswith(".zip")
+    files = _read_zip(data) if archive else [(name, data)]
     rows, unreadable = [], 0
     for file_name, content in files:
-        found, skipped = _read_one(file_name, content)
+        found, skipped = _read_one(file_name, content, from_archive=archive)
         rows.extend(found)
         unreadable += skipped
         if len(rows) > MAX_ROWS:

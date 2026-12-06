@@ -13,6 +13,12 @@ class ImportBatch(models.Model):
     file_hash = models.CharField(max_length=64)
     # Where to look for places whose rows have no coordinates, as most list rows don't.
     city_hint = models.CharField(_("city"), max_length=100, blank=True)
+    # Where each list's places are, by list name, for rows with no pin. Lists often hold one city
+    # each ("Activities in London"), so this finds far more than one city for the whole file.
+    list_cities = models.JSONField(default=dict, blank=True)
+    # Matching waits until the person has seen the lists and their cities. Imports from before
+    # this step existed count as ready.
+    lists_ready = models.BooleanField(default=True)
     language = models.CharField(max_length=8)
     unreadable = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -23,6 +29,9 @@ class ImportBatch(models.Model):
 
     def __str__(self):
         return self.file_name
+
+    def city_for(self, list_name):
+        return (self.list_cities or {}).get(list_name) or self.city_hint
 
 
 class ImportRow(models.Model):
