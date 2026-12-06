@@ -1,8 +1,15 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% block title %}{{ place.display_name }}{% endblock %}
+{% block extra_head %}{% load static %}<script src="{% static 'js/listen.js' %}" defer></script>{% endblock %}
 {% block content %}
   <p class="mb-2"><a href="{% url 'places:list' %}">‹ {% translate "Places" %}</a></p>
+  {% if place.image_url %}
+    <figure class="app-hero">
+      <img src="{{ place.image_url }}" alt="{% blocktranslate with name=place.display_name %}Photo of {{ name }}{% endblocktranslate %}" loading="lazy" referrerpolicy="no-referrer">
+      {% if place.image_credit_url %}<figcaption><a href="{{ place.image_credit_url }}" rel="noopener" target="_blank">{% translate "Photo: Wikimedia Commons" %}</a></figcaption>{% endif %}
+    </figure>
+  {% endif %}
   <h1 class="h4 text-break mb-1">{{ place.display_name }}</h1>
   <p class="text-body-secondary mb-3">{{ saved.get_category_display }}{% if place.locality %} · {{ place.locality }}{% endif %}{% if place.country %}, {{ place.country }}{% endif %}</p>
 
@@ -10,6 +17,19 @@
     <a class="btn btn-primary flex-fill" href="{{ place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions" %}</a>
     <a class="btn btn-outline-primary flex-fill" href="{{ place.open_url }}" rel="noopener" target="_blank">{% translate "Open in Google Maps" %}</a>
   </div>
+
+  {% if description %}
+    <section class="app-card mb-3" aria-labelledby="about-title">
+      <h2 class="h6 mt-0 px-0" id="about-title">{% translate "About" %}</h2>
+      <p class="mb-2" id="place-description" lang="{{ description_language }}">{{ description }}</p>
+      {% get_current_language as current_language %}
+      {% if description_language != current_language %}<p class="small text-body-secondary mb-2">{% translate "Not available in your language yet." %}</p>{% endif %}
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <button class="btn btn-sm btn-outline-primary" type="button" data-listen="place-description" data-listen-lang="{{ description_language }}" data-stop-label="{% translate 'Stop' %}" data-no-voice="{% translate 'This phone has no voice for this language.' %}" hidden>{% translate "Listen" %}</button>
+        {% if description_url %}<a class="small" href="{{ description_url }}" rel="noopener" target="_blank">{% translate "Read more on Wikipedia" %}</a>{% endif %}
+      </div>
+    </section>
+  {% endif %}
 
   <h2 class="h6" id="status-label">{% translate "status"|capfirst %}</h2>
   {% if saved.status == "scheduled" %}
@@ -32,6 +52,16 @@
       {% if place.opening_hours %}<div><dt>{% translate "Opening hours" %}</dt><dd class="text-break">{{ place.opening_hours }}</dd></div>{% endif %}
       {% if place.website %}<div><dt>{% translate "Website" %}</dt><dd class="text-break"><a href="{{ place.website }}" rel="noopener nofollow" target="_blank">{{ place.website|truncatechars:40 }}</a></dd></div>{% endif %}
     </dl>
+  {% endif %}
+
+  {% if place.has_location %}
+    <section aria-labelledby="nearby-title">
+      <h2 class="h6" id="nearby-title">{% translate "Worth seeing nearby" %}</h2>
+      <div hx-get="{% url 'places:nearby' saved.pk %}" hx-trigger="load" hx-swap="outerHTML">
+        <p class="small text-body-secondary px-1">{% translate "Looking for sights nearby…" %}</p>
+        <noscript><p class="small px-1"><a href="{% url 'places:nearby' saved.pk %}">{% translate "Show sights nearby" %}</a></p></noscript>
+      </div>
+    </section>
   {% endif %}
 
   <h2 class="h6">{% translate "Your notes" %}</h2>

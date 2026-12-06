@@ -8,9 +8,9 @@
   </div>
 
   <nav class="app-segments" aria-label="{% translate 'Show' %}">
-    <a href="?status=open{% if category %}&amp;category={{ category }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if status == "open" %} class="active" aria-current="true"{% endif %}>{% translate "To visit" %} <span class="app-count">{{ counts.open }}</span></a>
-    <a href="?status=visited{% if category %}&amp;category={{ category }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if status == "visited" %} class="active" aria-current="true"{% endif %}>{% translate "Visited" %} <span class="app-count">{{ counts.visited }}</span></a>
-    <a href="?status=dismissed{% if category %}&amp;category={{ category }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if status == "dismissed" %} class="active" aria-current="true"{% endif %}>{% translate "Not going" %} <span class="app-count">{{ counts.dismissed }}</span></a>
+    <a href="?status=open{% if category %}&amp;category={{ category }}{% endif %}{% if city %}&amp;city={{ city|urlencode }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if status == "open" %} class="active" aria-current="true"{% endif %}>{% translate "To visit" %} <span class="app-count">{{ counts.open }}</span></a>
+    <a href="?status=visited{% if category %}&amp;category={{ category }}{% endif %}{% if city %}&amp;city={{ city|urlencode }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if status == "visited" %} class="active" aria-current="true"{% endif %}>{% translate "Visited" %} <span class="app-count">{{ counts.visited }}</span></a>
+    <a href="?status=dismissed{% if category %}&amp;category={{ category }}{% endif %}{% if city %}&amp;city={{ city|urlencode }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if status == "dismissed" %} class="active" aria-current="true"{% endif %}>{% translate "Not going" %} <span class="app-count">{{ counts.dismissed }}</span></a>
   </nav>
 
   <form method="get" class="app-filter" role="search">
@@ -22,12 +22,20 @@
         {% for value, label in categories %}<option value="{{ value }}"{% if value == category %} selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
     </div>
+    {% if cities|length > 1 %}
+      <div class="bootstrap-field"><label class="visually-hidden" for="filter-city">{% translate "city" %}</label>
+        <select id="filter-city" name="city">
+          <option value="">{% translate "All cities" %}</option>
+          {% for name, count in cities %}<option value="{{ name }}"{% if name == city %} selected{% endif %}>{% if name == no_city %}{% translate "No city" %}{% else %}{{ name }}{% endif %} ({{ count }})</option>{% endfor %}
+        </select>
+      </div>
+    {% endif %}
     <button class="btn btn-outline-primary" type="submit">{% translate "Filter" %}</button>
   </form>
 
   {% if places %}
     <div class="app-group">{% for saved in places %}{% include "places/_row.html" %}{% endfor %}</div>
-  {% elif text or category %}
+  {% elif text or category or city %}
     <p class="app-empty">{% translate "No saved places match." %}</p>
   {% elif status == "open" %}
     <p class="app-empty">{% translate "Nothing saved yet. Add the places you don't want to miss." %}</p>

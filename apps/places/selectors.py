@@ -1,4 +1,4 @@
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 
 from apps.core.text import search_key
@@ -23,10 +23,17 @@ def saved_place_for(user, pk):
     return get_object_or_404(saved_places_for(user), pk=pk)
 
 
-def search_saved(user, *, status="open", category="", text=""):
+NO_CITY = "-"
+
+
+def search_saved(user, *, status="open", category="", text="", city=""):
     places = saved_places_for(user).filter(status__in=STATUS_FILTERS.get(status, ()))
     if category:
         places = places.filter(category=category)
+    if city == NO_CITY:
+        places = places.filter(place__locality="")
+    elif city:
+        places = places.filter(place__locality=city)
     for word in search_key(text).split():
         # A tag counts as a match too, compared in the same plain form as names.
         places = places.filter(Q(place__search_key__contains=word) | Q(tags_key__contains=word))
@@ -40,3 +47,19 @@ def counts_by_status(user):
             if status in statuses:
                 counts[name] += 1
     return counts
+
+
+def cities_of(user, *, status="open"):
+    """The cities the person's places are in, busiest first, as (city, count). Places without a
+    city, such as ones kept as in Google Maps, are counted under NO_CITY."""
+    rows = (
+        saved_places_for(user)
+        .filter(status__in=STATUS_FILTERS.get(status, ()))
+        .values("place__locality")
+        .annotate(count=Count("id"))
+    )
+    cities = sorted(
+        ((row["place__locality"] or NO_CITY, row["count"]) for row in rows),
+        key=lambda pair: (pair[0] == NO_CITY, -pair[1], pair[0]),
+    )
+    return cities

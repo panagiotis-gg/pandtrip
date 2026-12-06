@@ -7,7 +7,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.trips.selectors import default_city
 
-from . import osm, selectors, services
+from . import nearby, osm, selectors, services, wiki
 from .forms import DetailsForm, OwnPlaceForm, SearchForm, StatusForm, VersionForm
 from .models import Category
 
@@ -21,16 +21,23 @@ def place_list(request):
     if category not in Category.values:
         category = ""
     text = request.GET.get("q", "").strip()[:200]
+    cities = selectors.cities_of(request.user, status=status)
+    city = request.GET.get("city", "")
+    if city not in {name for name, _count in cities}:
+        city = ""
     return render(
         request,
         "places/list.html",
         {
             "places": selectors.search_saved(
-                request.user, status=status, category=category, text=text
+                request.user, status=status, category=category, text=text, city=city
             ),
             "status": status,
             "category": category,
             "text": text,
+            "city": city,
+            "cities": cities,
+            "no_city": selectors.NO_CITY,
             "counts": selectors.counts_by_status(request.user),
             "categories": Category.choices,
         },
@@ -139,16 +146,64 @@ def place_detail(request, pk):
         else:
             messages.success(request, _("Saved."))
             return redirect("places:detail", pk=saved.pk)
+    place = saved.place
+    if request.method == "GET":
+        # Looked up once per place, the first time anyone opens it; quick to skip after that.
+        wiki.enrich(place)
+    text, source_url, text_language = place.description()
     return render(
         request,
         "places/detail.html",
         {
             "saved": saved,
-            "place": saved.place,
+            "place": place,
             "form": form,
             "statuses": services.CHOOSABLE_STATUSES,
+            "description": text,
+            "description_url": source_url,
+            "description_language": text_language,
         },
     )
+
+
+@login_required
+def place_nearby(request, pk):
+    """Notable sights around a saved place, loaded after the page so it never waits for them."""
+    saved = selectors.saved_place_for(request.user, pk)
+    try:
+        sights = nearby.around(saved.place, get_language())
+    except nearby.Unavailable:
+        return render(request, "places/_nearby.html", {"saved": saved, "unavailable": True})
+    mine = dict(
+        selectors.saved_places_for(request.user)
+        .filter(place__wikidata__in=[s.wikidata for s in sights])
+        .values_list("place__wikidata", "pk")
+    )
+    return render(
+        request,
+        "places/_nearby.html",
+        {"saved": saved, "sights": [(sight, mine.get(sight.wikidata)) for sight in sights]},
+    )
+
+
+@login_required
+@require_POST
+def place_nearby_save(request, pk):
+    """Save one of the sights shown, as Wikipedia described it (from the cache)."""
+    saved = selectors.saved_place_for(request.user, pk)
+    try:
+        sight = nearby.find(saved.place, request.POST.get("wikidata", ""), get_language())
+    except nearby.Unavailable:
+        sight = None
+    if sight is None:
+        messages.error(request, _("That sight couldn't be found again. Please try later."))
+        return redirect("places:detail", pk=saved.pk)
+    new, created = services.save_sight(request.user, sight, locality=saved.place.locality)
+    messages.success(
+        request,
+        _("Saved to your places.") if created else _("This place was already on your list."),
+    )
+    return redirect("places:detail", pk=new.pk)
 
 
 @login_required

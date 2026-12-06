@@ -11,5 +11,7 @@ urlpatterns = [
     path("add/", views.place_add, name="add"),
     path("<int:pk>/", views.place_detail, name="detail"),
     path("<int:pk>/status/", views.place_status, name="status"),
+    path("<int:pk>/nearby/", views.place_nearby, name="nearby"),
+    path("<int:pk>/nearby/save/", views.place_nearby_save, name="nearby_save"),
     path("<int:pk>/remove/", views.place_remove, name="remove"),
 ]

@@ -1077,3 +1077,56 @@ msgid "%(count)s place will be searched again."
 msgid_plural "%(count)s places will be searched again."
 msgstr[0] "Θα γίνει νέα αναζήτηση για %(count)s μέρος."
 msgstr[1] "Θα γίνει νέα αναζήτηση για %(count)s μέρη."
+
+msgid "About"
+msgstr "Σχετικά"
+
+msgid "All cities"
+msgstr "Όλες οι πόλεις"
+
+msgid "Listen"
+msgstr "Ακρόαση"
+
+msgid "Looking for sights nearby…"
+msgstr "Αναζήτηση αξιοθέατων κοντά…"
+
+msgid "No city"
+msgstr "Χωρίς πόλη"
+
+msgid "No sights with a Wikipedia article within 800 m."
+msgstr "Δεν υπάρχουν αξιοθέατα με άρθρο στη Wikipedia σε απόσταση 800 μ."
+
+msgid "Not available in your language yet."
+msgstr "Δεν υπάρχει ακόμα στη γλώσσα σας."
+
+msgid "Photo of %(name)s"
+msgstr "Φωτογραφία: %(name)s"
+
+msgid "Photo: Wikimedia Commons"
+msgstr "Φωτογραφία: Wikimedia Commons"
+
+msgid "Read more on Wikipedia"
+msgstr "Περισσότερα στη Wikipedia"
+
+msgid "Show sights nearby"
+msgstr "Εμφάνιση αξιοθέατων κοντά"
+
+msgid "Sights with a Wikipedia article within 800 m, closest first."
+msgstr ""
+"Αξιοθέατα με άρθρο στη Wikipedia σε απόσταση έως 800 μ., τα πιο κοντινά "
+"πρώτα."
+
+msgid "Stop"
+msgstr "Διακοπή"
+
+msgid "That sight couldn't be found again. Please try later."
+msgstr "Το αξιοθέατο δεν βρέθηκε ξανά. Δοκιμάστε αργότερα."
+
+msgid "This phone has no voice for this language."
+msgstr "Αυτό το κινητό δεν έχει φωνή για αυτή τη γλώσσα."
+
+msgid "Wikipedia couldn't be reached. Try again later."
+msgstr "Η Wikipedia δεν είναι προσβάσιμη. Δοκιμάστε αργότερα."
+
+msgid "Worth seeing nearby"
+msgstr "Αξίζει να δείτε κοντά"

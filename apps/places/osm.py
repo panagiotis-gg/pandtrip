@@ -8,6 +8,7 @@ https://operations.osmfoundation.org/policies/nominatim/
 import hashlib
 import json
 import logging
+import re
 import threading
 import time
 import urllib.error
@@ -47,6 +48,8 @@ class Found:
     country: str
     opening_hours: str
     website: str
+    wikidata: str = ""
+    wikipedia: str = ""
 
     # Map results always have a position, like a saved Place that has one.
     has_location = True
@@ -93,6 +96,12 @@ def _website(extratags):
     return url if url.startswith(("http://", "https://")) else ""
 
 
+def _wikidata(value):
+    """A Wikidata id such as Q12345, or nothing if the tag holds something else."""
+    value = (value or "").strip()
+    return value if re.fullmatch(r"Q\d{1,12}", value) else ""
+
+
 def parse(item):
     names = item.get("namedetails") or {}
     address = item.get("address") or {}
@@ -112,6 +121,8 @@ def parse(item):
         country=address.get("country", ""),
         opening_hours=extratags.get("opening_hours", "")[:500],
         website=_website(extratags)[:500],
+        wikidata=_wikidata(extratags.get("wikidata", "")),
+        wikipedia=extratags.get("wikipedia", "")[:300],
     )
 
 

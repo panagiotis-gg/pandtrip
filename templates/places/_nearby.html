@@ -1,0 +1,31 @@
+{% load i18n lookup %}
+<div>
+  {% if unavailable %}
+    <p class="small text-body-secondary px-1">{% translate "Wikipedia couldn't be reached. Try again later." %}</p>
+  {% elif sights %}
+    <div class="app-group">
+      {% for sight, saved_pk in sights %}
+        <div class="app-result app-sight">
+          {% if sight.thumb %}<img class="app-thumb" src="{{ sight.thumb }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="app-thumb app-thumb-icon" aria-hidden="true">🏛️</span>{% endif %}
+          <div class="text-break flex-fill">
+            <div class="app-row-title">{{ sight.title }}</div>
+            <div class="small text-body-secondary">{% if sight.description %}{{ sight.description|capfirst }} · {% endif %}{{ sight.metres|distance }}</div>
+            <a class="small" href="{{ sight.url }}" rel="noopener" target="_blank">Wikipedia</a>
+          </div>
+          {% if saved_pk %}
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'places:detail' saved_pk %}">{% translate "Saved" %}</a>
+          {% else %}
+            <form method="post" action="{% url 'places:nearby_save' saved.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="wikidata" value="{{ sight.wikidata }}">
+              <button class="btn btn-sm btn-primary" type="submit" aria-label="{% blocktranslate with name=sight.title %}Save {{ name }}{% endblocktranslate %}">{% translate "Save" %}</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <p class="small text-body-secondary px-1">{% translate "Sights with a Wikipedia article within 800 m, closest first." %}</p>
+  {% else %}
+    <p class="small text-body-secondary px-1">{% translate "No sights with a Wikipedia article within 800 m." %}</p>
+  {% endif %}
+</div>

@@ -53,6 +53,11 @@ def _place_from_osm(found):
         "source": Place.Source.OSM,
         "refreshed_at": timezone.now(),
     }
+    # Wikipedia links only ever get added: a search result without them doesn't erase them.
+    if found.wikidata:
+        fields["wikidata"] = found.wikidata
+    if found.wikipedia:
+        fields["wikipedia"] = found.wikipedia
     place, _created = Place.objects.update_or_create(
         osm_type=found.osm_type, osm_id=found.osm_id, defaults=fields
     )
@@ -82,6 +87,27 @@ def _save(user, place, *, category):
 def save_from_osm(user, found):
     """Save a search result. Saving one already on the list returns it unchanged."""
     place = _place_from_osm(found)
+    return _save(user, place, category=place.category)
+
+
+@transaction.atomic
+def save_sight(user, sight, *, locality):
+    """Save a sight suggested from Wikipedia. A place the app already knows by the same Wikidata
+    id, such as one from the map, is reused."""
+    place = Place.objects.filter(wikidata=sight.wikidata).first()
+    if place is None:
+        place = Place.objects.create(
+            name=sight.title,
+            name_el=sight.title if sight.lang == "el" else "",
+            name_en=sight.title if sight.lang == "en" else "",
+            category=Category.SEE,
+            lat=sight.lat,
+            lon=sight.lon,
+            locality=locality[:100],
+            source=Place.Source.WIKIPEDIA,
+            wikidata=sight.wikidata,
+            wikipedia=f"{sight.lang}:{sight.title}"[:300],
+        )
     return _save(user, place, category=place.category)
 
 

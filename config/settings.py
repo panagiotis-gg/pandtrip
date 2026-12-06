@@ -130,6 +130,9 @@ NOMINATIM_USER_AGENT = env.str(
     "NOMINATIM_USER_AGENT", default="travel-guide-app/0.1 (self-hosted trip planner)"
 )
 
+# Photos and descriptions come from Wikidata, Wikipedia and Wikimedia Commons, whose policy also
+# asks for an identifying User-Agent; the place-search one is reused.
+WIKIMEDIA_USER_AGENT = env.str("WIKIMEDIA_USER_AGENT", default=NOMINATIM_USER_AGENT)
 # Optional real routes for walking, cycling and driving. A free key comes from
 # openrouteservice.org; without one, travel times are estimates from distance.
 ORS_API_KEY = env.str("ORS_API_KEY", default="")

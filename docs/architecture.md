@@ -367,6 +367,34 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
   Only the tapped stop's version is checked, because "everything after this, later" still holds if
   a companion moved one of the later stops. Moving to another day stays on the stop's edit page.
 
+### Added after M7: photos, descriptions, nearby sights, city filter
+
+Asked for after the first real import. Google's star ratings and photos were turned down in favour
+of free sources, because Google's Places service needs a billing account and its terms forbid
+keeping ratings.
+
+- **City filter** on the places list: the cities the person's places are in, busiest first, plus
+  "No city" for places kept as in Google Maps.
+- **Photos and descriptions** (`apps/places/wiki.py`): OpenStreetMap links many sights to Wikidata.
+  From there come a Commons photo (property P18) and the Wikipedia articles, whose summaries are the
+  description in Greek and English, falling back to the other language. Looked up once per place,
+  the first time its page opens, or for all at once with `manage.py fill_place_details`; places
+  saved earlier ask OpenStreetMap for their links first. Photos are shown from Wikimedia's servers
+  with a link to their Commons page; Wikimedia serves thumbnails only in standard widths (500 and
+  250 are used). Cafés and shops rarely have any of this and show a category icon.
+- **Listen**: the place page reads the description aloud with the phone's own voice
+  (`speechSynthesis`), which is free and works offline; iPhones include a Greek voice.
+- **Worth seeing nearby** (`apps/places/nearby.py`): Wikipedia's search by location, within 800 m
+  of a place with a pin, in the person's language first and English to fill in, each with photo,
+  one-line description and a save button. Only articles whose title or description names a thing
+  to see (museum, church, statue, park, square… in Greek and English) are kept, so districts,
+  stations, schools and events are left out. Major sights (articles of 15 kB or more) come first,
+  then the closest. There are no star ratings. Saved sights
+  become places of source *wiki*, or reuse a place already known by the same Wikidata id.
+  OpenStreetMap's Overpass service was tried first, but its free servers were busy or down.
+- Content Security Policy allows images from `upload.wikimedia.org` and `thumb.wikimedia.org`.
+- Not offline yet: photos and descriptions aren't in the phone's copy for Today.
+
 ## Risks
 
 | Risk | Effect | Mitigation |
@@ -378,7 +406,7 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
 | No free exhibition data | Manual work | Curate only visited cities |
 | Free plans change or sleep | Slow first load, or limits | Offline-first travel screens; move to a small VPS if needed |
 | iOS clears storage | Unsent edits lost | Ask for persistent storage; sync whenever online |
-| Becoming a product | Licensing | Attribute OpenStreetMap and Wikivoyage; own content stays own |
+| Becoming a product | Licensing | Attribute OpenStreetMap, Wikivoyage, Wikipedia and Commons photos; own content stays own |
 
 ## Roadmap
 

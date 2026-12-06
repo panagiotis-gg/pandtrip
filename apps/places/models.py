@@ -25,6 +25,7 @@ class Place(models.Model):
         OSM = "osm", "OpenStreetMap"
         OWN = "own", _("Added by hand")
         GOOGLE = "google", _("Imported from Google Maps")
+        WIKIPEDIA = "wiki", "Wikipedia"
 
     name = models.CharField(_("name"), max_length=200)
     name_el = models.CharField(max_length=200, blank=True)
@@ -41,6 +42,15 @@ class Place(models.Model):
     # The link from someone's Google Maps list, which opens that exact place in Google Maps.
     google_maps_url = models.URLField(max_length=1000, blank=True)
     source = models.CharField(max_length=10, choices=Source)
+    # From Wikidata and Wikipedia, when the map links the place to them: a photo with its credit
+    # page, and a short description per language ({"el": {"text", "url", "title"}, "en": ...}).
+    wikidata = models.CharField(max_length=20, blank=True)
+    wikipedia = models.CharField(max_length=300, blank=True)
+    image_url = models.URLField(max_length=1000, blank=True)
+    image_credit_url = models.URLField(max_length=1000, blank=True)
+    descriptions = models.JSONField(default=dict, blank=True)
+    # When those were last looked up, so a place without any isn't asked about every time.
+    info_checked_at = models.DateTimeField(null=True, blank=True)
     osm_type = models.CharField(max_length=10, blank=True)
     osm_id = models.BigIntegerField(null=True, blank=True)
     refreshed_at = models.DateTimeField(null=True, blank=True)
@@ -75,6 +85,15 @@ class Place(models.Model):
         """The name in the current language when the map has one, otherwise the local name."""
         localized = self.name_el if translation.get_language() == "el" else self.name_en
         return localized or self.name
+
+    def description(self, language=None):
+        """The description in the given language, or the other one, as (text, url, language)."""
+        language = language or translation.get_language() or "en"
+        for lang in (language, "en" if language == "el" else "el"):
+            entry = (self.descriptions or {}).get(lang)
+            if entry and entry.get("text"):
+                return entry["text"], entry.get("url", ""), lang
+        return "", "", ""
 
     @property
     def has_location(self):

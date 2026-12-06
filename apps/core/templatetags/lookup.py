@@ -18,3 +18,18 @@ def distance(metres):
     if metres < 1000:
         return f"{round(metres, -1):.0f} m"
     return f"{formats.number_format(metres / 1000, 1)} km"
+
+
+CATEGORY_ICONS = {
+    "eat": "🍽️",
+    "see": "🏛️",
+    "museum": "🖼️",
+    "nature": "🌳",
+    "shop": "🛍️",
+}
+
+
+@register.filter
+def category_icon(category):
+    """A picture for places without a photo, by what kind of place they are."""
+    return CATEGORY_ICONS.get(category, "📍")
