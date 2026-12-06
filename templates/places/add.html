@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Add a place by hand" %}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'places:search' %}">‹ {% translate "Add a place" %}</a></p>
+  <h1 class="h4">{% translate "Add a place by hand" %}</h1>
+  <p class="text-body-secondary">{% translate "For places the map doesn't know. You can add opening hours later." %}</p>
+  <form method="post">
+    {% include "_form.html" %}
+    <button class="btn btn-primary w-100" type="submit">{% translate "Save" %}</button>
+  </form>
+{% endblock %}

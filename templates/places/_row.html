@@ -1,0 +1,7 @@
+{% load i18n %}
+<a class="app-link-row" href="{% url 'places:detail' saved.pk %}">
+  <span class="text-break">
+    <span class="app-row-title">{% if saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ saved.place.display_name }}</span>
+    <span class="small text-body-secondary">{{ saved.get_category_display }}{% if saved.place.locality %} · {{ saved.place.locality }}{% endif %}{% if saved.status == "scheduled" %} · {% translate "Scheduled" %}{% endif %}</span>
+  </span>
+</a>

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Remove from my places" %}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'places:detail' saved.pk %}">‹ {{ saved.place.display_name }}</a></p>
+  <h1 class="h4">{% translate "Remove from my places" %}</h1>
+  <p>{% blocktranslate with name=saved.place.display_name %}Remove “{{ name }}” and your notes about it? To keep it but stop seeing it, mark it as “Not going” instead.{% endblocktranslate %}</p>
+  <form method="post">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+    {{ form.version }}
+    <button class="btn btn-danger w-100 mb-2" type="submit">{% translate "Remove" %}</button>
+    <a class="btn btn-outline-secondary w-100" href="{% url 'places:detail' saved.pk %}">{% translate "Cancel" %}</a>
+  </form>
+{% endblock %}

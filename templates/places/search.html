@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Add a place" %}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'places:list' %}">‹ {% translate "Places" %}</a></p>
+  <h1 class="h4">{% translate "Add a place" %}</h1>
+  <form method="get" class="mb-3" role="search">
+    <div class="app-group">
+      {% for field in form %}{% include "_field.html" %}{% endfor %}
+    </div>
+    <button class="btn btn-primary w-100" type="submit">{% translate "Search" %}</button>
+  </form>
+
+  {% if error %}<div class="alert alert-warning" role="alert">{{ error }}</div>{% endif %}
+
+  {% if results %}
+    <h2 class="h6">{% translate "Results" %}</h2>
+    <div class="app-group">
+      {% for found, saved_pk in results %}
+        <div class="app-result">
+          <div class="text-break">
+            <div class="app-row-title">{{ found.name }}</div>
+            <div class="small text-body-secondary">{{ found.address }}{% if found.address and found.locality %}, {% endif %}{{ found.locality }}{% if found.country %} · {{ found.country }}{% endif %}</div>
+          </div>
+          {% if saved_pk %}
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'places:detail' saved_pk %}">{% translate "Saved" %}</a>
+          {% else %}
+            <form method="post" action="{% url 'places:save' %}">
+              {% csrf_token %}
+              <input type="hidden" name="q" value="{{ form.cleaned_data.q }}">
+              <input type="hidden" name="near" value="{{ form.cleaned_data.near }}">
+              <input type="hidden" name="osm_type" value="{{ found.osm_type }}">
+              <input type="hidden" name="osm_id" value="{{ found.osm_id }}">
+              <button class="btn btn-sm btn-primary" type="submit" aria-label="{% blocktranslate with name=found.name %}Save {{ name }}{% endblocktranslate %}">{% translate "Save" %}</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <p class="small text-body-secondary px-1">{% translate "Places from" %} <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a></p>
+  {% elif searched and not error %}
+    <p class="app-empty">{% translate "Nothing found. Try other words, or add the place by hand." %}</p>
+  {% endif %}
+
+  <div class="app-group">
+    <a class="app-link-row" href="{% url 'places:add' %}">{% translate "Add a place by hand" %}</a>
+  </div>
+{% endblock %}

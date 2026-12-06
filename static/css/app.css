@@ -392,3 +392,136 @@ a.app-link-row::after {
 .app-tabs a.active .app-tab-icon {
   background-color: var(--app-accent-soft);
 }
+
+/* A row of choices where one is current, such as To visit, Visited and Dismissed. */
+.app-segments {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 0.75rem;
+  background-color: var(--app-separator);
+  border-radius: 0.9rem;
+}
+
+.app-segments > a,
+.app-segments > form {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-segments a,
+.app-segments button {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--bs-body-color);
+  text-align: center;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: 0.7rem;
+}
+
+.app-segments .active {
+  font-weight: 700;
+  background-color: var(--app-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+
+.app-count {
+  font-size: 0.8em;
+  font-weight: 500;
+  color: var(--bs-secondary-color);
+}
+
+.app-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.app-filter .bootstrap-field:first-of-type {
+  grid-column: 1 / -1;
+}
+
+.app-result {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--app-separator);
+}
+
+.app-group > .app-result:first-child {
+  border-top: 0;
+}
+
+.app-result .btn {
+  flex: none;
+}
+
+/* Shown next to the word "must see" for screen readers, so the star is never the only signal. */
+.app-star {
+  color: #b45309;
+}
+
+[data-bs-theme="dark"] .app-star {
+  color: #fbbf24;
+}
+
+.app-rows {
+  padding: 0;
+}
+
+.app-rows > div {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--app-separator);
+}
+
+.app-rows > div:first-child {
+  border-top: 0;
+}
+
+.app-rows dt {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-weight: 400;
+  color: var(--bs-secondary-color);
+}
+
+.app-rows dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* Fields that need the whole width stack their label above them. */
+.app-field:has(textarea) {
+  display: block;
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+}
+
+.app-field .bootstrap-field textarea {
+  text-align: left;
+}
+
+.app-field .bootstrap-field input[type="checkbox"] {
+  display: block;
+  width: 1.5rem;
+  min-height: 0;
+  height: 1.5rem;
+  margin-left: auto;
+  accent-color: var(--app-accent);
+}

@@ -196,12 +196,34 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
 - A trip has no dates of its own. They come from its cities (`TripCity`, reached as `trip.stops`), and
   every trip has at least one city. A city's end date can't be before its start, which the database
   also enforces.
-- Cities are typed by hand until M2 links them to OpenStreetMap. A typed name is stored in the
-  language it was typed in, and a city already known by either name and the same country is reused.
+- Cities are typed by hand. A typed name is stored in the language it was typed in, and a city
+  already known by either name and the same country is reused. M2 didn't need city coordinates,
+  because place search sends the city's name along with the query.
 - Roles: owners and editors change a trip, viewers only read it, and only the owner deletes it.
   Deleting sets `deleted_at` and hides the trip everywhere; the row stays, so an admin can undo it.
 - `ChangeLog` also stores `trip_id`, so a trip's history can be read in one query in release 2.
 - Trips stay out of the admin site, so staff can't browse other people's plans. Cities are there.
+
+### As built in M2
+
+- `Place` is shared: two people saving the same OpenStreetMap object point at one row, kept
+  unique by `(osm_type, osm_id)`. Each person's view of it is their own `SavedPlace`.
+- Saving a result runs the search again on the server, answered from the cache, so what's stored is
+  what the map said, never what the browser sent back.
+- Statuses: people choose *want*, *visited* or *not going* (stored as `dismissed`). *Scheduled*
+  comes only from the itinerary in M4. The list shows *want* and *scheduled* by default.
+- `must_see` replaces a numeric priority: must-see places sort first and show a star with a
+  spoken label, so colour or the star is never the only signal.
+- Search, in `apps/core/text.py`, reduces names, city, address and tags to one plain Latin form, so
+  accents, case and Greek or Latin spelling don't matter. Greeklish variants are merged (η, ι and υ
+  as *i*; χ as *h*; ω as *o*), which also merges a few English spellings; both sides are reduced
+  the same way, so matches still work.
+- Nominatim is called only from the server, at most once a second per process, with results cached
+  for a day, a `NOMINATIM_USER_AGENT` that identifies whoever runs the app, and attribution under
+  every result. Searches run on submit, never as you type, as its policy requires.
+- OpenStreetMap's `opening_hours` is kept as written; M4 reads it for conflict warnings. Websites
+  that aren't http or https addresses are dropped.
+- Directions link to Google Maps by coordinates, or by name and address for places added by hand.
 
 ## Risks
 
@@ -222,7 +244,7 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
 |---|---|---|---|
 | M0 | Project setup from `debt_collector`: settings, CI, Docker, Render and Neon, backups, Greek and English, installable app shell, and the user model (needed before the first migration) | Foundation | Done |
 | M1 | Accounts; Trip, TripCity, TripMember and roles; ChangeLog | S1 groundwork | Done |
-| M2 | Places and saved places: OpenStreetMap search, statuses, tags, Greek and Latin search | C1, C11 | |
+| M2 | Places and saved places: OpenStreetMap search, statuses, tags, Greek and Latin search | C1, C11 | Done |
 | M3 | Google Takeout import with matching, review and duplicate skipping | C2 | |
 | M4 | Days and items with exact times, opening hours, conflict warnings | C4, C6 | |
 | M5 | Legs: mode per leg, time and distance, Google Maps links, offline-map reminder | C5, C10 | |

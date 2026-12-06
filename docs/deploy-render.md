@@ -28,7 +28,9 @@ Both plans can change, so check them now and then.
 1. Sign up at <https://render.com> and connect your GitHub account, giving it access to the
    `travel-guide` repository.
 2. Choose **New**, then **Blueprint**, and select the repository. Render reads `render.yaml`.
-3. When asked for `DATABASE_URL`, paste the string from Neon.
+3. When asked for `DATABASE_URL`, paste the string from Neon. For `NOMINATIM_USER_AGENT`, give the
+   app's name and a way to reach you, such as `travel-guide-app/0.1 (you@example.com)`, because
+   OpenStreetMap's place search asks for one.
 4. Click **Apply** and wait for the deploy to finish. The first one takes several minutes.
 5. Open `https://<your-app>.onrender.com/healthz/`, which should show `{"status": "ok"}`.
 

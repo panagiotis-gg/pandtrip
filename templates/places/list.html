@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Places" %}{% endblock %}
+{% block content %}
+  <div class="app-title-row">
+    <h1 class="h4">{% translate "Places" %}</h1>
+    <a class="btn btn-primary" href="{% url 'places:search' %}">{% translate "Add a place" %}</a>
+  </div>
+
+  <nav class="app-segments" aria-label="{% translate 'Show' %}">
+    <a href="?status=open{% if category %}&amp;category={{ category }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if status == "open" %} class="active" aria-current="true"{% endif %}>{% translate "To visit" %} <span class="app-count">{{ counts.open }}</span></a>
+    <a href="?status=visited{% if category %}&amp;category={{ category }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if status == "visited" %} class="active" aria-current="true"{% endif %}>{% translate "Visited" %} <span class="app-count">{{ counts.visited }}</span></a>
+    <a href="?status=dismissed{% if category %}&amp;category={{ category }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if status == "dismissed" %} class="active" aria-current="true"{% endif %}>{% translate "Not going" %} <span class="app-count">{{ counts.dismissed }}</span></a>
+  </nav>
+
+  <form method="get" class="app-filter" role="search">
+    <input type="hidden" name="status" value="{{ status }}">
+    <div class="bootstrap-field"><label class="visually-hidden" for="filter-q">{% translate "Search your places" %}</label><input id="filter-q" type="search" name="q" value="{{ text }}" placeholder="{% translate 'Search your places' %}" enterkeyhint="search"></div>
+    <div class="bootstrap-field"><label class="visually-hidden" for="filter-category">{% translate "category" %}</label>
+      <select id="filter-category" name="category">
+        <option value="">{% translate "All categories" %}</option>
+        {% for value, label in categories %}<option value="{{ value }}"{% if value == category %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-outline-primary" type="submit">{% translate "Filter" %}</button>
+  </form>
+
+  {% if places %}
+    <div class="app-group">{% for saved in places %}{% include "places/_row.html" %}{% endfor %}</div>
+  {% elif text or category %}
+    <p class="app-empty">{% translate "No saved places match." %}</p>
+  {% elif status == "open" %}
+    <p class="app-empty">{% translate "Nothing saved yet. Add the places you don't want to miss." %}</p>
+  {% else %}
+    <p class="app-empty">{% translate "None here yet." %}</p>
+  {% endif %}
+{% endblock %}

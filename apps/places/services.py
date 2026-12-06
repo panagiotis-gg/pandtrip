@@ -1,0 +1,157 @@
+"""Every change to places and saved places goes through here."""
+
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from apps.changelog.models import ChangeLog
+from apps.changelog.services import record, snapshot
+
+from .models import Place, SavedPlace
+
+SAVED_FIELDS = ["status", "must_see", "category", "note", "tags"]
+# People choose these themselves. "Scheduled" follows from the itinerary (M4).
+CHOOSABLE_STATUSES = (
+    SavedPlace.Status.WANT,
+    SavedPlace.Status.VISITED,
+    SavedPlace.Status.DISMISSED,
+)
+
+
+class PlaceError(Exception):
+    pass
+
+
+class StaleEdit(PlaceError):
+    pass
+
+
+def clean_tags(text):
+    """Comma-separated words, trimmed, without repeats, in the order typed."""
+    tags = []
+    for tag in (text or "").split(","):
+        tag = " ".join(tag.split())[:50]
+        if tag and tag.lower() not in {t.lower() for t in tags}:
+            tags.append(tag)
+    return tags
+
+
+def _place_from_osm(found):
+    """The shared place for an OpenStreetMap object, refreshed with what the map says now."""
+    fields = {
+        "name": found.name[:200],
+        "name_el": found.name_el[:200],
+        "name_en": found.name_en[:200],
+        "category": found.category,
+        "lat": found.lat,
+        "lon": found.lon,
+        "address": found.address[:300],
+        "locality": found.locality[:100],
+        "country": found.country[:100],
+        "opening_hours": found.opening_hours,
+        "website": found.website,
+        "source": Place.Source.OSM,
+        "refreshed_at": timezone.now(),
+    }
+    place, _created = Place.objects.update_or_create(
+        osm_type=found.osm_type, osm_id=found.osm_id, defaults=fields
+    )
+    return place
+
+
+def _save(user, place, *, category):
+    existing = SavedPlace.objects.filter(user=user, place=place).first()
+    if existing is not None:
+        return existing, False
+    try:
+        with transaction.atomic():
+            saved = SavedPlace.objects.create(user=user, place=place, category=category)
+    except IntegrityError:
+        # Saved twice at once, such as a double tap: the other request made it.
+        return SavedPlace.objects.get(user=user, place=place), False
+    record(
+        actor=user,
+        entity=saved,
+        action=ChangeLog.Action.CREATE,
+        after=snapshot(saved, SAVED_FIELDS),
+    )
+    return saved, True
+
+
+@transaction.atomic
+def save_from_osm(user, found):
+    """Save a search result. Saving one already on the list returns it unchanged."""
+    place = _place_from_osm(found)
+    return _save(user, place, category=place.category)
+
+
+@transaction.atomic
+def add_own_place(user, *, name, category, locality, country, address, note):
+    place = Place.objects.create(
+        name=name.strip(),
+        category=category,
+        locality=locality.strip(),
+        country=country.strip(),
+        address=address.strip(),
+        source=Place.Source.OWN,
+    )
+    saved, _created = _save(user, place, category=category)
+    if note.strip():
+        saved.note = note.strip()
+        saved.save(update_fields=["note"])
+    return saved
+
+
+def _locked(user, saved, version):
+    current = SavedPlace.objects.select_for_update().get(pk=saved.pk)
+    if current.user_id != user.pk:
+        raise PlaceError(_("This place isn't on your list."))
+    if current.version != version:
+        raise StaleEdit(_("Someone changed this in the meantime. Please check it and try again."))
+    return current
+
+
+def _changed(user, saved, before):
+    saved.version += 1
+    saved.save()
+    record(
+        actor=user,
+        entity=saved,
+        action=ChangeLog.Action.UPDATE,
+        before=before,
+        after=snapshot(saved, SAVED_FIELDS),
+    )
+    return saved
+
+
+@transaction.atomic
+def set_status(user, saved, *, version, status):
+    if status not in CHOOSABLE_STATUSES:
+        raise PlaceError(_("That status can't be chosen here."))
+    saved = _locked(user, saved, version)
+    before = snapshot(saved, SAVED_FIELDS)
+    saved.status = status
+    return _changed(user, saved, before)
+
+
+@transaction.atomic
+def update_details(user, saved, *, version, category, must_see, note, tags):
+    saved = _locked(user, saved, version)
+    before = snapshot(saved, SAVED_FIELDS)
+    saved.category = category
+    saved.must_see = must_see
+    saved.note = note.strip()
+    saved.tags = clean_tags(tags)
+    return _changed(user, saved, before)
+
+
+@transaction.atomic
+def remove(user, saved, *, version):
+    saved = _locked(user, saved, version)
+    record(
+        actor=user,
+        entity=saved,
+        action=ChangeLog.Action.DELETE,
+        before=snapshot(saved, SAVED_FIELDS),
+    )
+    saved.delete()

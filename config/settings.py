@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.changelog",
     "apps.trips",
+    "apps.places",
 ]
 
 MIDDLEWARE = [
@@ -119,6 +120,13 @@ vars().update(env.email_url("EMAIL_URL", default="consolemail://" if DEBUG else 
 EMAIL_ENABLED = "dummy" not in EMAIL_BACKEND  # noqa: F821
 DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="webmaster@localhost")
 EMAIL_TIMEOUT = 10
+
+# Place search. Nominatim's policy asks for a User-Agent that identifies the app and a way to reach
+# whoever runs it, such as an email address or website. Set your own in production.
+NOMINATIM_URL = env.str("NOMINATIM_URL", default="https://nominatim.openstreetmap.org")
+NOMINATIM_USER_AGENT = env.str(
+    "NOMINATIM_USER_AGENT", default="travel-guide-app/0.1 (self-hosted trip planner)"
+)
 
 LANGUAGE_CODE = "el"
 LANGUAGES = [("el", "Ελληνικά"), ("en", "English")]

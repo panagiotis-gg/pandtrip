@@ -29,6 +29,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       EMAIL_URL: ${EMAIL_URL:-dummymail://}
       DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-webmaster@localhost}
+      NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT}
     depends_on:
       db:
         condition: service_healthy

@@ -184,3 +184,192 @@ msgstr "έως"
 
 msgid "you"
 msgstr "εσείς"
+
+msgid "A café, a museum, a street…"
+msgstr "Ένα καφέ, ένα μουσείο, ένας δρόμος…"
+
+msgid "Add a place"
+msgstr "Προσθήκη μέρους"
+
+msgid "Add a place by hand"
+msgstr "Προσθήκη μέρους χειροκίνητα"
+
+msgid "Added by hand"
+msgstr "Προστέθηκε χειροκίνητα"
+
+msgid "All categories"
+msgstr "Όλες οι κατηγορίες"
+
+msgid "Details"
+msgstr "Στοιχεία"
+
+msgid "Directions in Google Maps"
+msgstr "Οδηγίες στο Google Maps"
+
+msgid "Eat and drink"
+msgstr "Φαγητό και ποτό"
+
+msgid "Filter"
+msgstr "Φίλτρο"
+
+msgid "For places the map doesn't know. You can add opening hours later."
+msgstr ""
+"Για μέρη που δεν υπάρχουν στον χάρτη. Μπορείτε να προσθέσετε ωράριο "
+"αργότερα."
+
+msgid "Museums"
+msgstr "Μουσεία"
+
+msgid "No saved places match."
+msgstr "Κανένα αποθηκευμένο μέρος δεν ταιριάζει."
+
+msgid "None here yet."
+msgstr "Τίποτα εδώ ακόμα."
+
+msgid "Nothing found. Try other words, or add the place by hand."
+msgstr ""
+"Δεν βρέθηκε τίποτα. Δοκιμάστε άλλες λέξεις ή προσθέστε το μέρος χειροκίνητα."
+
+msgid "Nothing saved yet. Add the places you don't want to miss."
+msgstr ""
+"Δεν έχετε αποθηκεύσει τίποτα ακόμα. Προσθέστε τα μέρη που δεν θέλετε να "
+"χάσετε."
+
+msgid "Opening hours"
+msgstr "Ωράριο"
+
+msgid "Other"
+msgstr "Άλλο"
+
+msgid "Parks and nature"
+msgstr "Πάρκα και φύση"
+
+msgid "Place details from"
+msgstr "Στοιχεία μέρους από"
+
+msgid "Places"
+msgstr "Μέρη"
+
+msgid "Places from"
+msgstr "Μέρη από"
+
+msgid "Remove"
+msgstr "Αφαίρεση"
+
+msgid "Remove from my places"
+msgstr "Αφαίρεση από τα μέρη μου"
+
+msgid "Removed from your places."
+msgstr "Αφαιρέθηκε από τα μέρη σας."
+
+msgid "Results"
+msgstr "Αποτελέσματα"
+
+msgid "Save %(name)s"
+msgstr "Αποθήκευση: %(name)s"
+
+msgid "Saved"
+msgstr "Αποθηκευμένο"
+
+msgid "Saved to your places."
+msgstr "Αποθηκεύτηκε στα μέρη σας."
+
+msgid "Saved."
+msgstr "Αποθηκεύτηκε."
+
+msgid "Scheduled"
+msgstr "Προγραμματισμένο"
+
+msgid "Scheduled in a trip's plan."
+msgstr "Προγραμματισμένο στο πλάνο ενός ταξιδιού."
+
+msgid "Search"
+msgstr "Αναζήτηση"
+
+msgid ""
+"Search isn't available right now. You can add the place by hand instead."
+msgstr ""
+"Η αναζήτηση δεν είναι διαθέσιμη αυτή τη στιγμή. Μπορείτε να προσθέσετε το "
+"μέρος χειροκίνητα."
+
+msgid "Search your places"
+msgstr "Αναζήτηση στα μέρη σας"
+
+msgid "Shopping"
+msgstr "Ψώνια"
+
+msgid "Show"
+msgstr "Εμφάνιση"
+
+msgid "Sights"
+msgstr "Αξιοθέατα"
+
+msgid "That place couldn't be found again. Please search again."
+msgstr "Το μέρος δεν βρέθηκε ξανά. Κάντε νέα αναζήτηση."
+
+msgid "That status can't be chosen here."
+msgstr "Αυτή η κατάσταση δεν μπορεί να επιλεγεί εδώ."
+
+msgid "This place isn't on your list."
+msgstr "Αυτό το μέρος δεν είναι στη λίστα σας."
+
+msgid "This place was already on your list."
+msgstr "Αυτό το μέρος ήταν ήδη στη λίστα σας."
+
+msgid "To visit"
+msgstr "Για επίσκεψη"
+
+msgid "Visited"
+msgstr "Επισκέφθηκα"
+
+msgid "Want to visit"
+msgstr "Θέλω να πάω"
+
+msgid "Website"
+msgstr "Ιστότοπος"
+
+msgid "What"
+msgstr "Τι"
+
+msgid "Where"
+msgstr "Πού"
+
+msgid "Your notes"
+msgstr "Οι σημειώσεις σας"
+
+msgid "address"
+msgstr "διεύθυνση"
+
+msgid "category"
+msgstr "κατηγορία"
+
+msgid "must see"
+msgstr "οπωσδήποτε"
+
+msgid "name"
+msgstr "όνομα"
+
+msgid "note"
+msgstr "σημείωση"
+
+msgid "status"
+msgstr "κατάσταση"
+
+msgid "tags"
+msgstr "ετικέτες"
+
+msgid "Not going"
+msgstr "Δεν θα πάω"
+
+msgid "breakfast, rainy day"
+msgstr "πρωινό, βροχερή μέρα"
+
+msgid "Separate them with commas."
+msgstr "Χωρίστε τες με κόμμα."
+
+msgid ""
+"Remove “%(name)s” and your notes about it? To keep it but stop seeing it, "
+"mark it as “Not going” instead."
+msgstr ""
+"Αφαίρεση του «%(name)s» και των σημειώσεών σας; Για να το κρατήσετε χωρίς να"
+" το βλέπετε, σημειώστε το «Δεν θα πάω»."

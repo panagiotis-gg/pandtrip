@@ -20,3 +20,7 @@ services:
       # Neon's database sleeps when idle, and can take a moment to wake.
       - key: DATABASE_CONNECT_TIMEOUT
         value: "15"
+      # OpenStreetMap place search asks for a User-Agent with a way to contact you, such as
+      # "travel-guide-app/0.1 (you@example.com)".
+      - key: NOMINATIM_USER_AGENT
+        sync: false

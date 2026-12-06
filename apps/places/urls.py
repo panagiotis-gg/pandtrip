@@ -1,0 +1,15 @@
+from django.urls import path
+
+from . import views
+
+app_name = "places"
+
+urlpatterns = [
+    path("", views.place_list, name="list"),
+    path("search/", views.place_search, name="search"),
+    path("search/save/", views.place_save, name="save"),
+    path("add/", views.place_add, name="add"),
+    path("<int:pk>/", views.place_detail, name="detail"),
+    path("<int:pk>/status/", views.place_status, name="status"),
+    path("<int:pk>/remove/", views.place_remove, name="remove"),
+]

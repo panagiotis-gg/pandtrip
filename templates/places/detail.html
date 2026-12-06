@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ place.display_name }}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'places:list' %}">‹ {% translate "Places" %}</a></p>
+  <h1 class="h4 text-break mb-1">{{ place.display_name }}</h1>
+  <p class="text-body-secondary mb-3">{{ saved.get_category_display }}{% if place.locality %} · {{ place.locality }}{% endif %}{% if place.country %}, {{ place.country }}{% endif %}</p>
+
+  <a class="btn btn-primary w-100 mb-3" href="{{ place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions in Google Maps" %}</a>
+
+  <h2 class="h6" id="status-label">{% translate "status"|capfirst %}</h2>
+  {% if saved.status == "scheduled" %}
+    <p class="small text-body-secondary px-1">{% translate "Scheduled in a trip's plan." %}</p>
+  {% endif %}
+  <div class="app-segments" role="group" aria-labelledby="status-label">
+    {% for status in statuses %}
+      <form method="post" action="{% url 'places:status' saved.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="version" value="{{ saved.version }}">
+        <button type="submit" name="status" value="{{ status.value }}"{% if saved.status == status.value %} class="active" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{{ status.label }}</button>
+      </form>
+    {% endfor %}
+  </div>
+
+  {% if place.address or place.opening_hours or place.website %}
+    <h2 class="h6">{% translate "Details" %}</h2>
+    <dl class="app-group app-rows">
+      {% if place.address %}<div><dt>{% translate "address"|capfirst %}</dt><dd class="text-break">{{ place.address }}</dd></div>{% endif %}
+      {% if place.opening_hours %}<div><dt>{% translate "Opening hours" %}</dt><dd class="text-break">{{ place.opening_hours }}</dd></div>{% endif %}
+      {% if place.website %}<div><dt>{% translate "Website" %}</dt><dd class="text-break"><a href="{{ place.website }}" rel="noopener nofollow" target="_blank">{{ place.website|truncatechars:40 }}</a></dd></div>{% endif %}
+    </dl>
+  {% endif %}
+
+  <h2 class="h6">{% translate "Your notes" %}</h2>
+  <form method="post" class="mb-3">
+    {% include "_form.html" %}
+    <button class="btn btn-primary w-100" type="submit">{% translate "Save" %}</button>
+  </form>
+
+  <div class="app-group">
+    <a class="app-link-row text-danger" href="{% url 'places:remove' saved.pk %}">{% translate "Remove from my places" %}</a>
+  </div>
+  {% if place.source == "osm" %}
+    <p class="small text-body-secondary px-1">{% translate "Place details from" %} <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a></p>
+  {% endif %}
+{% endblock %}
