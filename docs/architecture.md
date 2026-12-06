@@ -416,6 +416,23 @@ keeping ratings.
 - The deploy itself needs the owner's Render and Neon accounts; `docs/deploy-render.md` has the
   steps.
 
+### Added after M8: positions for places without one
+
+Places kept as in Google Maps (no match on the map, often category "Other") and places added by
+hand had no position, so they never appeared in "Near me", the suggestions or the sights nearby.
+Their page now has a **Position** section:
+
+- **Find it on the map** (`/places/<id>/locate/`) searches OpenStreetMap for the place's name and
+  city, and the chosen result replaces the kept place through `rehome`, as a later import would:
+  status, notes, tags and planned stops stay, and the map adds position, address and hours. It is
+  also offered on map places, to fix an import that matched the wrong place.
+- **Set it by hand** (`services.set_position`): numbers such as `37.9715, 23.7257` (Google Maps
+  shows them on a long press), a Google Maps link that holds them, or "Use where I am now" from the
+  phone; plus the city, which puts the place under the city filter. Only places of source *google*
+  or *own* that nobody else has saved can be moved; map places keep the map's position.
+- Moving a place, or replacing it, clears the travel times cached on stops to and from it, so they
+  are worked out again. The places list marks places with no position.
+
 ## Risks
 
 | Risk | Effect | Mitigation |

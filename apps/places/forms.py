@@ -52,3 +52,20 @@ class StatusForm(forms.Form):
 
 class VersionForm(forms.Form):
     version = forms.IntegerField(widget=forms.HiddenInput)
+
+
+class PositionForm(forms.Form):
+    coordinates = forms.CharField(
+        label=_("position"),
+        max_length=500,
+        required=False,
+        widget=forms.TextInput(
+            attrs={"placeholder": "37.9715, 23.7257", "inputmode": "text", "autocomplete": "off"}
+        ),
+        help_text=_(
+            "In Google Maps, touch and hold the spot, then copy the numbers that appear. "
+            "A Google Maps link works too."
+        ),
+    )
+    locality = forms.CharField(label=_("city"), max_length=100, required=False)
+    version = forms.IntegerField(widget=forms.HiddenInput)

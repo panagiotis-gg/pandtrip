@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
@@ -9,7 +10,14 @@ from apps.core import throttle
 from apps.trips.selectors import default_city
 
 from . import nearby, osm, selectors, services, wiki
-from .forms import DetailsForm, OwnPlaceForm, SearchForm, StatusForm, VersionForm
+from .forms import (
+    DetailsForm,
+    OwnPlaceForm,
+    PositionForm,
+    SearchForm,
+    StatusForm,
+    VersionForm,
+)
 from .models import Category
 
 
@@ -173,6 +181,77 @@ def place_detail(request, pk):
             "description": text,
             "description_url": source_url,
             "description_language": text_language,
+            "can_set_position": services.can_set_position(saved),
+            "position_form": PositionForm(
+                initial={
+                    "coordinates": f"{place.lat}, {place.lon}" if place.has_location else "",
+                    "locality": place.locality,
+                    "version": saved.version,
+                }
+            ),
+        },
+    )
+
+
+@login_required
+@require_POST
+def place_position(request, pk):
+    """Set where a place kept from Google Maps or added by hand is, and in which city."""
+    saved = selectors.saved_place_for(request.user, pk)
+    form = PositionForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("Something went wrong. Please try again."))
+    else:
+        try:
+            services.set_position(request.user, saved, **form.cleaned_data)
+        except services.PlaceError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, _("Position saved."))
+    return redirect(f"{reverse('places:detail', args=[pk])}#position-title")
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def place_locate(request, pk):
+    """Find a saved place on the map, and use the map's place instead: it brings the position,
+    address and opening hours, and fixes an import that matched the wrong place."""
+    saved = selectors.saved_place_for(request.user, pk)
+    place = saved.place
+    data = request.POST if request.method == "POST" else request.GET
+    # It opens already searching for the place's name.
+    form = SearchForm(data if "q" in data else {"q": place.display_name, "near": place.locality})
+    results, error = [], None
+    if form.is_valid():
+        results, error = _search(request, form)
+    if request.method == "POST":
+        found = next(
+            (
+                r
+                for r in results
+                if r.osm_type == request.POST.get("osm_type")
+                and str(r.osm_id) == request.POST.get("osm_id")
+            ),
+            None,
+        )
+        if found is None:
+            messages.error(
+                request, error or _("That place couldn't be found again. Please search again.")
+            )
+            return redirect("places:locate", pk=pk)
+        kept = services.rehome(saved, found, google_url=place.google_maps_url)
+        messages.success(request, _("Now linked to the map's place."))
+        return redirect("places:detail", pk=kept.pk)
+    return render(
+        request,
+        "places/locate.html",
+        {
+            "saved": saved,
+            "place": place,
+            "form": form,
+            "results": results,
+            "searched": form.is_bound and form.is_valid(),
+            "error": error,
         },
     )
 

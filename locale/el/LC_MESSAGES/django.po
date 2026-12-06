@@ -1153,3 +1153,89 @@ msgstr ""
 
 msgid "Location only works when the app is opened over https."
 msgstr "Η τοποθεσία λειτουργεί μόνο όταν η εφαρμογή ανοίγει μέσω https."
+
+msgid ""
+"Choose the right place. Your status, notes and plans stay; the map adds its "
+"position, address and opening hours."
+msgstr ""
+"Διαλέξτε το σωστό μέρος. Η κατάσταση, οι σημειώσεις και τα σχέδιά σας "
+"μένουν· ο χάρτης προσθέτει θέση, διεύθυνση και ωράριο."
+
+msgid "Find it on the map"
+msgstr "Βρείτε το στον χάρτη"
+
+msgid "Finding where you are…"
+msgstr "Αναζήτηση της θέσης σας…"
+
+msgid ""
+"Location is off for this site. Allow it in the phone’s settings, or type the"
+" position."
+msgstr ""
+"Η τοποθεσία είναι κλειστή για αυτόν τον ιστότοπο. Επιτρέψτε την στις "
+"ρυθμίσεις του τηλεφώνου ή γράψτε τη θέση."
+
+msgid ""
+"Nothing found. Try other words, or type the position on the place's page."
+msgstr ""
+"Δεν βρέθηκε τίποτα. Δοκιμάστε άλλες λέξεις ή γράψτε τη θέση στη σελίδα του "
+"μέρους."
+
+msgid "Now linked to the map's place."
+msgstr "Συνδέθηκε με το μέρος του χάρτη."
+
+msgid "Position"
+msgstr "Θέση"
+
+msgid "Position saved."
+msgstr "Η θέση αποθηκεύτηκε."
+
+msgid "Save position"
+msgstr "Αποθήκευση θέσης"
+
+msgid "That position isn't on the map."
+msgstr "Αυτή η θέση δεν υπάρχει στον χάρτη."
+
+msgid "This is it"
+msgstr "Αυτό είναι"
+
+msgid "This is it: %(name)s"
+msgstr "Αυτό είναι: %(name)s"
+
+msgid "This place comes from the map, which already gives its position."
+msgstr "Αυτό το μέρος προέρχεται από τον χάρτη, που δίνει ήδη τη θέση του."
+
+msgid ""
+"This place has no position yet, so it isn't in “Near me”, the suggestions or"
+" the sights nearby."
+msgstr ""
+"Αυτό το μέρος δεν έχει ακόμη θέση, οπότε δεν εμφανίζεται στο «Κοντά μου», "
+"στις προτάσεις ούτε στα αξιοθέατα κοντά."
+
+msgid "Use where I am now"
+msgstr "Χρήση της θέσης μου τώρα"
+
+msgid ""
+"Write the position as two numbers, such as 37.9715, 23.7257, or paste a "
+"link."
+msgstr ""
+"Γράψτε τη θέση ως δύο αριθμούς, π.χ. 37.9715, 23.7257, ή επικολλήστε έναν "
+"σύνδεσμο."
+
+msgid "Wrong place? Find the right one on the map"
+msgstr "Λάθος μέρος; Βρείτε το σωστό στον χάρτη"
+
+msgid "Your position couldn’t be found. Type it instead."
+msgstr "Η θέση σας δεν βρέθηκε. Γράψτε την αντί γι' αυτό."
+
+msgid "no position"
+msgstr "χωρίς θέση"
+
+msgid "position"
+msgstr "θέση"
+
+msgid ""
+"In Google Maps, touch and hold the spot, then copy the numbers that appear. "
+"A Google Maps link works too."
+msgstr ""
+"Στο Google Maps, πατήστε παρατεταμένα το σημείο και αντιγράψτε τους αριθμούς"
+" που εμφανίζονται. Λειτουργεί και ένας σύνδεσμος Google Maps."

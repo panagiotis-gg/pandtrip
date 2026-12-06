@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% block title %}{{ place.display_name }}{% endblock %}
-{% block extra_head %}{% load static %}<script src="{% static 'js/listen.js' %}" defer></script>{% endblock %}
+{% block extra_head %}{% load static %}<script src="{% static 'js/listen.js' %}" defer></script><script src="{% static 'js/position.js' %}" defer></script>{% endblock %}
 {% block content %}
   <p class="mb-2"><a href="{% url 'places:list' %}">‹ {% translate "Places" %}</a></p>
   {% if place.image_url %}
@@ -63,6 +63,26 @@
       </div>
     </section>
   {% endif %}
+
+  <section aria-labelledby="position-title">
+    <h2 class="h6" id="position-title">{% translate "Position" %}</h2>
+    {% if not place.has_location %}
+      <p class="small px-1" role="note">{% translate "This place has no position yet, so it isn't in “Near me”, the suggestions or the sights nearby." %}</p>
+    {% endif %}
+    <div class="app-group">
+      <a class="app-link-row" href="{% url 'places:locate' saved.pk %}">{% if place.source == "osm" %}{% translate "Wrong place? Find the right one on the map" %}{% else %}{% translate "Find it on the map" %}{% endif %}</a>
+    </div>
+    {% if can_set_position %}
+      <form method="post" action="{% url 'places:position' saved.pk %}" class="mb-3" data-position-form>
+        {% with form=position_form %}{% include "_form.html" %}{% endwith %}
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-outline-primary flex-fill" type="button" data-use-location data-finding="{% translate 'Finding where you are…' %}" data-denied="{% translate 'Location is off for this site. Allow it in the phone’s settings, or type the position.' %}" data-failed="{% translate 'Your position couldn’t be found. Type it instead.' %}" hidden>{% translate "Use where I am now" %}</button>
+          <button class="btn btn-primary flex-fill" type="submit">{% translate "Save position" %}</button>
+        </div>
+        <p class="small text-body-secondary px-1 mt-2" data-location-status role="status" aria-live="polite"></p>
+      </form>
+    {% endif %}
+  </section>
 
   <h2 class="h6">{% translate "Your notes" %}</h2>
   <form method="post" class="mb-3">

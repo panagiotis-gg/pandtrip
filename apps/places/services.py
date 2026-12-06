@@ -1,6 +1,8 @@
 """Every change to places and saved places goes through here."""
 
-from django.db import IntegrityError, transaction
+import re
+
+from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -156,6 +158,15 @@ def save_import(user, *, found, name, note, list_name, google_url, lat, lon, add
     return saved, created
 
 
+def _forget_legs(place):
+    """Travel times to and from a place were worked out for where it was; work them out again."""
+    from apps.trips.models import ItineraryItem
+
+    ItineraryItem.objects.filter(models.Q(place=place) | models.Q(leg_from=place)).update(
+        leg_from=None, leg_mode="", leg_minutes=None, leg_metres=None, leg_source=""
+    )
+
+
 @transaction.atomic
 def rehome(saved, found, *, google_url=""):
     """Point a saved place kept from Google Maps at the map's own place, once it's been found.
@@ -174,6 +185,7 @@ def rehome(saved, found, *, google_url=""):
     if place.pk == old.pk:
         return saved
     before = snapshot(saved, SAVED_FIELDS)
+    _forget_legs(old)
     existing = SavedPlace.objects.filter(user=saved.user, place=place).first()
     if existing is not None:
         ItineraryItem.objects.filter(saved_place=saved).update(saved_place=existing, place=place)
@@ -200,14 +212,71 @@ def rehome(saved, found, *, google_url=""):
             after=snapshot(saved, SAVED_FIELDS),
         )
         result = saved
-    # The entry kept from Google goes when nothing uses it any more.
+    # An entry kept from Google or added by hand goes when nothing uses it any more.
     if (
-        old.source == Place.Source.GOOGLE
+        old.source in EDITABLE_SOURCES
         and not old.saves.exists()
         and not ItineraryItem.objects.filter(place=old).exists()
     ):
         old.delete()
     return result
+
+
+# Places the map doesn't know, whose position and city the person may set themselves. Places from
+# the map are shared and keep the map's position; "find on the map" replaces them instead.
+EDITABLE_SOURCES = ("google", "own")
+COORDINATES = re.compile(r"^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$")
+
+
+def can_set_position(saved):
+    place = saved.place
+    return place.source in EDITABLE_SOURCES and not place.saves.exclude(pk=saved.pk).exists()
+
+
+def parse_coordinates(text):
+    """(lat, lon) from "37.9715, 23.7257", or from a Google Maps link that holds them."""
+    text = (text or "").strip()
+    match = COORDINATES.match(text)
+    if match:
+        lat, lon = float(match.group(1)), float(match.group(2))
+    else:
+        from apps.imports.takeout import coordinates_from_url
+
+        found = coordinates_from_url(text) if text.startswith(("http://", "https://")) else None
+        if found is None:
+            raise PlaceError(
+                _("Write the position as two numbers, such as 37.9715, 23.7257, or paste a link.")
+            )
+        lat, lon = found
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat, lon) == (0, 0):
+        raise PlaceError(_("That position isn't on the map."))
+    return round(lat, 6), round(lon, 6)
+
+
+@transaction.atomic
+def set_position(user, saved, *, version, coordinates, locality):
+    """Give a place kept from Google Maps or added by hand its position and city, so it appears in
+    "near me", the suggestions and the city filter."""
+    saved = _locked(user, saved, version)
+    if not can_set_position(saved):
+        raise PlaceError(_("This place comes from the map, which already gives its position."))
+    lat, lon = parse_coordinates(coordinates) if coordinates.strip() else (None, None)
+    place = Place.objects.select_for_update().get(pk=saved.place_id)
+    before = {"lat": place.lat, "lon": place.lon, "locality": place.locality}
+    place.lat, place.lon = lat, lon
+    place.locality = locality.strip()[:100]
+    place.save()
+    _forget_legs(place)
+    saved.version += 1
+    saved.save()
+    record(
+        actor=user,
+        entity=place,
+        action=ChangeLog.Action.UPDATE,
+        before=before,
+        after={"lat": lat, "lon": lon, "locality": place.locality},
+    )
+    return saved
 
 
 def _locked(user, saved, version):
