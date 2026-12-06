@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Delete trip" %}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'trips:detail' trip.pk %}">‹ {{ trip.name }}</a></p>
+  <h1 class="h4">{% translate "Delete trip" %}</h1>
+  <p>{% blocktranslate with name=trip.name %}Delete “{{ name }}”? It disappears for everyone on the trip.{% endblocktranslate %}</p>
+  <form method="post">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+    {{ form.version }}
+    <button class="btn btn-danger w-100 mb-2" type="submit">{% translate "Delete trip" %}</button>
+    <a class="btn btn-outline-secondary w-100" href="{% url 'trips:detail' trip.pk %}">{% translate "Cancel" %}</a>
+  </form>
+{% endblock %}

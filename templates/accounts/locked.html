@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Log in" %}{% endblock %}
+{% block content %}
+  <div class="alert alert-warning" role="alert">{% translate "Too many failed attempts. Please try again in 15 minutes." %}</div>
+  <p class="text-center"><a href="{% url 'accounts:login' %}">{% translate "Log in" %}</a></p>
+{% endblock %}

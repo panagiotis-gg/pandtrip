@@ -21,7 +21,7 @@
   <script src="{% static 'js/app.js' %}" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body{% if user.is_authenticated %} class="app-body"{% endif %}>
   <main class="container py-3 app-main">
     {% if messages %}
       <div class="app-toasts">
@@ -32,5 +32,6 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  {% if user.is_authenticated %}{% include "_tabs.html" %}{% endif %}
 </body>
 </html>

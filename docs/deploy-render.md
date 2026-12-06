@@ -45,7 +45,7 @@ $env:DATABASE_URL = "<the Neon connection string>"
 Remove-Item Env:DATABASE_URL
 ```
 
-Then log in at `<your Render address>/admin/`. The app's own login screens arrive in M1, and inviting
+Then log in at your Render address. Inviting
 companions to a trip in release 2.
 
 ## 4. Turn on backups
@@ -104,7 +104,7 @@ Remove-Item Env:DATABASE_URL
 ## Before relying on it
 
 - [ ] `/healthz/` shows `{"status": "ok"}`
-- [ ] You can log in at `/admin/` (the app's own login screens arrive in M1)
+- [ ] You can log in and create a trip
 - [ ] The app installs on your iPhone, with the blue pin icon
 - [ ] The backup workflow has run and produced a file
 - [ ] You've saved the passphrase and tried a restore

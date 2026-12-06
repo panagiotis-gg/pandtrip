@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Trips" %}{% endblock %}
+{% block content %}
+  <div class="app-title-row">
+    <h1 class="h4">{% translate "Trips" %}</h1>
+    <a class="btn btn-primary" href="{% url 'trips:new' %}">{% translate "New trip" %}</a>
+  </div>
+  {% if not current and not past %}
+    <p class="app-empty">{% translate "No trips yet. Create one to start planning." %}</p>
+  {% endif %}
+  {% if current %}
+    <h2 class="h6">{% translate "Upcoming and under way" %}</h2>
+    <div class="app-group">{% for trip in current %}{% include "trips/_row.html" %}{% endfor %}</div>
+  {% endif %}
+  {% if past %}
+    <h2 class="h6">{% translate "Past" %}</h2>
+    <div class="app-group">{% for trip in past %}{% include "trips/_row.html" %}{% endfor %}</div>
+  {% endif %}
+{% endblock %}

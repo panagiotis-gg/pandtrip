@@ -1,10 +1,12 @@
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 
 from apps.core.views import healthz, home, manifest, offline, service_worker
 
 urlpatterns = [
     path("", home, name="home"),
+    path("accounts/", include("apps.accounts.urls")),
+    path("trips/", include("apps.trips.urls")),
     path("admin/", admin.site.urls),
     path("healthz/", healthz, name="healthz"),
     path("manifest.webmanifest", manifest, name="manifest"),

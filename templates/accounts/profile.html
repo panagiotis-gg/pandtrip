@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Profile" %}{% endblock %}
+{% block content %}
+  <h1 class="h4">{% translate "Profile" %}</h1>
+  <div class="app-profile-head">
+    <span class="app-row-icon" aria-hidden="true">{{ user.display_name|first|upper }}</span>
+    <div class="text-break"><div class="fw-semibold">{{ user.display_name }}</div><div class="small text-body-secondary">{{ user.email }}</div></div>
+  </div>
+  <form method="post" class="mb-3">
+    {% include "_form.html" %}
+    <button class="btn btn-primary w-100" type="submit">{% translate "Save" %}</button>
+  </form>
+  <div class="app-group">
+    <a class="app-link-row" href="{% url 'accounts:password_change' %}">{% translate "Change password" %}</a>
+    {% if perms.accounts.add_user %}<a class="app-link-row" href="{% url 'admin:accounts_user_add' %}">{% translate "Add a user" %}</a>{% endif %}
+  </div>
+  <form method="post" action="{% url 'accounts:logout' %}">
+    {% csrf_token %}
+    <button class="btn btn-outline-danger w-100" type="submit">{% translate "Log out" %}</button>
+  </form>
+{% endblock %}

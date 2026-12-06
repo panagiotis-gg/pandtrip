@@ -80,7 +80,7 @@ def test_service_worker_starting_up_does_not_hold_up_page_loads(client, db):
 
 
 def test_pages_link_the_manifest_and_register_the_service_worker(client, db):
-    content = client.get(reverse("home")).content.decode()
+    content = client.get(reverse("accounts:login")).content.decode()
 
     assert 'rel="manifest"' in content
     assert 'rel="apple-touch-icon"' in content
@@ -99,20 +99,22 @@ def test_offline_page_works_anonymously_and_holds_no_user_data(owner_client, use
 
 
 def test_greek_is_the_default_language(client, db):
-    content = client.get(reverse("home")).content.decode()
+    content = client.get(reverse("accounts:login")).content.decode()
 
     assert '<html lang="el">' in content
     assert "Ταξίδια" in content
 
 
 def test_a_signed_in_user_sees_their_saved_language(owner_client):
-    content = owner_client.get(reverse("home"), headers={"accept-language": "el"}).content.decode()
+    content = owner_client.get(
+        reverse("accounts:profile"), headers={"accept-language": "el"}
+    ).content.decode()
 
     assert '<html lang="en">' in content
 
 
 def test_location_is_allowed_for_this_site_only(client, db):
-    policy = client.get(reverse("home"))["Permissions-Policy"]
+    policy = client.get(reverse("accounts:login"))["Permissions-Policy"]
 
     assert "geolocation=(self)" in policy
     assert "camera=()" in policy

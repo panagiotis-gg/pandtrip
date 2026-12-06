@@ -1,6 +1,22 @@
-from django.contrib.auth.forms import BaseUserCreationForm, UserChangeForm
+from django import forms
+from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm, UserChangeForm
 
 from .models import User, normalize_email
+
+
+class LoginForm(AuthenticationForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Gives phones the email keyboard and stops them capitalizing the first letter.
+        self.fields["username"].widget = forms.EmailInput(
+            attrs={"autofocus": True, "autocomplete": "email", "autocapitalize": "none"}
+        )
+
+
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ("display_name", "locale")
 
 
 class NormalizedEmailMixin:

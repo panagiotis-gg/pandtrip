@@ -189,6 +189,20 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
 - **Layout rules from `debt_collector` apply:** all writes go through `services.py`, every read starts
   from what the user may see, and another user's trip returns 404.
 
+### As built in M1
+
+- Fields arrive with the milestone that uses them, so M1 left out `City.transit_data_available`,
+  `Trip.nearby_summary_on` and `TripCity.offline_downloaded_at`.
+- A trip has no dates of its own. They come from its cities (`TripCity`, reached as `trip.stops`), and
+  every trip has at least one city. A city's end date can't be before its start, which the database
+  also enforces.
+- Cities are typed by hand until M2 links them to OpenStreetMap. A typed name is stored in the
+  language it was typed in, and a city already known by either name and the same country is reused.
+- Roles: owners and editors change a trip, viewers only read it, and only the owner deletes it.
+  Deleting sets `deleted_at` and hides the trip everywhere; the row stays, so an admin can undo it.
+- `ChangeLog` also stores `trip_id`, so a trip's history can be read in one query in release 2.
+- Trips stay out of the admin site, so staff can't browse other people's plans. Cities are there.
+
 ## Risks
 
 | Risk | Effect | Mitigation |
@@ -207,7 +221,7 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
 | # | Delivers | Covers | Status |
 |---|---|---|---|
 | M0 | Project setup from `debt_collector`: settings, CI, Docker, Render and Neon, backups, Greek and English, installable app shell, and the user model (needed before the first migration) | Foundation | Done |
-| M1 | Accounts; Trip, TripCity, TripMember and roles; ChangeLog | S1 groundwork | |
+| M1 | Accounts; Trip, TripCity, TripMember and roles; ChangeLog | S1 groundwork | Done |
 | M2 | Places and saved places: OpenStreetMap search, statuses, tags, Greek and Latin search | C1, C11 | |
 | M3 | Google Takeout import with matching, review and duplicate skipping | C2 | |
 | M4 | Days and items with exact times, opening hours, conflict warnings | C4, C6 | |

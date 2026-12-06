@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Rename trip" %}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'trips:detail' trip.pk %}">‹ {{ trip.name }}</a></p>
+  <h1 class="h4">{% translate "Rename trip" %}</h1>
+  <form method="post">
+    {% include "_form.html" %}
+    <button class="btn btn-primary w-100" type="submit">{% translate "Save" %}</button>
+  </form>
+{% endblock %}

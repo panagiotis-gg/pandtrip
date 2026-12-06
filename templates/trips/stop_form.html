@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if stop %}{% translate "Edit city" %}{% else %}{% translate "Add a city" %}{% endif %}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'trips:detail' trip.pk %}">‹ {{ trip.name }}</a></p>
+  <h1 class="h4">{% if stop %}{% translate "Edit city" %}{% else %}{% translate "Add a city" %}{% endif %}</h1>
+  <form method="post" class="mb-3">
+    {% include "_form.html" %}
+    <button class="btn btn-primary w-100" type="submit">{% translate "Save" %}</button>
+  </form>
+  {% if stop %}
+    <form method="post" action="{% url 'trips:stop_remove' trip.pk stop.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="version" value="{{ stop.version }}">
+      <button class="btn btn-outline-danger w-100" type="submit">{% translate "Remove this city" %}</button>
+    </form>
+  {% endif %}
+{% endblock %}

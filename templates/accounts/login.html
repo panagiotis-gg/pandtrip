@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Log in" %}{% endblock %}
+{% block content %}
+  <div class="app-brand"><img src="{% static 'icons/icon-192.png' %}" alt=""><p>{% translate "Trips" %}</p></div>
+  <h1 class="h4 mb-3">{% translate "Log in" %}</h1>
+  <form method="post">
+    {% include "_form.html" %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-primary w-100" type="submit">{% translate "Log in" %}</button>
+  </form>
+  <p class="mt-3 mb-0 text-center small text-body-secondary">{% translate "Forgot your password, or need an account? Ask the person who runs this app." %}</p>
+{% endblock %}

@@ -2,7 +2,7 @@ import logging
 
 from django.db import DatabaseError, connection, transaction
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET
 
@@ -26,7 +26,8 @@ def healthz(request):
 
 @require_GET
 def home(request):
-    return render(request, "core/home.html")
+    """The trip list for signed-in people, and the login page for everyone else."""
+    return redirect("trips:list" if request.user.is_authenticated else "accounts:login")
 
 
 @require_GET

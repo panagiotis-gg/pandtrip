@@ -1,0 +1,6 @@
+{% load i18n %}
+  {% url 'trips:list' as trips_url %}{% url 'accounts:profile' as profile_url %}
+  <nav class="app-tabs" aria-label="{% translate 'Main' %}">
+    <a href="{{ trips_url }}"{% if request.path|slice:":7" == "/trips/" %} class="active" aria-current="page"{% endif %}><svg class="app-tab-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>{% translate "Trips" %}</span></a>
+    <a href="{{ profile_url }}"{% if request.path|slice:":10" == "/accounts/" %} class="active" aria-current="page"{% endif %}><svg class="app-tab-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>{% translate "Profile" %}</span></a>
+  </nav>

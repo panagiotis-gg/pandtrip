@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "New trip" %}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'trips:list' %}">‹ {% translate "Trips" %}</a></p>
+  <h1 class="h4">{% translate "New trip" %}</h1>
+  <p class="text-body-secondary">{% translate "Start with the first city. You can add more cities afterwards." %}</p>
+  <form method="post">
+    {% include "_form.html" %}
+    <button class="btn btn-primary w-100" type="submit">{% translate "Create trip" %}</button>
+  </form>
+{% endblock %}

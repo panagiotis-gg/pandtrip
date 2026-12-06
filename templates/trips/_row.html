@@ -1,0 +1,7 @@
+{% load i18n %}
+<a class="app-link-row" href="{% url 'trips:detail' trip.pk %}">
+  <span class="text-break">
+    <span class="app-row-title">{{ trip.name }}</span>
+    <span class="small text-body-secondary">{{ trip.starts_on|date:"j M Y" }} – {{ trip.ends_on|date:"j M Y" }}</span>
+  </span>
+</a>

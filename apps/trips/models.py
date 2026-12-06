@@ -1,0 +1,110 @@
+from django.conf import settings
+from django.db import models
+from django.utils import timezone, translation
+from django.utils.translation import gettext_lazy as _
+
+
+class City(models.Model):
+    """A city as people type it. M2 links cities to OpenStreetMap, with coordinates."""
+
+    name_el = models.CharField(_("name in Greek"), max_length=100, blank=True)
+    name_en = models.CharField(_("name in English"), max_length=100, blank=True)
+    country = models.CharField(_("country"), max_length=100, blank=True)
+
+    class Meta:
+        verbose_name_plural = "cities"
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(name_el="") | ~models.Q(name_en=""),
+                name="city_has_a_name",
+            ),
+        ]
+
+    def __str__(self):
+        return self.display_name
+
+    @property
+    def display_name(self):
+        """The name in the current language, or the other one when it's missing."""
+        if translation.get_language() == "el":
+            return self.name_el or self.name_en
+        return self.name_en or self.name_el
+
+
+class Trip(models.Model):
+    name = models.CharField(_("trip name"), max_length=100)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    # Every edit says which version it started from, so a stale page or a phone that was offline
+    # can't overwrite a newer change without noticing.
+    version = models.PositiveIntegerField(default=1)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return self.name
+
+
+class TripCity(models.Model):
+    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="stops")
+    city = models.ForeignKey(City, on_delete=models.PROTECT, related_name="+")
+    starts_on = models.DateField(_("from"))
+    ends_on = models.DateField(_("until"))
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["starts_on", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(ends_on__gte=models.F("starts_on")),
+                name="trip_city_ends_after_it_starts",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.city} in {self.trip}"
+
+
+class TripMember(models.Model):
+    class Role(models.TextChoices):
+        OWNER = "owner", _("Owner")
+        EDITOR = "editor", _("Editor")
+        VIEWER = "viewer", _("Viewer")
+
+    EDITOR_ROLES = (Role.OWNER, Role.EDITOR)
+
+    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="members")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="trip_memberships"
+    )
+    role = models.CharField(max_length=10, choices=Role, default=Role.VIEWER)
+    joined_at = models.DateTimeField(default=timezone.now)
+    # Leaving keeps the row, so the change history still says who made each change.
+    left_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["joined_at", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["trip", "user"],
+                condition=models.Q(left_at__isnull=True),
+                name="one_active_membership_per_trip",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(role__in=["owner", "editor", "viewer"]),
+                name="trip_member_role_valid",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} in {self.trip}"
+
+    @property
+    def can_edit(self):
+        return self.role in self.EDITOR_ROLES
+
+    @property
+    def is_owner(self):
+        return self.role == self.Role.OWNER

@@ -1,17 +1,12 @@
+#
 msgid ""
 msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
 "Language: el\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "Trips"
 msgstr "Ταξίδια"
-
-msgid "Plan your trips and never miss a saved place."
-msgstr "Οργανώστε τα ταξίδια σας και μη χάνετε κανένα αποθηκευμένο μέρος."
-
-msgid "Your trips and saved places will appear here."
-msgstr "Τα ταξίδια και τα αποθηκευμένα μέρη σας θα εμφανίζονται εδώ."
 
 msgid "You're offline"
 msgstr "Δεν υπάρχει σύνδεση"
@@ -30,3 +25,162 @@ msgstr "όνομα εμφάνισης"
 
 msgid "language"
 msgstr "γλώσσα"
+
+msgid "A trip needs at least one city."
+msgstr "Ένα ταξίδι χρειάζεται τουλάχιστον μία πόλη."
+
+msgid "Add a city"
+msgstr "Προσθήκη πόλης"
+
+msgid "Add a user"
+msgstr "Προσθήκη χρήστη"
+
+msgid "Cancel"
+msgstr "Ακύρωση"
+
+msgid "Change password"
+msgstr "Αλλαγή κωδικού"
+
+msgid "Cities"
+msgstr "Πόλεις"
+
+msgid "City added."
+msgstr "Η πόλη προστέθηκε."
+
+msgid "City removed."
+msgstr "Η πόλη αφαιρέθηκε."
+
+msgid "City saved."
+msgstr "Η πόλη αποθηκεύτηκε."
+
+msgid "Create trip"
+msgstr "Δημιουργία ταξιδιού"
+
+msgid "Delete trip"
+msgstr "Διαγραφή ταξιδιού"
+
+msgid "Delete “%(name)s”? It disappears for everyone on the trip."
+msgstr ""
+"Διαγραφή του «%(name)s»; Θα εξαφανιστεί για όλους όσοι συμμετέχουν στο "
+"ταξίδι."
+
+msgid "Edit city"
+msgstr "Επεξεργασία πόλης"
+
+msgid "Editor"
+msgstr "Επεξεργαστής"
+
+msgid ""
+"Forgot your password, or need an account? Ask the person who runs this app."
+msgstr ""
+"Ξεχάσατε τον κωδικό σας ή χρειάζεστε λογαριασμό; Ρωτήστε τον διαχειριστή της"
+" εφαρμογής."
+
+msgid "Inviting companions comes in a later version."
+msgstr "Η πρόσκληση συνταξιδιωτών έρχεται σε επόμενη έκδοση."
+
+msgid "Log in"
+msgstr "Σύνδεση"
+
+msgid "Log out"
+msgstr "Αποσύνδεση"
+
+msgid "Main"
+msgstr "Κύριο μενού"
+
+msgid "New trip"
+msgstr "Νέο ταξίδι"
+
+msgid "No trips yet. Create one to start planning."
+msgstr "Δεν υπάρχουν ακόμα ταξίδια. Δημιουργήστε ένα για να ξεκινήσετε."
+
+msgid "Only the trip's owner can do this."
+msgstr "Μόνο ο κάτοχος του ταξιδιού μπορεί να το κάνει αυτό."
+
+msgid "Owner"
+msgstr "Κάτοχος"
+
+msgid "Past"
+msgstr "Παλαιότερα"
+
+msgid "People"
+msgstr "Άτομα"
+
+msgid "Profile"
+msgstr "Προφίλ"
+
+msgid "Remove this city"
+msgstr "Αφαίρεση αυτής της πόλης"
+
+msgid "Rename trip"
+msgstr "Μετονομασία ταξιδιού"
+
+msgid "Save"
+msgstr "Αποθήκευση"
+
+msgid "Someone changed this in the meantime. Please check it and try again."
+msgstr "Κάποιος το άλλαξε στο μεταξύ. Ελέγξτε το και δοκιμάστε ξανά."
+
+msgid "Something went wrong. Please try again."
+msgstr "Κάτι πήγε στραβά. Δοκιμάστε ξανά."
+
+msgid "Start with the first city. You can add more cities afterwards."
+msgstr "Ξεκινήστε με την πρώτη πόλη. Μπορείτε να προσθέσετε κι άλλες μετά."
+
+msgid "The end date can't be before the start date."
+msgstr ""
+"Η ημερομηνία λήξης δεν μπορεί να είναι πριν από την ημερομηνία έναρξης."
+
+msgid "Too many failed attempts. Please try again in 15 minutes."
+msgstr "Πάρα πολλές αποτυχημένες προσπάθειες. Δοκιμάστε ξανά σε 15 λεπτά."
+
+msgid "Trip created."
+msgstr "Το ταξίδι δημιουργήθηκε."
+
+msgid "Trip deleted."
+msgstr "Το ταξίδι διαγράφηκε."
+
+msgid "Trip saved."
+msgstr "Το ταξίδι αποθηκεύτηκε."
+
+msgid "Upcoming and under way"
+msgstr "Επερχόμενα και σε εξέλιξη"
+
+msgid "Viewer"
+msgstr "Θεατής"
+
+msgid "You can view this trip but not change it."
+msgstr "Μπορείτε να δείτε αυτό το ταξίδι αλλά όχι να το αλλάξετε."
+
+msgid "You're not part of this trip."
+msgstr "Δεν συμμετέχετε σε αυτό το ταξίδι."
+
+msgid "Your password was changed."
+msgstr "Ο κωδικός σας άλλαξε."
+
+msgid "Your profile was saved."
+msgstr "Το προφίλ σας αποθηκεύτηκε."
+
+msgid "city"
+msgstr "πόλη"
+
+msgid "country"
+msgstr "χώρα"
+
+msgid "from"
+msgstr "από"
+
+msgid "name in English"
+msgstr "όνομα στα αγγλικά"
+
+msgid "name in Greek"
+msgstr "όνομα στα ελληνικά"
+
+msgid "trip name"
+msgstr "όνομα ταξιδιού"
+
+msgid "until"
+msgstr "έως"
+
+msgid "you"
+msgstr "εσείς"

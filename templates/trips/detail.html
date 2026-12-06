@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ trip.name }}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'trips:list' %}">‹ {% translate "Trips" %}</a></p>
+  <h1 class="h4 text-break mb-1">{{ trip.name }}</h1>
+  <p class="text-body-secondary">{{ trip.starts_on|date:"j M Y" }} – {{ trip.ends_on|date:"j M Y" }}</p>
+
+  <h2 class="h6">{% translate "Cities" %}</h2>
+  <div class="app-group">
+    {% for stop in stops %}
+      {% if membership.can_edit %}
+        <a class="app-link-row" href="{% url 'trips:stop_edit' trip.pk stop.pk %}">
+      {% else %}
+        <div class="app-link-row">
+      {% endif %}
+          <span class="text-break">
+            <span class="app-row-title">{{ stop.city.display_name }}{% if stop.city.country %}, {{ stop.city.country }}{% endif %}</span>
+            <span class="small text-body-secondary">{{ stop.starts_on|date:"j M" }} – {{ stop.ends_on|date:"j M Y" }}</span>
+          </span>
+      {% if membership.can_edit %}</a>{% else %}</div>{% endif %}
+    {% endfor %}
+    {% if membership.can_edit %}
+      <a class="app-link-row app-link-add" href="{% url 'trips:stop_add' trip.pk %}">{% translate "Add a city" %}</a>
+    {% endif %}
+  </div>
+
+  <h2 class="h6">{% translate "People" %}</h2>
+  <div class="app-group">
+    {% for member in members %}
+      <div class="app-link-row">
+        <span class="text-break">{{ member.user.display_name }}{% if member.user == user %} ({% translate "you" %}){% endif %}</span>
+        <span class="small text-body-secondary">{{ member.get_role_display }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  <p class="small text-body-secondary px-1">{% translate "Inviting companions comes in a later version." %}</p>
+
+  {% if membership.can_edit or membership.is_owner %}
+    <div class="app-group">
+      {% if membership.can_edit %}<a class="app-link-row" href="{% url 'trips:rename' trip.pk %}">{% translate "Rename trip" %}</a>{% endif %}
+      {% if membership.is_owner %}<a class="app-link-row text-danger" href="{% url 'trips:delete' trip.pk %}">{% translate "Delete trip" %}</a>{% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

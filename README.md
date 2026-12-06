@@ -19,8 +19,8 @@ docker compose up -d db
 .venv\Scripts\python manage.py runserver 127.0.0.1:8020
 ```
 
-Generate your own `SECRET_KEY` in `.env` as its comment shows. Then create your account and sign in at
-<http://127.0.0.1:8020/admin/>. The app's own login screens arrive in M1.
+Generate your own `SECRET_KEY` in `.env` as its comment shows. Then create your account and log in at
+<http://127.0.0.1:8020/>. Sign-up is closed: accounts come from this command or the admin site.
 
 ```powershell
 .venv\Scripts\python manage.py createsuperuser

@@ -15,6 +15,8 @@ html {
   --app-accent: #1d4ed8;
   --app-accent-pressed: #1e40af;
   --app-on-accent: #ffffff;
+  --app-accent-soft: rgb(29 78 216 / 12%);
+  --app-tabs: rgb(255 255 255 / 85%);
   --app-shadow: 0 1px 2px rgb(0 0 0 / 5%), 0 6px 18px rgb(0 0 0 / 5%);
   --app-radius: 1rem;
   --bs-body-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
@@ -34,6 +36,8 @@ html {
   --app-accent: #93c5fd;
   --app-accent-pressed: #bfdbfe;
   --app-on-accent: #0b1b3f;
+  --app-accent-soft: rgb(147 197 253 / 16%);
+  --app-tabs: rgb(28 28 30 / 85%);
   --app-shadow: none;
   --bs-body-bg: var(--app-surface);
   --bs-primary: var(--app-accent);
@@ -133,4 +137,258 @@ body {
   .app-toasts .alert {
     transition: none;
   }
+}
+
+/* Keeps the last content clear of the bottom tab bar. */
+.app-body .app-main {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+.app-main h2.h6 {
+  padding: 0 0.25rem;
+  margin: 1.4rem 0 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+}
+
+.app-title-row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.app-title-row h1 {
+  margin: 0;
+}
+
+.app-empty {
+  padding: 2rem 1rem;
+  color: var(--bs-secondary-color);
+  text-align: center;
+}
+
+/* Grouped rows, with the label on the left and the value on the right. */
+.app-group {
+  margin-bottom: 1rem;
+  overflow: hidden;
+  background-color: var(--app-surface);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
+}
+
+.app-field {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  column-gap: 0.75rem;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.35rem 1rem;
+  border-top: 1px solid var(--app-separator);
+}
+
+.app-group > .app-field:first-child {
+  border-top: 0;
+}
+
+.app-field:focus-within {
+  background-color: var(--app-accent-soft);
+}
+
+.app-field .form-label {
+  margin: 0;
+  font-weight: 500;
+}
+
+.app-field > .text-danger,
+.app-field > .form-text {
+  grid-column: 1 / -1;
+  padding-bottom: 0.3rem;
+}
+
+.app-field > .form-text ul {
+  padding-left: 1.1rem;
+  margin: 0.25rem 0 0;
+}
+
+.bootstrap-field input,
+.bootstrap-field select,
+.bootstrap-field textarea {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.85rem;
+  font-size: 1rem;
+  color: var(--bs-body-color);
+  background-color: var(--app-surface);
+  border: 1px solid var(--app-separator);
+  border-radius: 0.8rem;
+}
+
+.app-field .bootstrap-field input,
+.app-field .bootstrap-field select,
+.app-field .bootstrap-field textarea {
+  padding: 0.4rem 0;
+  text-align: right;
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+}
+
+.app-field .bootstrap-field select {
+  padding-right: 1.1rem;
+  text-align-last: right;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: 0.85rem;
+}
+
+.app-field .bootstrap-field input[type="date"] {
+  min-height: 2.2rem;
+  appearance: none;
+}
+
+.app-field input[type="date"]::-webkit-date-and-time-value {
+  text-align: right;
+}
+
+/* The field highlight shows focus here, so the ring would only crowd the row. */
+.app-field .bootstrap-field :focus-visible {
+  outline: 0;
+}
+
+.app-link-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6rem 1rem;
+  color: var(--bs-body-color);
+  text-align: left;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--app-separator);
+}
+
+.app-group > .app-link-row:first-child {
+  border-top: 0;
+}
+
+a.app-link-row:active {
+  background-color: var(--app-accent-soft);
+}
+
+a.app-link-row::after {
+  flex: none;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--bs-secondary-color);
+  content: "›";
+}
+
+.app-link-add {
+  justify-content: flex-start;
+  font-weight: 500;
+  color: var(--app-accent);
+}
+
+.app-link-add::before {
+  margin-right: 0.4rem;
+  font-size: 1.2rem;
+  line-height: 1;
+  content: "+";
+}
+
+.app-link-add::after {
+  margin-left: auto;
+}
+
+.app-row-title {
+  display: block;
+  font-weight: 500;
+}
+
+.app-row-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-weight: 700;
+  color: var(--app-on-accent);
+  background-color: var(--app-accent);
+  border-radius: 0.8rem;
+}
+
+.app-profile-head {
+  display: flex;
+  gap: 0.85rem;
+  align-items: center;
+  margin-bottom: 1.1rem;
+}
+
+.app-profile-head .app-row-icon {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 1.4rem;
+  border-radius: 50%;
+}
+
+/* Bottom tab bar */
+.app-tabs {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1030;
+  display: flex;
+  padding: 0.3rem 0.25rem env(safe-area-inset-bottom);
+  background-color: var(--app-tabs);
+  border-top: 1px solid var(--app-separator);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+.app-tabs a {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 3.25rem;
+  padding: 0.15rem 0.1rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--bs-secondary-color);
+  text-align: center;
+  text-decoration: none;
+  user-select: none;
+}
+
+.app-tabs a.active {
+  font-weight: 700;
+  color: var(--app-accent);
+}
+
+.app-tab-icon {
+  width: 2.6rem;
+  height: 1.7rem;
+  padding: 0.15rem 0;
+  border-radius: 0.85rem;
+}
+
+.app-tabs a.active .app-tab-icon {
+  background-color: var(--app-accent-soft);
 }
