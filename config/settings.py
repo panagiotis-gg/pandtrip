@@ -129,6 +129,10 @@ NOMINATIM_USER_AGENT = env.str(
     "NOMINATIM_USER_AGENT", default="travel-guide-app/0.1 (self-hosted trip planner)"
 )
 
+# Optional real routes for walking, cycling and driving. A free key comes from
+# openrouteservice.org; without one, travel times are estimates from distance.
+ORS_API_KEY = env.str("ORS_API_KEY", default="")
+
 LANGUAGE_CODE = "el"
 LANGUAGES = [("el", "Ελληνικά"), ("en", "English")]
 LOCALE_PATHS = [BASE_DIR / "locale"]

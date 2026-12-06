@@ -1,7 +1,11 @@
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone, translation
 from django.utils.translation import gettext_lazy as _
+
+from .routing import Mode
 
 
 class City(models.Model):
@@ -22,6 +26,11 @@ class City(models.Model):
 
     def __str__(self):
         return self.display_name
+
+    @property
+    def google_maps_url(self):
+        query = ", ".join(filter(None, (self.name_en or self.name_el, self.country)))
+        return "https://www.google.com/maps/search/?" + urlencode({"api": 1, "query": query})
 
     @property
     def display_name(self):
@@ -52,6 +61,8 @@ class TripCity(models.Model):
     city = models.ForeignKey(City, on_delete=models.PROTECT, related_name="+")
     starts_on = models.DateField(_("from"))
     ends_on = models.DateField(_("until"))
+    # When the person said they'd downloaded this city in Google Maps, for offline directions.
+    offline_map_at = models.DateTimeField(null=True, blank=True)
     version = models.PositiveIntegerField(default=1)
 
     class Meta:
@@ -140,6 +151,18 @@ class ItineraryItem(models.Model):
     added_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )
+    # How to get here from the previous stop. The time and distance are worked out from the
+    # places and kept, so they're still there offline; they're redone when either end changes.
+    travel_mode = models.CharField(
+        _("getting there"), max_length=10, choices=Mode, default=Mode.WALK
+    )
+    leg_from = models.ForeignKey(
+        "places.Place", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    leg_mode = models.CharField(max_length=10, blank=True)
+    leg_minutes = models.PositiveIntegerField(null=True, blank=True)
+    leg_metres = models.PositiveIntegerField(null=True, blank=True)
+    leg_source = models.CharField(max_length=10, blank=True)
     # Chosen by the phone for edits made offline (M6), so a retried send can't add a stop twice.
     client_id = models.UUIDField(null=True, blank=True, unique=True)
     version = models.PositiveIntegerField(default=1)

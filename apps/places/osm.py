@@ -48,6 +48,9 @@ class Found:
     opening_hours: str
     website: str
 
+    # Map results always have a position, like a saved Place that has one.
+    has_location = True
+
 
 # OpenStreetMap's own classification, mapped onto the app's few categories.
 EAT_TYPES = {

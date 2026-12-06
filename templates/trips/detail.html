@@ -6,6 +6,22 @@
   <h1 class="h4 text-break mb-1">{{ trip.name }}</h1>
   <p class="text-body-secondary">{{ trip.starts_on|date:"j M Y" }} – {{ trip.ends_on|date:"j M Y" }}</p>
 
+  {% if missing_maps %}
+    <section class="app-card app-reminder mb-3">
+      <h2 class="h6 mt-0">{% translate "Before you go: offline maps" %}</h2>
+      <p class="small mb-2">{% translate "So directions work without a connection: in Google Maps, search for the city, open it, and choose Download." %}</p>
+      {% for stop in missing_maps %}
+        <div class="app-reminder-row">
+          <a href="{{ stop.city.google_maps_url }}" rel="noopener" target="_blank">{{ stop.city.display_name }}</a>
+          <form method="post" action="{% url 'trips:stop_offline_map' trip.pk stop.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-outline-primary" type="submit" name="done" value="1" aria-label="{% blocktranslate with city=stop.city.display_name %}{{ city }}: downloaded{% endblocktranslate %}">{% translate "Downloaded" %}</button>
+          </form>
+        </div>
+      {% endfor %}
+    </section>
+  {% endif %}
+
   <h2 class="h6">{% translate "Cities" %}</h2>
   <div class="app-group">
     {% for stop in stops %}

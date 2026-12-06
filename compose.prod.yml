@@ -30,6 +30,7 @@ services:
       EMAIL_URL: ${EMAIL_URL:-dummymail://}
       DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-webmaster@localhost}
       NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT}
+      ORS_API_KEY: ${ORS_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

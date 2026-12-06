@@ -29,3 +29,10 @@ document.querySelectorAll(".app-toasts .alert").forEach((toast) => {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js");
 }
+
+// Choices that apply at once, such as how to get to the next stop. The form's own button stays
+// for when scripts are off.
+document.addEventListener("change", (event) => {
+  const form = event.target.closest("form[data-autosubmit]");
+  if (form) form.requestSubmit();
+});

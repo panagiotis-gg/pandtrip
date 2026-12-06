@@ -24,3 +24,6 @@ services:
       # "travel-guide-app/0.1 (you@example.com)".
       - key: NOMINATIM_USER_AGENT
         sync: false
+      # Optional: real walking, cycling and driving times. Free key from openrouteservice.org.
+      - key: ORS_API_KEY
+        sync: false

@@ -15,8 +15,32 @@
   {% if items %}
     <ol class="app-group app-plan">
       {% for item in items %}
-        {% with item_warnings=warnings|get_item:item.pk %}
-        <li class="app-plan-item{% if item.status == 'done' %} is-done{% endif %}">
+        {% with item_warnings=warnings|get_item:item.pk leg=legs|get_item:item.pk %}
+        {% if leg %}
+          <li class="app-leg">
+            <span class="app-leg-time">
+              {% if item.leg_minutes is not None %}{% if leg.estimated %}≈ {% endif %}{% blocktranslate count minutes=item.leg_minutes %}{{ minutes }} min{% plural %}{{ minutes }} min{% endblocktranslate %} · {{ item.leg_metres|distance }}{% if leg.estimated %} <span class="text-body-secondary">({% translate "estimate" %})</span>{% endif %}{% endif %}
+            </span>
+            {% if membership.can_edit %}
+              <form method="post" action="{% url 'trips:item_mode' trip.pk item.pk %}" class="app-leg-mode" data-autosubmit>
+                {% csrf_token %}
+                <input type="hidden" name="version" value="{{ item.version }}">
+                <label class="visually-hidden" for="mode-{{ item.pk }}">{% blocktranslate with name=item.display_name %}How to get to {{ name }}{% endblocktranslate %}</label>
+                <select id="mode-{{ item.pk }}" name="mode">
+                  {% for value, label in modes %}<option value="{{ value }}"{% if value == item.travel_mode %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <button class="btn btn-sm btn-outline-secondary app-no-js" type="submit">{% translate "Change" %}</button>
+              </form>
+            {% else %}
+              <span class="small">{{ item.get_travel_mode_display }}</span>
+            {% endif %}
+            <span class="app-leg-links small">
+              <a href="{{ leg.directions }}" rel="noopener" target="_blank">{% if leg.transit %}{% translate "Connections in Google Maps" %}{% else %}{% translate "Route in Google Maps" %}{% endif %}</a>
+              {% if leg.ride %} · <a href="{{ leg.ride }}" rel="noopener" target="_blank">{% translate "Get a ride (Uber)" %}</a>{% endif %}
+            </span>
+          </li>
+        {% endif %}
+        <li class="app-plan-item{% if item.status == 'done' %} is-done{% endif %}" id="item-{{ item.pk }}">
           <div class="app-plan-time">{{ item.starts_at|time:"H:i" }}<span>{{ item.ends_at|time:"H:i" }}</span></div>
           <div class="app-plan-body text-break">
             {% if membership.can_edit %}<a class="app-row-title" href="{% url 'trips:item_edit' trip.pk item.pk %}">{{ item.display_name }}</a>{% else %}<span class="app-row-title">{{ item.display_name }}</span>{% endif %}
@@ -25,7 +49,7 @@
             {% for warning in item_warnings %}
               <span class="app-warning" role="note"><span aria-hidden="true">⚠</span> {{ warning }}</span>
             {% endfor %}
-            {% if item.place %}<a class="small" href="{{ item.place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions" %}</a>{% endif %}
+            {% if item.place and forloop.first %}<a class="small" href="{{ item.place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions from where you are" %}</a>{% endif %}
           </div>
           {% if membership.can_edit %}
             <form method="post" action="{% url 'trips:item_done' trip.pk item.pk %}" class="app-plan-check">
@@ -52,6 +76,6 @@
       {% include "_form.html" %}
       <button class="btn btn-primary w-100" type="submit">{% translate "Add" %}</button>
     </form>
-    <p class="small text-body-secondary px-1 mt-2">{% translate "Places in this day's city come first. Walking times are rough until routes arrive." %}</p>
+    <p class="small text-body-secondary px-1 mt-2">{% translate "Places in this day's city come first." %}</p>
   {% endif %}
 {% endblock %}

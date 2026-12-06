@@ -176,3 +176,12 @@ def remove_stop(actor, stop, *, version):
         before=snapshot(stop, STOP_FIELDS),
     )
     stop.delete()
+
+
+@transaction.atomic
+def mark_offline_map(actor, stop, *, done):
+    """Downloading a city in Google Maps is the same for everyone, so any member can tick it."""
+    _membership(actor, stop.trip)
+    stop.offline_map_at = timezone.now() if done else None
+    stop.save(update_fields=["offline_map_at"])
+    return stop

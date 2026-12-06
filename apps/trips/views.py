@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
@@ -13,7 +14,7 @@ from apps.core.text import search_key
 from apps.places.models import SavedPlace
 from apps.places.selectors import saved_places_for
 
-from . import itinerary, selectors, services
+from . import itinerary, routing, selectors, services
 from .forms import (
     AddItemForm,
     EditItemForm,
@@ -67,6 +68,7 @@ def trip_detail(request, pk):
             "stops": selectors.stops_of(trip),
             "members": selectors.active_members(trip),
             "days": _plan_overview(trip),
+            "missing_maps": [stop for stop in selectors.stops_of(trip) if not stop.offline_map_at],
         },
     )
 
@@ -77,6 +79,7 @@ def _plan_overview(trip):
     overview = []
     for day, cities in itinerary.trip_days(trip).items():
         todays = [item for item in items if item.date == day]
+        itinerary.refresh_legs(todays)
         warnings = itinerary.day_warnings(todays)
         overview.append(
             {
@@ -217,6 +220,22 @@ def _open_saved_places(user, cities):
     return sorted(places, key=lambda saved: (not in_city(saved), saved.place.display_name))
 
 
+def _legs(items):
+    """For each stop after the first: how to get there, with links. {item id: details}."""
+    legs = {}
+    planned = [item for item in items if item.status != item.Status.SKIPPED]
+    for previous, item in zip(planned, planned[1:], strict=False):
+        if item.place is None:
+            continue
+        legs[item.pk] = {
+            "directions": routing.directions_url(item.travel_mode, previous.place, item.place),
+            "ride": routing.ride_url(item.place) if item.travel_mode == routing.Mode.RIDE else None,
+            "estimated": item.leg_source == routing.SOURCE_ESTIMATE,
+            "transit": item.travel_mode == routing.Mode.TRANSIT,
+        }
+    return legs
+
+
 def _next_start(items):
     if not items:
         return time(10, 0)
@@ -230,6 +249,7 @@ def day_detail(request, pk, day):
     day, days = _day_or_404(trip, day)
     membership = selectors.membership_of(request.user, trip)
     items = list(trip.items.filter(date=day).select_related("place", "saved_place"))
+    itinerary.refresh_legs(items)
     choices = _open_saved_places(request.user, days[day])
     form = AddItemForm(
         request.POST or None,
@@ -278,6 +298,8 @@ def day_detail(request, pk, day):
             "day": day,
             "cities": days[day],
             "items": items,
+            "legs": _legs(items),
+            "modes": routing.Mode.choices,
             "warnings": itinerary.day_warnings(items),
             "membership": membership,
             "form": form,
@@ -349,3 +371,30 @@ def item_remove(request, pk, item_pk):
         else:
             messages.success(request, _("Removed from the plan."))
     return redirect("trips:day", pk=trip.pk, day=item.date.isoformat())
+
+
+@login_required
+@require_POST
+def item_mode(request, pk, item_pk):
+    trip, item = _editable_item(request.user, pk, item_pk)
+    form = VersionForm(request.POST)
+    if form.is_valid():
+        try:
+            itinerary.set_mode(
+                request.user, item, mode=request.POST.get("mode", ""), **form.cleaned_data
+            )
+        except services.TripError as error:
+            messages.error(request, str(error))
+    return redirect(
+        reverse("trips:day", args=[trip.pk, item.date.isoformat()]) + f"#item-{item.pk}"
+    )
+
+
+@login_required
+@require_POST
+def stop_offline_map(request, pk, stop_pk):
+    """Someone says they've downloaded this city in Google Maps, so the reminder can go."""
+    trip = selectors.trip_for(request.user, pk)
+    stop = get_object_or_404(selectors.stops_of(trip), pk=stop_pk)
+    services.mark_offline_map(request.user, stop, done=request.POST.get("done") == "1")
+    return redirect("trips:detail", pk=trip.pk)

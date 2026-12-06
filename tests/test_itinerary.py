@@ -173,6 +173,7 @@ def test_a_stale_edit_of_a_stop_is_refused(user, trip, pasteis):
 
 def warnings_for(trip, day=DAY):
     items = list(trip.items.filter(date=day).select_related("place"))
+    itinerary.refresh_legs(items)
     with translation.override("en"):
         return itinerary.day_warnings(items), items
 
@@ -212,7 +213,10 @@ def test_too_little_time_to_walk_between_stops_is_flagged(user, trip, pasteis, m
     warnings, _items = warnings_for(trip)
 
     assert len(warnings[museum_visit.pk]) == 1
-    assert "minutes' walk from Pastéis de Belém, but only 5 planned" in warnings[museum_visit.pk][0]
+    assert (
+        "minutes from Pastéis de Belém (on foot), but only 5 planned"
+        in warnings[museum_visit.pk][0]
+    )
 
 
 def test_enough_time_to_walk_raises_nothing(user, trip, pasteis, museum):

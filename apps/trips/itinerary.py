@@ -7,19 +7,25 @@ from django.utils.translation import gettext as _
 
 from apps.changelog.models import ChangeLog
 from apps.changelog.services import record, snapshot
-from apps.core.geo import distance_metres
 from apps.places import hours
 from apps.places import services as place_services
 
+from . import routing
 from .models import ItineraryItem
 from .services import TripError, _locked, _require_editor
 
-ITEM_FIELDS = ["date", "starts_at", "ends_at", "place", "title", "note", "status"]
+ITEM_FIELDS = [
+    "date",
+    "starts_at",
+    "ends_at",
+    "place",
+    "title",
+    "note",
+    "status",
+    "travel_mode",
+]
 
-# A rough walk between two stops, until legs with real routes arrive in M5: streets wind, so the
-# straight line is stretched by a third, at an easy 4.5 km/h.
-DETOUR = 1.3
-WALK_METRES_PER_MINUTE = 75
+# Travel shorter than this isn't worth a warning, however tight the plan.
 NOTICEABLE_MINUTES = 5
 
 
@@ -126,6 +132,62 @@ def remove_item(actor, item, *, version):
     item.delete()
 
 
+@transaction.atomic
+def set_mode(actor, item, *, version, mode):
+    """How to get to this stop from the previous one."""
+    _require_editor(actor, item.trip)
+    if mode not in routing.Mode.values:
+        raise TripError(_("Choose one of the ways of getting there."))
+    item = _locked(ItineraryItem, item.pk, version)
+    before = snapshot(item, ITEM_FIELDS)
+    item.travel_mode = mode
+    item.version += 1
+    item.save()
+    _record(actor, item, ChangeLog.Action.UPDATE, before)
+    return item
+
+
+LEG_FIELDS = ["leg_from", "leg_mode", "leg_minutes", "leg_metres", "leg_source"]
+
+
+def _clear_leg(item):
+    if item.leg_from_id is None and item.leg_minutes is None:
+        return
+    item.leg_from, item.leg_mode = None, ""
+    item.leg_minutes = item.leg_metres = None
+    item.leg_source = ""
+    item.save(update_fields=LEG_FIELDS)
+
+
+def refresh_legs(items):
+    """Work out the trip to each stop from the one before, where it's missing or out of date.
+
+    The answer is kept on the stop, so it's there offline and isn't asked for again until the
+    previous stop or the way of travelling changes. Derived data, so no version or history.
+    """
+    planned = [item for item in items if item.status != ItineraryItem.Status.SKIPPED]
+    if planned:
+        _clear_leg(planned[0])
+    for previous, item in zip(planned, planned[1:], strict=False):
+        if previous.place is None or item.place is None:
+            _clear_leg(item)
+            continue
+        current = (
+            item.leg_from_id == previous.place_id
+            and item.leg_mode == item.travel_mode
+            and item.leg_minutes is not None
+        )
+        if current:
+            continue
+        leg = routing.travel(item.travel_mode, previous.place, item.place)
+        if leg is None:
+            _clear_leg(item)
+            continue
+        item.leg_from, item.leg_mode = previous.place, item.travel_mode
+        item.leg_minutes, item.leg_metres, item.leg_source = leg.minutes, leg.metres, leg.source
+        item.save(update_fields=LEG_FIELDS)
+
+
 # Warnings
 
 
@@ -134,13 +196,6 @@ def _minutes_between(first_end, second_start):
     return (
         datetime.combine(day, second_start) - datetime.combine(day, first_end)
     ).total_seconds() / 60
-
-
-def walking_minutes(a, b):
-    if not (a and b and a.has_location and b.has_location):
-        return None
-    metres = distance_metres(a.lat, a.lon, b.lat, b.lon) * DETOUR
-    return round(metres / WALK_METRES_PER_MINUTE)
 
 
 def _hours_warning(item):
@@ -170,11 +225,16 @@ def day_warnings(items):
                 _("Starts before %(name)s ends.") % {"name": previous.display_name}
             )
             continue
-        walk = walking_minutes(previous.place, item.place)
-        if walk is not None and walk >= NOTICEABLE_MINUTES and walk > gap:
+        needed = item.leg_minutes if item.leg_from_id == previous.place_id else None
+        if needed is not None and needed >= NOTICEABLE_MINUTES and needed > gap:
             warnings[item.pk].append(
-                _("About %(walk)s minutes' walk from %(name)s, but only %(gap)s planned.")
-                % {"walk": walk, "name": previous.display_name, "gap": round(gap)}
+                _("About %(minutes)s minutes from %(name)s (%(mode)s), but only %(gap)s planned.")
+                % {
+                    "minutes": needed,
+                    "name": previous.display_name,
+                    "mode": item.get_travel_mode_display().lower(),
+                    "gap": round(gap),
+                }
             )
     return warnings
 

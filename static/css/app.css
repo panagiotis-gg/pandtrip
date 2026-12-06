@@ -683,3 +683,52 @@ a.app-link-row::after {
   margin-left: auto;
   text-align: right;
 }
+
+/* The way between two stops, drawn as a quiet connector in the day's list. */
+.app-leg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  padding: 0.45rem 1rem 0.45rem 4.15rem;
+  font-size: 0.9rem;
+  background-color: var(--app-page);
+  border-top: 1px solid var(--app-separator);
+}
+
+.app-leg-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.app-leg-mode select {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.9rem;
+  color: var(--bs-body-color);
+  background-color: var(--app-surface);
+  border: 1px solid var(--app-separator);
+  border-radius: 0.6rem;
+}
+
+.app-leg-links {
+  flex-basis: 100%;
+}
+
+.app-reminder h2 {
+  padding: 0;
+  color: var(--bs-body-color);
+}
+
+.app-reminder-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  border-top: 1px solid var(--app-separator);
+}
+
+/* After changing a leg, the page returns to the stop with the leg above it still in view. */
+.app-plan-item {
+  scroll-margin-top: 7rem;
+}

@@ -563,11 +563,6 @@ msgstr[1] "Διαβάστηκαν και τα %(total)s μέρη."
 msgid "%(name)s: done. Tap to undo."
 msgstr "%(name)s: έγινε. Πατήστε για αναίρεση."
 
-msgid "About %(walk)s minutes' walk from %(name)s, but only %(gap)s planned."
-msgstr ""
-"Περίπου %(walk)s λεπτά με τα πόδια από %(name)s, αλλά προβλέπονται μόνο "
-"%(gap)s."
-
 msgid "Add"
 msgstr "Προσθήκη"
 
@@ -614,13 +609,6 @@ msgstr "Επόμενη μέρα"
 msgid "Nothing planned for this day yet."
 msgstr "Δεν υπάρχει ακόμα τίποτα προγραμματισμένο για αυτή τη μέρα."
 
-msgid ""
-"Places in this day's city come first. Walking times are rough until routes "
-"arrive."
-msgstr ""
-"Πρώτα εμφανίζονται τα μέρη της πόλης αυτής της μέρας. Οι χρόνοι περπατήματος"
-" είναι κατά προσέγγιση μέχρι να προστεθούν διαδρομές."
-
 msgid "Plan"
 msgstr "Πλάνο"
 
@@ -666,3 +654,76 @@ msgid "%(count)s to check"
 msgid_plural "%(count)s to check"
 msgstr[0] "%(count)s θέλει έλεγχο"
 msgstr[1] "%(count)s θέλουν έλεγχο"
+
+msgid ""
+"About %(minutes)s minutes from %(name)s (%(mode)s), but only %(gap)s "
+"planned."
+msgstr ""
+"Περίπου %(minutes)s λεπτά από %(name)s (%(mode)s), αλλά προβλέπονται μόνο "
+"%(gap)s."
+
+msgid "Bicycle"
+msgstr "Ποδήλατο"
+
+msgid "Car"
+msgstr "Αυτοκίνητο"
+
+msgid "Change"
+msgstr "Αλλαγή"
+
+msgid "Choose one of the ways of getting there."
+msgstr "Επιλέξτε έναν από τους τρόπους μετακίνησης."
+
+msgid "Connections in Google Maps"
+msgstr "Δρομολόγια στο Google Maps"
+
+msgid "Directions from where you are"
+msgstr "Οδηγίες από εκεί που βρίσκεστε"
+
+msgid "Get a ride (Uber)"
+msgstr "Κλήση οχήματος (Uber)"
+
+msgid "How to get to %(name)s"
+msgstr "Πώς θα πάτε: %(name)s"
+
+msgid "On foot"
+msgstr "Με τα πόδια"
+
+msgid "Places in this day's city come first."
+msgstr "Πρώτα εμφανίζονται τα μέρη της πόλης αυτής της μέρας."
+
+msgid "Public transport"
+msgstr "Συγκοινωνία"
+
+msgid "Route in Google Maps"
+msgstr "Διαδρομή στο Google Maps"
+
+msgid ""
+"So directions work without a connection: in Google Maps, search for the "
+"city, open it, and choose Download."
+msgstr ""
+"Για να λειτουργούν οι οδηγίες χωρίς σύνδεση: στο Google Maps, αναζητήστε την"
+" πόλη, ανοίξτε την και επιλέξτε Λήψη."
+
+msgid "Taxi or ride-hailing"
+msgstr "Ταξί ή όχημα με οδηγό"
+
+msgid "estimate"
+msgstr "εκτίμηση"
+
+msgid "getting there"
+msgstr "μετακίνηση"
+
+msgid "%(minutes)s min"
+msgid_plural "%(minutes)s min"
+msgstr[0] "%(minutes)s λεπτό"
+msgstr[1] "%(minutes)s λεπτά"
+
+msgid "Before you go: offline maps"
+msgstr "Πριν φύγετε: χάρτες εκτός σύνδεσης"
+
+msgid "Downloaded"
+msgstr "Κατέβηκε"
+
+msgid "%(city)s: downloaded"
+msgstr "%(city)s: κατέβηκε"

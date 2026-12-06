@@ -126,7 +126,7 @@ All free, and all to be checked before building, since terms and limits change.
 | Need | Candidate | Limits to respect |
 |---|---|---|
 | Place search and details | OpenStreetMap, through Nominatim and Overpass | Fair-use limits, such as one Nominatim request per second; attribution |
-| Walking, cycling and driving time | openrouteservice (free key) | Daily request cap |
+| Walking, cycling and driving time | openrouteservice (free key, optional: `ORS_API_KEY`) | Daily request cap; without a key, times are estimates |
 | Public transport time | Transitous | Coverage varies by city; Google Maps link as the fallback |
 | Transport tips | Wikivoyage | Attribution; licence conditions if this becomes a product |
 | Morning summary | Web Push, sent by a scheduled GitHub Actions job, because Render's free server sleeps | On iPhone, only once the app is on the Home Screen |
@@ -272,6 +272,28 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
   gives *unknown*, and unknown never warns. Public-holiday rules are skipped.
 - `client_id` is on items already, ready for offline edits in M6.
 
+### As built in M5
+
+- There's no `Leg` table. Each stop holds how to get there from the stop before: `travel_mode`,
+  plus the worked-out `leg_minutes`, `leg_metres`, `leg_source` and the place and mode they were
+  worked out for. When the stop before changes, or the mode does, the leg is worked out again the
+  next time the day is shown. Legs are derived data, so they carry no version or history, but
+  they're stored so they're still there offline (M6).
+- Modes: on foot, public transport, bicycle, car, and taxi or ride-hailing.
+- Times (`apps/trips/routing.py`): without setup, an estimate from straight-line distance,
+  stretched for winding streets, at a typical city speed per mode, plus time before moving (waiting
+  for a bus or a ride, parking). With `ORS_API_KEY` set, a free openrouteservice key, walking,
+  cycling and driving use real routes, cached for a week; any failure falls back to the estimate.
+  Public transport is always an estimate, because no free service covers every city, and the leg
+  links to Google Maps' connections instead. Estimates are labelled as such.
+- Each leg links to Google Maps directions in its own mode, from the previous stop. Taxi legs also
+  offer an Uber link with the stop as the destination. Bolt has no public web link to open it with a
+  destination, so it isn't offered.
+- Time warnings now use the leg's own mode and time.
+- A card on the trip page lists each city not yet marked as downloaded in Google Maps, with a link
+  to the city there. Marking one (`TripCity.offline_map_at`) is shared by everyone on the trip.
+- Not done yet: the cheapest, fastest or least-walking preference (S4) and costs per leg (S5).
+
 ## Risks
 
 | Risk | Effect | Mitigation |
@@ -294,7 +316,7 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
 | M2 | Places and saved places: OpenStreetMap search, statuses, tags, Greek and Latin search | C1, C11 | Done |
 | M3 | Google Takeout import with matching, review and duplicate skipping | C2 | Done |
 | M4 | Days and items with exact times, opening hours, conflict warnings | C4, C6 | Done |
-| M5 | Legs: mode per leg, time and distance, Google Maps links, offline-map reminder | C5, C10 | |
+| M5 | Legs: mode per leg, time and distance, Google Maps links, offline-map reminder | C5, C10 | Done |
 | M6 | Offline travel day: IndexedDB copy, today screen, edits, pins, sync, conflict screen | C7, C9 | |
 | M7 | Reminders and re-planning: planning suggestions, near me, morning summary, skip, move and delay | C3, C8 | |
 | M8 | Accessibility pass, security review, deployment | C12 | |

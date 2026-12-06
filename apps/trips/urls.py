@@ -17,4 +17,10 @@ urlpatterns = [
     path("<int:pk>/items/<int:item_pk>/", views.item_edit, name="item_edit"),
     path("<int:pk>/items/<int:item_pk>/done/", views.item_done, name="item_done"),
     path("<int:pk>/items/<int:item_pk>/remove/", views.item_remove, name="item_remove"),
+    path("<int:pk>/items/<int:item_pk>/mode/", views.item_mode, name="item_mode"),
+    path(
+        "<int:pk>/cities/<int:stop_pk>/offline-map/",
+        views.stop_offline_map,
+        name="stop_offline_map",
+    ),
 ]
