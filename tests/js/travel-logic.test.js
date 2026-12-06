@@ -84,3 +84,42 @@ test("distances read naturally", () => {
   assert.equal(logic.formatDistance(347), "350 m");
   assert.equal(logic.formatDistance(1460, ","), "1,5 km");
 });
+
+test("skipping shows at once and puts a scheduled place back to want", () => {
+  let data = logic.applyLocal(snapshot(), { kind: "item_skip", item_id: 10 });
+  assert.equal(logic.findItem(data, 10).status, "skipped");
+  assert.equal(data.places.find((p) => p.id === 5).status, "want");
+  data = logic.applyLocal(data, { kind: "item_restore", item_id: 10 });
+  assert.equal(logic.findItem(data, 10).status, "planned");
+  assert.equal(data.places.find((p) => p.id === 5).status, "scheduled");
+});
+
+test("running late moves this and later planned stops", () => {
+  const data = snapshot();
+  data.trips[0].days[1].items.push(
+    { id: 11, status: "planned", starts_at: "12:00", ends_at: "13:00" },
+    { id: 12, status: "skipped", starts_at: "14:00", ends_at: "15:00" },
+  );
+  logic.applyLocal(data, { kind: "item_delay", item_id: 10, minutes: 30 });
+  const times = data.trips[0].days[1].items.map((i) => i.starts_at);
+  assert.deepEqual(times, ["10:30", "12:30", "14:00"]);
+});
+
+test("clock shifts wrap around midnight", () => {
+  assert.equal(logic.shiftClock("23:45", 30), "00:15");
+  assert.equal(logic.shiftClock("00:10", -15), "23:55");
+});
+
+test("near me lists places to visit within reach, must-sees first", () => {
+  const data = {
+    places: [
+      { id: 1, status: "want", lat: 38.7105, lon: -9.1360, must_see: false },
+      { id: 2, status: "want", lat: 38.7139, lon: -9.1334, must_see: true },
+      { id: 3, status: "visited", lat: 38.7106, lon: -9.1365, must_see: false },
+      { id: 4, status: "want", lat: 38.80, lon: -9.10, must_see: false },
+      { id: 5, status: "want", lat: null, lon: null, must_see: false },
+    ],
+  };
+  const found = logic.nearby(data, { lat: 38.7105, lon: -9.1365 }, 1500, 8).map((e) => e.place.id);
+  assert.deepEqual(found, [2, 1]);
+});

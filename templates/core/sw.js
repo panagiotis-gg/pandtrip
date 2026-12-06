@@ -1,7 +1,7 @@
 {% load static %}// Keeps the app's own files, the offline page, and the travel-day screen's empty page. Trip data
 // never goes in this cache: it lives in IndexedDB, which logging out wipes, and the Today page's
 // HTML holds none of it.
-const CACHE = "static-v2";
+const CACHE = "static-v3";
 const OFFLINE_URL = "{% url 'offline' %}";
 const TODAY_URL = "{% url 'travel:today' %}";
 const PRECACHE = [
@@ -15,6 +15,7 @@ const PRECACHE = [
   "{% static 'js/travel-store.js' %}",
   "{% static 'js/travel-sync.js' %}",
   "{% static 'js/today.js' %}",
+  "{% static 'icons/icon-192.png' %}",
 ];
 
 self.addEventListener("install", (event) => {
@@ -85,4 +86,34 @@ self.addEventListener("fetch", (event) => {
         .catch(() => caches.match(request)),
     );
   }
+});
+
+// The morning summary. The server sends only a title, a line and where to open.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (error) {
+    data = {};
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "", {
+      body: data.body || "",
+      icon: "{% static 'icons/icon-192.png' %}",
+      data: { url: data.url || TODAY_URL },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || TODAY_URL, self.location.origin);
+  // Only ever open this app's own pages.
+  const url = target.origin === self.location.origin ? target.href : TODAY_URL;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((client) => client.url.startsWith(self.location.origin));
+      return open ? open.navigate(url).then((client) => client && client.focus()) : self.clients.openWindow(url);
+    }),
+  );
 });

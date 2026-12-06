@@ -884,3 +884,138 @@ msgstr "προς τα νοτιοδυτικά"
 
 msgid "to the west"
 msgstr "προς τα δυτικά"
+
+msgid "%(distance)s from %(name)s"
+msgstr "%(distance)s από %(name)s"
+
+msgid "%(name)s and later stops: %(minutes)s minutes later"
+msgstr "%(name)s και οι επόμενες στάσεις: %(minutes)s λεπτά αργότερα"
+
+msgid "%(name)s and later stops: 15 minutes later"
+msgstr "%(name)s και οι επόμενες στάσεις: 15 λεπτά αργότερα"
+
+msgid "%(name)s and later stops: 30 minutes later"
+msgstr "%(name)s και οι επόμενες στάσεις: 30 λεπτά αργότερα"
+
+msgid "Add %(name)s to this day"
+msgstr "Προσθήκη του %(name)s σε αυτή τη μέρα"
+
+msgid "Add at %(time)s"
+msgstr "Προσθήκη στις %(time)s"
+
+msgid "Check again"
+msgstr "Νέος έλεγχος"
+
+msgid "Choose how much later or earlier."
+msgstr "Επιλέξτε πόσο αργότερα ή νωρίτερα."
+
+msgid "Morning summary"
+msgstr "Πρωινή σύνοψη"
+
+msgid "Morning summary off."
+msgstr "Η πρωινή σύνοψη απενεργοποιήθηκε."
+
+msgid "Morning summary on."
+msgstr "Η πρωινή σύνοψη ενεργοποιήθηκε."
+
+msgid "Near me"
+msgstr "Κοντά μου"
+
+msgid "None of your places to visit is within 1.5 km."
+msgstr "Κανένα από τα μέρη που θέλετε να δείτε δεν είναι σε απόσταση 1,5 χλμ."
+
+msgid "Nothing planned yet."
+msgstr "Τίποτα προγραμματισμένο ακόμα."
+
+msgid ""
+"Notifications are blocked for this app. Allow them in the phone’s settings."
+msgstr ""
+"Οι ειδοποιήσεις είναι αποκλεισμένες για αυτή την εφαρμογή. Επιτρέψτε τες "
+"στις ρυθμίσεις του κινητού."
+
+msgid "On for this trip."
+msgstr "Ενεργή για αυτό το ταξίδι."
+
+msgid ""
+"One notification each morning of this trip, with the day's plan and the "
+"saved places near it. On iPhone, add the app to the Home Screen first."
+msgstr ""
+"Μία ειδοποίηση κάθε πρωί του ταξιδιού, με το πλάνο της μέρας και τα "
+"αποθηκευμένα μέρη κοντά του. Σε iPhone, προσθέστε πρώτα την εφαρμογή στην "
+"οθόνη Αφετηρίας."
+
+msgid "Only a skipped stop can be put back."
+msgstr "Μόνο μια στάση που παραλείφθηκε μπορεί να επανέλθει."
+
+msgid "Only a stop still to come can be skipped."
+msgstr "Μόνο μια στάση που δεν έχει γίνει ακόμα μπορεί να παραλειφθεί."
+
+msgid "Put back"
+msgstr "Επαναφορά"
+
+msgid "Saved places in this city"
+msgstr "Αποθηκευμένα μέρη σε αυτή την πόλη"
+
+msgid "Saved places in this city: %(names)s"
+msgstr "Αποθηκευμένα μέρη στην πόλη: %(names)s"
+
+msgid "Saved places near this day's stops"
+msgstr "Αποθηκευμένα μέρη κοντά στις στάσεις της μέρας"
+
+msgid "Saved places near today's stops: %(names)s"
+msgstr "Αποθηκευμένα μέρη κοντά στις σημερινές στάσεις: %(names)s"
+
+msgid "Skip"
+msgstr "Παράλειψη"
+
+msgid "Skipped this time"
+msgstr "Παραλείφθηκε"
+
+msgid "Skipped."
+msgstr "Παραλείφθηκε."
+
+msgid "Skipped. It's back on your list to visit."
+msgstr "Παραλείφθηκε. Είναι ξανά στη λίστα σας για επίσκεψη."
+
+msgid "Skipped. It's back on your list to visit. Quieter days: %(days)s"
+msgstr ""
+"Παραλείφθηκε. Είναι ξανά στη λίστα σας για επίσκεψη. Πιο ήσυχες μέρες: "
+"%(days)s"
+
+msgid "That didn’t work. Please try again with a connection."
+msgstr "Δεν έγινε. Δοκιμάστε ξανά με σύνδεση."
+
+msgid ""
+"This browser can’t receive notifications. On iPhone, add the app to the Home"
+" Screen and open it from there."
+msgstr ""
+"Αυτό το πρόγραμμα περιήγησης δεν δέχεται ειδοποιήσεις. Σε iPhone, προσθέστε "
+"την εφαρμογή στην οθόνη Αφετηρίας και ανοίξτε την από εκεί."
+
+msgid "Today in %(cities)s"
+msgstr "Σήμερα: %(cities)s"
+
+msgid "Turn off"
+msgstr "Απενεργοποίηση"
+
+msgid "Turn on"
+msgstr "Ενεργοποίηση"
+
+msgid "What's saved near me?"
+msgstr "Τι έχω αποθηκεύσει κοντά μου;"
+
+msgid "You put it back."
+msgstr "Το επαναφέρατε."
+
+msgid "You skipped it."
+msgstr "Το παραλείψατε."
+
+msgid "%(count)s stop, at %(time)s: %(name)s."
+msgid_plural "%(count)s stops, the first at %(time)s: %(name)s."
+msgstr[0] "%(count)s στάση, στις %(time)s: %(name)s."
+msgstr[1] "%(count)s στάσεις, η πρώτη στις %(time)s: %(name)s."
+
+msgid "Moved %(count)s stop by %(minutes)s minutes."
+msgid_plural "Moved %(count)s stops by %(minutes)s minutes."
+msgstr[0] "Μετακινήθηκε %(count)s στάση κατά %(minutes)s λεπτά."
+msgstr[1] "Μετακινήθηκαν %(count)s στάσεις κατά %(minutes)s λεπτά."

@@ -80,6 +80,14 @@
         item.starts_at = op.starts_at;
         item.ends_at = op.ends_at;
       }
+    } else if (op.kind === "item_skip" || op.kind === "item_restore") {
+      const item = findItem(snapshot, op.item_id);
+      if (item) item.status = op.kind === "item_skip" ? "skipped" : "planned";
+      const saved = item && (snapshot.places || []).find((p) => p.id === item.saved_place_id);
+      if (saved && op.kind === "item_skip" && saved.status === "scheduled") saved.status = "want";
+      if (saved && op.kind === "item_restore" && saved.status === "want") saved.status = "scheduled";
+    } else if (op.kind === "item_delay") {
+      delayLocal(snapshot, op.item_id, op.minutes);
     } else if (op.kind === "place_status" || op.kind === "place_note") {
       const saved = (snapshot.places || []).find((p) => p.id === op.saved_id);
       if (saved && op.kind === "place_status") saved.status = op.status;
@@ -100,6 +108,44 @@
       snapshot.pins = (snapshot.pins || []).filter((pin) => pin.client_id !== op.client_id);
     }
     return snapshot;
+  }
+
+  function shiftClock(hhmm, minutes) {
+    const [hours, mins] = hhmm.split(":").map(Number);
+    const total = (((hours * 60 + mins + minutes) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  }
+
+  // Running late: this stop and every later planned stop that day move by the same amount.
+  function delayLocal(snapshot, itemId, minutes) {
+    for (const trip of snapshot.trips || []) {
+      for (const day of trip.days) {
+        const item = day.items.find((entry) => entry.id === itemId);
+        if (!item) continue;
+        for (const other of day.items) {
+          const later =
+            other === item ||
+            (other.status === "planned" &&
+              (other.starts_at > item.starts_at || (other.starts_at === item.starts_at && other.id > item.id)));
+          if (later) {
+            other.starts_at = shiftClock(other.starts_at, minutes);
+            other.ends_at = shiftClock(other.ends_at, minutes);
+          }
+        }
+        return snapshot;
+      }
+    }
+    return snapshot;
+  }
+
+  // Saved places still to visit within reach of where the person stands, nearest first.
+  function nearby(snapshot, here, withinMetres, limit) {
+    return (snapshot.places || [])
+      .filter((place) => (place.status === "want" || place.status === "scheduled") && place.lat !== null && place.lon !== null)
+      .map((place) => ({ place, metres: distanceMetres(here, place) }))
+      .filter((entry) => entry.metres <= withinMetres)
+      .sort((a, b) => (b.place.must_see - a.place.must_see) || a.metres - b.metres)
+      .slice(0, limit);
   }
 
   // The same change again, starting from the version the server has now: "keep mine".
@@ -133,6 +179,8 @@
     distanceMetres,
     findItem,
     formatDistance,
+    nearby,
+    shiftClock,
     placesInCities,
     plain,
     retryOnTop,

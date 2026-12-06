@@ -1,6 +1,7 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{{ trip.name }}{% endblock %}
+{% block extra_head %}{% if push_enabled %}<script src="{% static 'js/push.js' %}" defer></script>{% endif %}{% endblock %}
 {% block content %}
   <p class="mb-2"><a href="{% url 'trips:list' %}">‹ {% translate "Trips" %}</a></p>
   <h1 class="h4 text-break mb-1">{{ trip.name }}</h1>
@@ -56,6 +57,31 @@
       </a>
     {% endfor %}
   </div>
+
+  {% if push_enabled %}
+    <h2 class="h6">{% translate "Morning summary" %}</h2>
+    <section class="app-card mb-3">
+      <p class="small mb-2">{% translate "One notification each morning of this trip, with the day's plan and the saved places near it. On iPhone, add the app to the Home Screen first." %}</p>
+      {% if membership.morning_summary %}
+        <form method="post" action="{% url 'trips:morning_summary' trip.pk %}">
+          {% csrf_token %}
+          <p class="mb-2 fw-semibold">{% translate "On for this trip." %}</p>
+          <button class="btn btn-sm btn-outline-secondary" type="submit" name="on" value="0">{% translate "Turn off" %}</button>
+        </form>
+      {% else %}
+        <form method="post" action="{% url 'trips:morning_summary' trip.pk %}"
+              data-push-enable="{{ vapid_public_key }}"
+              data-subscribe-url="{% url 'travel:push_subscribe' %}"
+              data-unsupported="{% translate 'This browser can’t receive notifications. On iPhone, add the app to the Home Screen and open it from there.' %}"
+              data-denied="{% translate 'Notifications are blocked for this app. Allow them in the phone’s settings.' %}"
+              data-failed="{% translate 'That didn’t work. Please try again with a connection.' %}">
+          {% csrf_token %}
+          <button class="btn btn-sm btn-primary" type="submit" name="on" value="1">{% translate "Turn on" %}</button>
+        </form>
+        <div id="push-message" class="alert alert-warning mt-2 mb-0" role="alert" hidden></div>
+      {% endif %}
+    </section>
+  {% endif %}
 
   <h2 class="h6">{% translate "People" %}</h2>
   <div class="app-group">

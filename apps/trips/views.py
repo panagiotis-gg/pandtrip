@@ -1,12 +1,14 @@
 from datetime import date, datetime, time, timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.translation import get_language
+from django.utils.formats import date_format
+from django.utils.translation import get_language, ngettext
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
@@ -69,6 +71,8 @@ def trip_detail(request, pk):
             "members": selectors.active_members(trip),
             "days": _plan_overview(trip),
             "missing_maps": [stop for stop in selectors.stops_of(trip) if not stop.offline_map_at],
+            "push_enabled": settings.PUSH_ENABLED,
+            "vapid_public_key": settings.VAPID_PUBLIC_KEY,
         },
     )
 
@@ -301,6 +305,9 @@ def day_detail(request, pk, day):
             "legs": _legs(items),
             "modes": routing.Mode.choices,
             "warnings": itinerary.day_warnings(items),
+            "suggestions": itinerary.suggestions(choices, items, days[day])
+            if membership.can_edit
+            else [],
             "membership": membership,
             "form": form,
             "previous_day": day_list[index - 1] if index else None,
@@ -397,4 +404,89 @@ def stop_offline_map(request, pk, stop_pk):
     trip = selectors.trip_for(request.user, pk)
     stop = get_object_or_404(selectors.stops_of(trip), pk=stop_pk)
     services.mark_offline_map(request.user, stop, done=request.POST.get("done") == "1")
+    return redirect("trips:detail", pk=trip.pk)
+
+
+@login_required
+@require_POST
+def item_skip(request, pk, item_pk):
+    trip, item = _editable_item(request.user, pk, item_pk)
+    form = VersionForm(request.POST)
+    if form.is_valid():
+        try:
+            itinerary.skip_item(request.user, item, **form.cleaned_data)
+        except services.TripError as error:
+            messages.error(request, str(error))
+        else:
+            if item.saved_place_id:
+                days = ", ".join(
+                    date_format(day, "D j M")
+                    for day in itinerary.free_days(trip, excluding=item.date)
+                )
+                messages.success(
+                    request,
+                    _("Skipped. It's back on your list to visit. Quieter days: %(days)s")
+                    % {"days": days}
+                    if days
+                    else _("Skipped. It's back on your list to visit."),
+                )
+            else:
+                messages.success(request, _("Skipped."))
+    return redirect(
+        reverse("trips:day", args=[trip.pk, item.date.isoformat()]) + f"#item-{item.pk}"
+    )
+
+
+@login_required
+@require_POST
+def item_restore(request, pk, item_pk):
+    trip, item = _editable_item(request.user, pk, item_pk)
+    form = VersionForm(request.POST)
+    if form.is_valid():
+        try:
+            itinerary.restore_item(request.user, item, **form.cleaned_data)
+        except services.TripError as error:
+            messages.error(request, str(error))
+    return redirect(
+        reverse("trips:day", args=[trip.pk, item.date.isoformat()]) + f"#item-{item.pk}"
+    )
+
+
+@login_required
+@require_POST
+def item_delay(request, pk, item_pk):
+    trip, item = _editable_item(request.user, pk, item_pk)
+    form = VersionForm(request.POST)
+    try:
+        minutes = int(request.POST.get("minutes", ""))
+    except ValueError:
+        minutes = 0
+    if form.is_valid():
+        try:
+            moved = itinerary.delay_from(request.user, item, minutes=minutes, **form.cleaned_data)
+        except services.TripError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(
+                request,
+                ngettext(
+                    "Moved %(count)s stop by %(minutes)s minutes.",
+                    "Moved %(count)s stops by %(minutes)s minutes.",
+                    len(moved),
+                )
+                % {"count": len(moved), "minutes": minutes},
+            )
+    return redirect(
+        reverse("trips:day", args=[trip.pk, item.date.isoformat()]) + f"#item-{item.pk}"
+    )
+
+
+@login_required
+@require_POST
+def morning_summary(request, pk):
+    """Switch this person's morning summary for this trip on or off."""
+    trip = selectors.trip_for(request.user, pk)
+    on = request.POST.get("on") == "1"
+    services.set_morning_summary(request.user, trip, on=on)
+    messages.success(request, _("Morning summary on.") if on else _("Morning summary off."))
     return redirect("trips:detail", pk=trip.pk)

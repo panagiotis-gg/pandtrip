@@ -92,6 +92,9 @@ class TripMember(models.Model):
     )
     role = models.CharField(max_length=10, choices=Role, default=Role.VIEWER)
     joined_at = models.DateTimeField(default=timezone.now)
+    # Opt-in, per person and trip: a notification each morning of the trip with the day's plan
+    # and the saved places near it.
+    morning_summary = models.BooleanField(default=False)
     # Leaving keeps the row, so the change history still says who made each change.
     left_at = models.DateTimeField(null=True, blank=True)
 

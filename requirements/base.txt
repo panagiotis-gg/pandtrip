@@ -4,4 +4,5 @@ django-environ==0.14.0
 Django==5.2.18
 gunicorn==26.2.0
 psycopg[binary]==3.3.6
+pywebpush==2.5.0
 whitenoise==6.12.0

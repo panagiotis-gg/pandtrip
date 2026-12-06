@@ -57,3 +57,19 @@ class SyncOp(models.Model):
 
     def __str__(self):
         return str(self.op_id)
+
+
+class PushSubscription(models.Model):
+    """Where to send one phone's notifications, as its browser gave it. Removed when the browser
+    says it's gone."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_subscriptions"
+    )
+    endpoint = models.URLField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.endpoint[:60]

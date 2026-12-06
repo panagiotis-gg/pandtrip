@@ -10,6 +10,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from . import snapshot, sync
+from .models import PushSubscription
 
 
 def _signed_in(request):
@@ -101,6 +102,16 @@ def screen_text():
         "scheduled": _("Scheduled"),
         "visited": _("Visited"),
         "mark_visited": _("Mark %(name)s as visited"),
+        "near_title": _("Near me"),
+        "near_button": _("What's saved near me?"),
+        "near_again": _("Check again"),
+        "near_none": _("None of your places to visit is within 1.5 km."),
+        "skip": _("Skip"),
+        "skipped": _("Skipped this time"),
+        "put_back": _("Put back"),
+        "later_label": _("%(name)s and later stops: %(minutes)s minutes later"),
+        "change_skip": _("You skipped it."),
+        "change_restore": _("You put it back."),
         "compass_n": _("to the north"),
         "compass_ne": _("to the north-east"),
         "compass_e": _("to the east"),
@@ -119,3 +130,45 @@ def today(request):
     from the phone's own copy, so it looks the same with or without a connection, and the page
     can be kept by the service worker without keeping anyone's plans in it."""
     return render(request, "travel/today.html", {"text": screen_text()})
+
+
+@never_cache
+@require_POST
+def push_subscribe(request):
+    """Remember where to send this phone's notifications."""
+    if refusal := _signed_in(request):
+        return refusal
+    try:
+        data = json.loads(request.body or b"{}")
+        endpoint = data["endpoint"]
+        keys = data["keys"]
+        p256dh, auth = keys["p256dh"], keys["auth"]
+    except ValueError, KeyError, TypeError:
+        return JsonResponse({"error": "unreadable"}, status=400)
+    if not (
+        isinstance(endpoint, str)
+        and endpoint.startswith("https://")
+        and len(endpoint) <= 1000
+        and isinstance(p256dh, str)
+        and isinstance(auth, str)
+        and len(p256dh) <= 200
+        and len(auth) <= 100
+    ):
+        return JsonResponse({"error": "unreadable"}, status=400)
+    PushSubscription.objects.update_or_create(
+        endpoint=endpoint, defaults={"user": request.user, "p256dh": p256dh, "auth": auth}
+    )
+    return JsonResponse({"ok": True})
+
+
+@never_cache
+@require_POST
+def push_unsubscribe(request):
+    if refusal := _signed_in(request):
+        return refusal
+    try:
+        endpoint = json.loads(request.body or b"{}")["endpoint"]
+    except ValueError, KeyError, TypeError:
+        return JsonResponse({"error": "unreadable"}, status=400)
+    PushSubscription.objects.filter(user=request.user, endpoint=endpoint).delete()
+    return JsonResponse({"ok": True})

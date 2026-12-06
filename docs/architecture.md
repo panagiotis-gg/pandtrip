@@ -327,6 +327,32 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
   page, and never trip data.
 - The pure phone-side logic has its own tests in `tests/js`, run with Node in CI.
 
+### As built in M7
+
+- **Suggestions while planning (C3a)**: each day page lists up to five saved places still marked
+  *want* within 1 km of that day's stops (done stops count, skipped ones don't), must-sees first,
+  each with one tap to add it right after the stop it's nearest to. A day without pinned stops
+  lists the waiting places whose city matches the day's city instead. That match compares names,
+  so a city typed in Greek doesn't match places whose address gives it in Portuguese; distance
+  needs no names.
+- **Near me (C3b)**, on Today: saved places to visit within 1.5 km of where the person stands,
+  must-sees first, with distance, compass direction, directions, and a *visited* button. It works
+  offline from the phone's copy. Location is read when the button is tapped, or by itself when
+  the screen opens only if the person has already allowed location for the app.
+- **Morning summary (C3d)**: opt-in per person and trip (`TripMember.morning_summary`), by web
+  push. The text is built from the day's plan, so it needs no location: the number of stops and
+  the first, plus saved places near them. Push needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and
+  `VAPID_SUBJECT` (keys from `manage.py vapid_keys`); without them the switch isn't shown. Free
+  hosting sleeps, so `.github/workflows/morning.yml` runs `send_morning_summaries` daily at 05:00
+  UTC against the database, and skips itself until its secrets are set. Phones that unsubscribed
+  are forgotten on the next send. "Today" is the server's date, set by `TIME_ZONE`, not each
+  trip's own time zone. On iPhone, notifications need the app on the Home Screen.
+- **Re-planning (C8)**, on the day page and offline on Today: *skip* strikes a stop out and sends
+  its place back to *want* unless it's planned elsewhere, then names the trip's quietest days;
+  *put back* undoes it; *+15′* and *+30′* move the stop and every later planned stop that day.
+  Only the tapped stop's version is checked, because "everything after this, later" still holds if
+  a companion moved one of the later stops. Moving to another day stays on the stop's edit page.
+
 ## Risks
 
 | Risk | Effect | Mitigation |
@@ -351,7 +377,7 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
 | M4 | Days and items with exact times, opening hours, conflict warnings | C4, C6 | Done |
 | M5 | Legs: mode per leg, time and distance, Google Maps links, offline-map reminder | C5, C10 | Done |
 | M6 | Offline travel day: IndexedDB copy, today screen, edits, pins, sync, conflict screen | C7, C9 | Done |
-| M7 | Reminders and re-planning: planning suggestions, near me, morning summary, skip, move and delay | C3, C8 | |
+| M7 | Reminders and re-planning: planning suggestions, near me, morning summary, skip, move and delay | C3, C8 | Done |
 | M8 | Accessibility pass, security review, deployment | C12 | |
 | R2 | Co-editing with companions | S1 | |
 

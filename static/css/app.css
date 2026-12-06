@@ -759,3 +759,28 @@ a.app-link-row::after {
   margin-top: 0.75rem;
   border-top: 1px solid var(--app-separator);
 }
+
+/* Re-planning: run late, skip, put back. */
+.app-replan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.app-replan form {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.app-replan .btn {
+  min-width: 2.75rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.app-plan-item.is-skipped .app-row-title,
+.app-plan-item.is-skipped .app-plan-time {
+  color: var(--bs-secondary-color);
+  text-decoration: line-through;
+}

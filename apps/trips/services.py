@@ -185,3 +185,12 @@ def mark_offline_map(actor, stop, *, done):
     stop.offline_map_at = timezone.now() if done else None
     stop.save(update_fields=["offline_map_at"])
     return stop
+
+
+@transaction.atomic
+def set_morning_summary(actor, trip, *, on):
+    """Each person chooses for themself, so this changes only their own membership."""
+    membership = _membership(actor, trip)
+    membership.morning_summary = on
+    membership.save(update_fields=["morning_summary"])
+    return membership

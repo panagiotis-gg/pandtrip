@@ -9,6 +9,7 @@ urlpatterns = [
     path("new/", views.trip_new, name="new"),
     path("<int:pk>/", views.trip_detail, name="detail"),
     path("<int:pk>/rename/", views.trip_rename, name="rename"),
+    path("<int:pk>/morning-summary/", views.morning_summary, name="morning_summary"),
     path("<int:pk>/delete/", views.trip_delete, name="delete"),
     path("<int:pk>/cities/add/", views.stop_add, name="stop_add"),
     path("<int:pk>/cities/<int:stop_pk>/", views.stop_edit, name="stop_edit"),
@@ -18,6 +19,9 @@ urlpatterns = [
     path("<int:pk>/items/<int:item_pk>/done/", views.item_done, name="item_done"),
     path("<int:pk>/items/<int:item_pk>/remove/", views.item_remove, name="item_remove"),
     path("<int:pk>/items/<int:item_pk>/mode/", views.item_mode, name="item_mode"),
+    path("<int:pk>/items/<int:item_pk>/skip/", views.item_skip, name="item_skip"),
+    path("<int:pk>/items/<int:item_pk>/restore/", views.item_restore, name="item_restore"),
+    path("<int:pk>/items/<int:item_pk>/delay/", views.item_delay, name="item_delay"),
     path(
         "<int:pk>/cities/<int:stop_pk>/offline-map/",
         views.stop_offline_map,

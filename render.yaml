@@ -27,3 +27,11 @@ services:
       # Optional: real walking, cycling and driving times. Free key from openrouteservice.org.
       - key: ORS_API_KEY
         sync: false
+      # Optional: morning summaries. Generate keys with `manage.py vapid_keys`; the subject is
+      # "mailto:" plus a way to reach you. The GitHub job morning.yml sends them.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false

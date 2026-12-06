@@ -1,12 +1,15 @@
 """The day-by-day plan: adding, moving and ticking off stops, and the warnings for each day."""
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from django.db import transaction
+from django.db import models, transaction
 from django.utils.translation import gettext as _
 
 from apps.changelog.models import ChangeLog
 from apps.changelog.services import record, snapshot
+from apps.core.geo import distance_metres
+from apps.core.text import search_key
 from apps.places import hours
 from apps.places import services as place_services
 
@@ -117,6 +120,96 @@ def set_done(actor, item, *, version, done):
         place_services.follow_plan(item.saved_place, event="done" if done else "undone")
     _record(actor, item, ChangeLog.Action.UPDATE, before)
     return item
+
+
+@transaction.atomic
+def skip_item(actor, item, *, version):
+    """Plans changed: the stop stays in the day, struck out, and its place goes back on the list
+    to visit, unless it's planned on another day too."""
+    _require_editor(actor, item.trip)
+    item = _locked(ItineraryItem, item.pk, version)
+    if item.status != ItineraryItem.Status.PLANNED:
+        raise TripError(_("Only a stop still to come can be skipped."))
+    before = snapshot(item, ITEM_FIELDS)
+    item.status = ItineraryItem.Status.SKIPPED
+    item.version += 1
+    item.save()
+    if item.saved_place_id:
+        place_services.follow_plan(
+            item.saved_place,
+            event="unscheduled",
+            still_planned=_still_planned(item.saved_place, item),
+        )
+    _record(actor, item, ChangeLog.Action.UPDATE, before)
+    return item
+
+
+@transaction.atomic
+def restore_item(actor, item, *, version):
+    """Undo a skip: the stop is planned again, and so is its place."""
+    _require_editor(actor, item.trip)
+    item = _locked(ItineraryItem, item.pk, version)
+    if item.status != ItineraryItem.Status.SKIPPED:
+        raise TripError(_("Only a skipped stop can be put back."))
+    before = snapshot(item, ITEM_FIELDS)
+    item.status = ItineraryItem.Status.PLANNED
+    item.version += 1
+    item.save()
+    if item.saved_place_id:
+        place_services.follow_plan(item.saved_place, event="scheduled")
+    _record(actor, item, ChangeLog.Action.UPDATE, before)
+    return item
+
+
+MAX_DELAY_MINUTES = 12 * 60
+
+
+def _shifted(value, minutes):
+    moved = datetime.combine(datetime(2000, 1, 1), value) + timedelta(minutes=minutes)
+    return moved.time()
+
+
+@transaction.atomic
+def delay_from(actor, item, *, version, minutes):
+    """Running late: move this stop and every later stop that day by the same amount.
+
+    Only the stop tapped is checked against its version. The later ones move from wherever they
+    are now, because "everything after this, 30 minutes later" is still right if a companion
+    changed one of them meanwhile.
+    """
+    _require_editor(actor, item.trip)
+    if not isinstance(minutes, int) or not 0 < abs(minutes) <= MAX_DELAY_MINUTES:
+        raise TripError(_("Choose how much later or earlier."))
+    item = _locked(ItineraryItem, item.pk, version)
+    later = (
+        ItineraryItem.objects.select_for_update()
+        .filter(trip_id=item.trip_id, date=item.date, status=ItineraryItem.Status.PLANNED)
+        .filter(
+            models.Q(starts_at__gt=item.starts_at)
+            | models.Q(starts_at=item.starts_at, pk__gt=item.pk)
+        )
+    )
+    moved = [item, *later]
+    for stop in moved:
+        before = snapshot(stop, ITEM_FIELDS)
+        stop.starts_at = _shifted(stop.starts_at, minutes)
+        stop.ends_at = _shifted(stop.ends_at, minutes)
+        stop.version += 1
+        stop.save()
+        _record(actor, stop, ChangeLog.Action.UPDATE, before)
+    return moved
+
+
+def free_days(trip, *, excluding):
+    """Days of the trip with the fewest stops, for a skipped place to go to instead."""
+    days = [day for day in trip_days(trip) if day != excluding]
+    counts = {
+        row["date"]: row["count"]
+        for row in trip.items.filter(status=ItineraryItem.Status.PLANNED)
+        .values("date")
+        .annotate(count=models.Count("id"))
+    }
+    return sorted(days, key=lambda day: (counts.get(day, 0), day))[:3]
 
 
 @transaction.atomic
@@ -243,3 +336,53 @@ def default_minutes(saved_place):
     """A first guess at how long a visit takes, which the person can change."""
     category = saved_place.category if saved_place else ""
     return {"museum": 120, "nature": 90}.get(category, 60)
+
+
+# Suggestions while planning
+
+NEARBY_METRES = 1000
+SUGGESTIONS_SHOWN = 5
+
+
+@dataclass(frozen=True)
+class Suggestion:
+    saved: object
+    metres: int
+    after: object  # the stop it's closest to, or None when the day has no stops with a pin
+
+
+def suggestions(saved_places, items, cities):
+    """Saved places still waiting for a day, close to this day's stops, must-sees first.
+
+    This is what stops a saved café being forgotten: when a day passes near it, the plan says so.
+    A day without pinned stops yet gets the waiting places in its cities instead.
+    """
+    anchors = [
+        item
+        for item in items
+        # Stops already done still show where the day goes; skipped ones don't.
+        if item.status != ItineraryItem.Status.SKIPPED and item.place and item.place.has_location
+    ]
+    waiting = [saved for saved in saved_places if saved.status == "want"]
+    found = []
+    if anchors:
+        for saved in waiting:
+            if not saved.place.has_location:
+                continue
+            nearest, metres = None, None
+            for item in anchors:
+                distance = distance_metres(
+                    saved.place.lat, saved.place.lon, item.place.lat, item.place.lon
+                )
+                if metres is None or distance < metres:
+                    nearest, metres = item, distance
+            if metres <= NEARBY_METRES:
+                found.append(Suggestion(saved, round(metres), nearest))
+    else:
+        keys = [search_key(city.name_el, city.name_en) for city in cities]
+        for saved in waiting:
+            locality = search_key(saved.place.locality)
+            if locality and any(locality in key or key in locality for key in keys):
+                found.append(Suggestion(saved, 0, None))
+    found.sort(key=lambda s: (not s.saved.must_see, s.metres, s.saved.place.display_name))
+    return found[:SUGGESTIONS_SHOWN]

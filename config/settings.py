@@ -134,6 +134,13 @@ NOMINATIM_USER_AGENT = env.str(
 # openrouteservice.org; without one, travel times are estimates from distance.
 ORS_API_KEY = env.str("ORS_API_KEY", default="")
 
+# Morning summaries by web push. Generate the keys once with `manage.py vapid_keys`. The subject is
+# a way to reach whoever runs the app, as push services ask: "mailto:you@example.com" or a URL.
+VAPID_PUBLIC_KEY = env.str("VAPID_PUBLIC_KEY", default="")
+VAPID_PRIVATE_KEY = env.str("VAPID_PRIVATE_KEY", default="")
+VAPID_SUBJECT = env.str("VAPID_SUBJECT", default="")
+PUSH_ENABLED = bool(VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY and VAPID_SUBJECT)
+
 LANGUAGE_CODE = "el"
 LANGUAGES = [("el", "Ελληνικά"), ("en", "English")]
 LOCALE_PATHS = [BASE_DIR / "locale"]

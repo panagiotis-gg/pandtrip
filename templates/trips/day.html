@@ -40,7 +40,7 @@
             </span>
           </li>
         {% endif %}
-        <li class="app-plan-item{% if item.status == 'done' %} is-done{% endif %}" id="item-{{ item.pk }}">
+        <li class="app-plan-item{% if item.status == 'done' %} is-done{% elif item.status == 'skipped' %} is-skipped{% endif %}" id="item-{{ item.pk }}">
           <div class="app-plan-time">{{ item.starts_at|time:"H:i" }}<span>{{ item.ends_at|time:"H:i" }}</span></div>
           <div class="app-plan-body text-break">
             {% if membership.can_edit %}<a class="app-row-title" href="{% url 'trips:item_edit' trip.pk item.pk %}">{{ item.display_name }}</a>{% else %}<span class="app-row-title">{{ item.display_name }}</span>{% endif %}
@@ -50,8 +50,29 @@
               <span class="app-warning" role="note"><span aria-hidden="true">⚠</span> {{ warning }}</span>
             {% endfor %}
             {% if item.place and forloop.first %}<a class="small" href="{{ item.place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions from where you are" %}</a>{% endif %}
+            {% if item.status == "skipped" %}<span class="small text-body-secondary d-block">{% translate "Skipped this time" %}</span>{% endif %}
+            {% if membership.can_edit %}
+              <div class="app-replan">
+                {% if item.status == "planned" %}
+                  <form method="post" action="{% url 'trips:item_delay' trip.pk item.pk %}">
+                    {% csrf_token %}<input type="hidden" name="version" value="{{ item.version }}">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit" name="minutes" value="15" aria-label="{% blocktranslate with name=item.display_name %}{{ name }} and later stops: 15 minutes later{% endblocktranslate %}">+15′</button>
+                    <button class="btn btn-sm btn-outline-secondary" type="submit" name="minutes" value="30" aria-label="{% blocktranslate with name=item.display_name %}{{ name }} and later stops: 30 minutes later{% endblocktranslate %}">+30′</button>
+                  </form>
+                  <form method="post" action="{% url 'trips:item_skip' trip.pk item.pk %}">
+                    {% csrf_token %}<input type="hidden" name="version" value="{{ item.version }}">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">{% translate "Skip" %}</button>
+                  </form>
+                {% elif item.status == "skipped" %}
+                  <form method="post" action="{% url 'trips:item_restore' trip.pk item.pk %}">
+                    {% csrf_token %}<input type="hidden" name="version" value="{{ item.version }}">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">{% translate "Put back" %}</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endif %}
           </div>
-          {% if membership.can_edit %}
+          {% if membership.can_edit and item.status != "skipped" %}
             <form method="post" action="{% url 'trips:item_done' trip.pk item.pk %}" class="app-plan-check">
               {% csrf_token %}
               <input type="hidden" name="version" value="{{ item.version }}">
@@ -68,6 +89,26 @@
     </ol>
   {% else %}
     <p class="app-empty">{% translate "Nothing planned for this day yet." %}</p>
+  {% endif %}
+
+  {% if suggestions %}
+    <h2 class="h6" id="suggestions">{% if items %}{% translate "Saved places near this day's stops" %}{% else %}{% translate "Saved places in this city" %}{% endif %}</h2>
+    <div class="app-group">
+      {% for suggestion in suggestions %}
+        <div class="app-result">
+          <div class="text-break">
+            <div class="app-row-title">{% if suggestion.saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ suggestion.saved.place.display_name }}</div>
+            <div class="small text-body-secondary">{{ suggestion.saved.get_category_display }}{% if suggestion.after %} · {% blocktranslate with distance=suggestion.metres|distance name=suggestion.after.display_name %}{{ distance }} from {{ name }}{% endblocktranslate %}{% endif %}</div>
+          </div>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="saved_place" value="{{ suggestion.saved.pk }}">
+            <input type="hidden" name="starts_at" value="{% if suggestion.after %}{{ suggestion.after.ends_at|time:'H:i' }}{% else %}{{ form.starts_at.value|time:'H:i'|default:form.starts_at.value }}{% endif %}">
+            <button class="btn btn-sm btn-primary" type="submit" aria-label="{% blocktranslate with name=suggestion.saved.place.display_name %}Add {{ name }} to this day{% endblocktranslate %}">{% if suggestion.after %}{% blocktranslate with time=suggestion.after.ends_at|time:"H:i" %}Add at {{ time }}{% endblocktranslate %}{% else %}{% translate "Add" %}{% endif %}</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
   {% endif %}
 
   {% if membership.can_edit %}

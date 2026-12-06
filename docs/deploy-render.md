@@ -101,6 +101,12 @@ $env:DATABASE_URL = "<the Neon connection string>"
 Remove-Item Env:DATABASE_URL
 ```
 
+**Morning summaries (optional):** run `.venv\Scripts\python manage.py vapid_keys` once and keep
+the two keys. Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:` plus a way
+to reach you) in Render, and the same three as GitHub repository secrets, next to
+`BACKUP_DATABASE_URL`. The **Morning summaries** workflow then sends them each morning. Changing the
+keys later means everyone has to switch the summary on again.
+
 **Moving away later:** the database is independent of Render. Restore a backup anywhere, and follow
 [deployment.md](deployment.md) to run the app on your own server.
 

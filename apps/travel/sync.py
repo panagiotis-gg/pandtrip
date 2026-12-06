@@ -137,6 +137,21 @@ def _apply(user, op):
         except trip_services.StaleEdit:
             return "conflict", _item_state(item)
         return "applied", _item_state(item)
+    if kind in ("item_skip", "item_restore"):
+        item = _item(user, op)
+        action = itinerary.skip_item if kind == "item_skip" else itinerary.restore_item
+        try:
+            action(user, item, version=_int(version))
+        except trip_services.StaleEdit:
+            return "conflict", _item_state(item)
+        return "applied", _item_state(item)
+    if kind == "item_delay":
+        item = _item(user, op)
+        try:
+            itinerary.delay_from(user, item, version=_int(version), minutes=_int(op.get("minutes")))
+        except trip_services.StaleEdit:
+            return "conflict", _item_state(item)
+        return "applied", _item_state(item)
     if kind == "place_status":
         saved = _saved(user, op)
         try:

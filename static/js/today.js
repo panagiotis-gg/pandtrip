@@ -12,6 +12,7 @@
   const decimal = t.decimal_separator || ".";
   let chosen = null;
   let here = null;
+  const NEAR_METRES = 1500;
 
   // Small helpers that build elements with text only, so nothing from data is read as HTML.
   const el = (tag, attrs = {}, ...children) => {
@@ -107,6 +108,9 @@
       item_done: op.done ? t.change_done : t.change_undone,
       item_note: t.change_note,
       item_time: t.change_time,
+      item_skip: t.change_skip,
+      item_restore: t.change_restore,
+      item_delay: t.change_time,
       place_status: t.change_status,
       place_note: t.change_note,
       pin_add: t.change_pin,
@@ -153,24 +157,50 @@
     return el("details", { class: "app-note" }, el("summary", { text: item.note ? t.edit_note : t.add_note }), form);
   }
 
+  function replanButtons(item) {
+    const change = (kind, extra = {}) => () =>
+      sync.record({ kind, item_id: item.id, version: item.version, name: item.name, ...extra });
+    if (item.status === "skipped") {
+      return el("div", { class: "app-replan" }, el("button", { class: "btn btn-sm btn-outline-secondary", type: "button", text: t.put_back, onclick: change("item_restore") }));
+    }
+    if (item.status !== "planned") return null;
+    return el(
+      "div",
+      { class: "app-replan" },
+      [15, 30].map((minutes) =>
+        el("button", {
+          class: "btn btn-sm btn-outline-secondary",
+          type: "button",
+          text: `+${minutes}′`,
+          "aria-label": fill(t.later_label, { name: item.name, minutes }),
+          onclick: change("item_delay", { minutes }),
+        }),
+      ),
+      el("button", { class: "btn btn-sm btn-outline-secondary", type: "button", text: t.skip, onclick: change("item_skip") }),
+    );
+  }
+
   function itemRow(item, first) {
     const done = item.status === "done";
+    const skipped = item.status === "skipped";
     const place = item.place;
     return el(
       "li",
-      { class: `app-plan-item${done ? " is-done" : ""}`, id: `item-${item.id}` },
+      { class: `app-plan-item${done ? " is-done" : ""}${skipped ? " is-skipped" : ""}`, id: `item-${item.id}` },
       el("div", { class: "app-plan-time" }, item.starts_at, el("span", { text: item.ends_at })),
       el(
         "div",
         { class: "app-plan-body text-break" },
         el("span", { class: "app-row-title", text: item.name }),
         place && place.locality ? el("span", { class: "small text-body-secondary d-block", text: place.locality }) : null,
+        skipped ? el("span", { class: "small text-body-secondary d-block", text: t.skipped }) : null,
         item.note ? el("span", { class: "small d-block", text: item.note }) : null,
-        item.warnings.map((warning) => el("span", { class: "app-warning", role: "note", text: `⚠ ${warning}` })),
+        skipped ? null : item.warnings.map((warning) => el("span", { class: "app-warning", role: "note", text: `⚠ ${warning}` })),
         place && first ? link(place.directions_url, t.directions_here) : null,
+        item.can_edit ? replanButtons(item) : null,
         item.can_edit ? noteEditor(item) : null,
       ),
-      item.can_edit
+      item.can_edit && !skipped
         ? el(
             "div",
             { class: "app-plan-check" },
@@ -184,6 +214,56 @@
             }),
           )
         : null,
+    );
+  }
+
+  // Saved places close to where the person stands: the reminder that works offline too.
+  function nearMeSection(snapshot) {
+    const heading = el("h2", { class: "h6", id: "near-title", text: t.near_title });
+    if (!here) {
+      return el(
+        "section",
+        { "aria-labelledby": "near-title" },
+        heading,
+        el("button", { class: "btn btn-outline-primary w-100", type: "button", text: t.near_button, onclick: locate }),
+      );
+    }
+    const found = logic.nearby(snapshot, here, NEAR_METRES, 8);
+    return el(
+      "section",
+      { "aria-labelledby": "near-title" },
+      heading,
+      found.length
+        ? el(
+            "div",
+            { class: "app-group" },
+            found.map(({ place, metres }) =>
+              el(
+                "div",
+                { class: "app-result" },
+                el(
+                  "div",
+                  { class: "text-break" },
+                  el("div", { class: "app-row-title", text: `${place.must_see ? "★ " : ""}${place.name}` }),
+                  el("div", {
+                    class: "small text-body-secondary",
+                    text: `${logic.formatDistance(metres, decimal)}, ${t[`compass_${logic.compassPoint(here, place)}`]} · ${place.category_label}`,
+                  }),
+                  link(place.directions_url, t.directions),
+                ),
+                el("button", {
+                  class: "btn btn-sm btn-outline-primary",
+                  type: "button",
+                  text: t.visited,
+                  "aria-label": fill(t.mark_visited, { name: place.name }),
+                  onclick: () =>
+                    sync.record({ kind: "place_status", saved_id: place.id, version: place.version, status: "visited", name: place.name }),
+                }),
+              ),
+            ),
+          )
+        : el("p", { class: "small text-body-secondary px-1", text: t.near_none }),
+      el("button", { class: "btn btn-link px-1", type: "button", text: t.near_again, onclick: locate }),
     );
   }
 
@@ -382,9 +462,20 @@
       } else {
         content.push(el("p", { class: "app-empty", text: t.no_trip }));
       }
-      content.push(pinSection(snapshot, trip ? trip.id : null));
+      content.push(nearMeSection(snapshot), pinSection(snapshot, trip ? trip.id : null));
     }
     root.replaceChildren(...content.filter(Boolean));
+  }
+
+  // If location is already allowed, the near-me list fills in by itself when the screen opens.
+  // Otherwise it waits for a tap, so the app never asks for location unprompted.
+  if (navigator.permissions && navigator.geolocation) {
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((status) => {
+        if (status.state === "granted") locate();
+      })
+      .catch(() => {});
   }
 
   document.addEventListener("travel:updated", draw);
