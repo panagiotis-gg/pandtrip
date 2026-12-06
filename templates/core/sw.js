@@ -1,12 +1,20 @@
-{% load static %}// For now this caches only the app's own files and the offline page. Keeping trips on the phone
-// arrives in M6, in IndexedDB rather than this cache, so logging out can wipe it.
-const CACHE = "static-v1";
+{% load static %}// Keeps the app's own files, the offline page, and the travel-day screen's empty page. Trip data
+// never goes in this cache: it lives in IndexedDB, which logging out wipes, and the Today page's
+// HTML holds none of it.
+const CACHE = "static-v2";
 const OFFLINE_URL = "{% url 'offline' %}";
+const TODAY_URL = "{% url 'travel:today' %}";
 const PRECACHE = [
   OFFLINE_URL,
   "{% static 'vendor/bootstrap/bootstrap.min.css' %}",
+  "{% static 'vendor/htmx/htmx.min.js' %}",
   "{% static 'css/app.css' %}",
   "{% static 'js/theme.js' %}",
+  "{% static 'js/app.js' %}",
+  "{% static 'js/travel-logic.js' %}",
+  "{% static 'js/travel-store.js' %}",
+  "{% static 'js/travel-sync.js' %}",
+  "{% static 'js/today.js' %}",
 ];
 
 self.addEventListener("install", (event) => {
@@ -27,11 +35,33 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// The Today page from the network when possible, kept for next time; the kept one without a
+// connection. A redirect (to log in) is never kept, so the kept page is always the real one.
+function todayPage(event) {
+  return Promise.resolve(event.preloadResponse)
+    .then((preloaded) => preloaded || fetch(event.request))
+    .then((response) => {
+      if (response.ok && !response.redirected) {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(TODAY_URL, copy));
+        return response;
+      }
+      if (response.status >= 500) throw new Error("server down");
+      return response;
+    })
+    .catch(() => caches.match(TODAY_URL).then((kept) => kept || caches.match(OFFLINE_URL)));
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
+  const url = new URL(request.url);
 
   if (request.mode === "navigate") {
+    if (url.origin === self.location.origin && url.pathname === TODAY_URL) {
+      event.respondWith(todayPage(event));
+      return;
+    }
     // A server error counts too, because the app being down looks the same to whoever needs it.
     event.respondWith(
       Promise.resolve(event.preloadResponse)
@@ -42,7 +72,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const url = new URL(request.url);
   if (url.origin === self.location.origin && url.pathname.startsWith("{% get_static_prefix %}")) {
     event.respondWith(
       fetch(request)

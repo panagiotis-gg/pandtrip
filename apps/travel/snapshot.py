@@ -1,0 +1,153 @@
+"""Everything a phone keeps so the travel day works without a connection.
+
+It's built on the server and stored whole in the phone's IndexedDB. Only what a trip needs goes in:
+current and upcoming trips with their plans, the person's saved places still to visit or already
+visited, and their pins. Logging out wipes it from the phone.
+"""
+
+from django.utils import timezone, translation
+
+from apps.places.models import SavedPlace
+from apps.trips import itinerary, routing, selectors
+from apps.trips.models import ItineraryItem
+
+from .models import LocationPin
+
+FORMAT = 1
+
+
+def _time(value):
+    return value.strftime("%H:%M")
+
+
+def _place(place):
+    if place is None:
+        return None
+    return {
+        "name": place.display_name,
+        "lat": place.lat,
+        "lon": place.lon,
+        "address": place.address,
+        "locality": place.locality,
+        "opening_hours": place.opening_hours,
+        "directions_url": place.directions_url,
+        "open_url": place.open_url,
+    }
+
+
+def _items(trip, day, items, can_edit):
+    itinerary.refresh_legs(items)
+    warnings = itinerary.day_warnings(items)
+    planned = [item for item in items if item.status != ItineraryItem.Status.SKIPPED]
+    previous = {b.pk: a for a, b in zip(planned, planned[1:], strict=False)}
+    result = []
+    for item in items:
+        before = previous.get(item.pk)
+        leg = None
+        if before is not None and item.place is not None:
+            leg = {
+                "mode": item.travel_mode,
+                "mode_label": item.get_travel_mode_display(),
+                "minutes": item.leg_minutes,
+                "metres": item.leg_metres,
+                "estimated": item.leg_source == routing.SOURCE_ESTIMATE,
+                "directions_url": routing.directions_url(
+                    item.travel_mode, before.place, item.place
+                ),
+                "ride_url": routing.ride_url(item.place)
+                if item.travel_mode == routing.Mode.RIDE
+                else None,
+            }
+        result.append(
+            {
+                "id": item.pk,
+                "version": item.version,
+                "date": item.date.isoformat(),
+                "starts_at": _time(item.starts_at),
+                "ends_at": _time(item.ends_at),
+                "name": item.display_name,
+                "note": item.note,
+                "status": item.status,
+                "saved_place_id": item.saved_place_id,
+                "place": _place(item.place),
+                "leg": leg,
+                "warnings": warnings.get(item.pk, []),
+                "can_edit": can_edit,
+            }
+        )
+    return result
+
+
+def _trip(user, trip):
+    can_edit = selectors.membership_of(user, trip).can_edit
+    items = list(trip.items.select_related("place"))
+    days = []
+    for day, cities in itinerary.trip_days(trip).items():
+        todays = [item for item in items if item.date == day]
+        days.append(
+            {
+                "date": day.isoformat(),
+                "cities": [city.display_name for city in cities],
+                "items": _items(trip, day, todays, can_edit),
+            }
+        )
+    return {
+        "id": trip.pk,
+        "name": trip.name,
+        "starts_on": trip.starts_on.isoformat(),
+        "ends_on": trip.ends_on.isoformat(),
+        "can_edit": can_edit,
+        "days": days,
+    }
+
+
+def _saved(saved):
+    place = saved.place
+    return {
+        "id": saved.pk,
+        "version": saved.version,
+        "status": saved.status,
+        "status_label": saved.get_status_display(),
+        "name": place.display_name,
+        "category_label": saved.get_category_display(),
+        "locality": place.locality,
+        "lat": place.lat,
+        "lon": place.lon,
+        "must_see": saved.must_see,
+        "note": saved.note,
+        "tags": saved.tags,
+        "opening_hours": place.opening_hours,
+        "directions_url": place.directions_url,
+    }
+
+
+def pin_data(pin):
+    return {
+        "client_id": str(pin.client_id),
+        "kind": pin.kind,
+        "label": pin.label,
+        "lat": pin.lat,
+        "lon": pin.lon,
+        "accuracy": pin.accuracy,
+        "saved_at": pin.saved_at.isoformat(),
+        "trip_id": pin.trip_id,
+    }
+
+
+def build(user):
+    with translation.override(user.locale):
+        current, _past = selectors.split_by_date(list(selectors.trips_for(user)))
+        places = (
+            SavedPlace.objects.filter(user=user)
+            .exclude(status=SavedPlace.Status.DISMISSED)
+            .select_related("place")
+        )
+        return {
+            "format": FORMAT,
+            "user_id": user.pk,
+            "language": user.locale,
+            "built_at": timezone.now().isoformat(),
+            "trips": [_trip(user, trip) for trip in current],
+            "places": [_saved(saved) for saved in places],
+            "pins": [pin_data(pin) for pin in LocationPin.objects.filter(user=user)],
+        }

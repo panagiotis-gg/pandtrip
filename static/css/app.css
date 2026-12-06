@@ -732,3 +732,30 @@ a.app-link-row::after {
 .app-plan-item {
   scroll-margin-top: 7rem;
 }
+
+/* Travel day */
+.app-pin-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.app-pin-buttons .btn {
+  padding: 0.4rem 0.3rem;
+  font-size: 0.88rem;
+  line-height: 1.2;
+}
+
+.app-note summary {
+  min-height: 2.75rem;
+  padding-top: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--app-accent);
+  cursor: pointer;
+}
+
+.app-conflict + .app-conflict {
+  padding-top: 0.75rem;
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--app-separator);
+}

@@ -294,6 +294,39 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
   to the city there. Marking one (`TripCity.offline_map_at`) is shared by everyone on the trip.
 - Not done yet: the cheapest, fastest or least-walking preference (S4) and costs per leg (S5).
 
+### As built in M6
+
+- **Today** (`/today/`) is the travel-day screen and the installed app's start page. Its HTML holds
+  no trip data; `today.js` draws everything from the phone's copy, so it looks the same online and
+  offline. It opens on today when a trip covers it, otherwise on the next trip's first day, and
+  shows the day's plan with legs and warnings, the saved places still to visit in that day's
+  cities, and pins. Other pages still need a connection; offline they show a page pointing to
+  Today.
+- The phone's copy is a **snapshot** (`/today/snapshot/`, built in `apps/travel/snapshot.py`):
+  current and upcoming trips with their plans, legs and warnings, the person's saved places except
+  those marked *not going*, and their pins, in their language. It lives in IndexedDB
+  (`travel-store.js`) and is fetched on every signed-in page while online.
+- **Changes made on the phone** are shown at once (`travel-logic.js` applies them to the copy),
+  queued in IndexedDB in order, and sent to `/today/sync/` when online. Possible changes: tick a
+  stop off or back, edit a stop's note or time, mark a place visited, edit a place's note, add or
+  remove a pin. Each carries an `op_id` the phone chose; the server keeps each answer in `SyncOp`,
+  so a change sent twice applies once. iOS has no background sync, so changes go out the next time
+  the app is open online.
+- **Conflicts**: every change says which version it started from. A change to something changed
+  elsewhere since isn't applied; the phone lists it under "Changed somewhere else" with *keep
+  mine* (sent again on top of the newer version) or *keep theirs*. Changes to different records
+  never conflict. Changes the server refuses, such as to a stop that was deleted, are listed with
+  the reason.
+- **Pins** (`LocationPin`): hotel, car or a plain pin, saved from the phone's location with its
+  accuracy, linked to the current trip. "How far is each pin from me?" reads the location once and
+  shows distance and compass direction; each pin links to walking directions in Google Maps. The
+  location is read only when one of those buttons is tapped.
+- **Storage**: the app asks the browser to keep its storage. Logging out deletes the IndexedDB copy
+  and the kept Today page before leaving; another person signing in on the same phone also wipes
+  the previous copy. The service worker keeps the app's files, the offline page and the empty Today
+  page, and never trip data.
+- The pure phone-side logic has its own tests in `tests/js`, run with Node in CI.
+
 ## Risks
 
 | Risk | Effect | Mitigation |
@@ -317,7 +350,7 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
 | M3 | Google Takeout import with matching, review and duplicate skipping | C2 | Done |
 | M4 | Days and items with exact times, opening hours, conflict warnings | C4, C6 | Done |
 | M5 | Legs: mode per leg, time and distance, Google Maps links, offline-map reminder | C5, C10 | Done |
-| M6 | Offline travel day: IndexedDB copy, today screen, edits, pins, sync, conflict screen | C7, C9 | |
+| M6 | Offline travel day: IndexedDB copy, today screen, edits, pins, sync, conflict screen | C7, C9 | Done |
 | M7 | Reminders and re-planning: planning suggestions, near me, morning summary, skip, move and delay | C3, C8 | |
 | M8 | Accessibility pass, security review, deployment | C12 | |
 | R2 | Co-editing with companions | S1 | |

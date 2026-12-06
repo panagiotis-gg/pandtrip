@@ -188,6 +188,14 @@ def follow_plan(saved, *, event, still_planned=False):
 
 
 @transaction.atomic
+def set_note(user, saved, *, version, note):
+    saved = _locked(user, saved, version)
+    before = snapshot(saved, SAVED_FIELDS)
+    saved.note = note.strip()
+    return _changed(user, saved, before)
+
+
+@transaction.atomic
 def update_details(user, saved, *, version, category, must_see, note, tags):
     saved = _locked(user, saved, version)
     before = snapshot(saved, SAVED_FIELDS)

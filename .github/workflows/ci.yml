@@ -39,6 +39,10 @@ jobs:
       - run: ruff format --check .
       - run: pip-audit -r requirements/base.txt
       - run: pytest --cov --cov-report=term-missing
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test "tests/js/*.test.js"
 
   docker:
     runs-on: ubuntu-latest

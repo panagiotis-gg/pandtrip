@@ -9,6 +9,7 @@ urlpatterns = [
     path("trips/", include("apps.trips.urls")),
     path("places/", include("apps.places.urls")),
     path("imports/", include("apps.imports.urls")),
+    path("today/", include("apps.travel.urls")),
     path("admin/", admin.site.urls),
     path("healthz/", healthz, name="healthz"),
     path("manifest.webmanifest", manifest, name="manifest"),

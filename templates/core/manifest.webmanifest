@@ -1,7 +1,7 @@
 {% load static %}{
   "name": "{{ name }}",
   "short_name": "{{ name }}",
-  "start_url": "/",
+  "start_url": "{% url 'travel:today' %}",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f2f2f7",

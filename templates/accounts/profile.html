@@ -15,7 +15,7 @@
     <a class="app-link-row" href="{% url 'accounts:password_change' %}">{% translate "Change password" %}</a>
     {% if perms.accounts.add_user %}<a class="app-link-row" href="{% url 'admin:accounts_user_add' %}">{% translate "Add a user" %}</a>{% endif %}
   </div>
-  <form method="post" action="{% url 'accounts:logout' %}">
+  <form method="post" action="{% url 'accounts:logout' %}" data-logout>
     {% csrf_token %}
     <button class="btn btn-outline-danger w-100" type="submit">{% translate "Log out" %}</button>
   </form>

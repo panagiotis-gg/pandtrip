@@ -1,0 +1,121 @@
+import json
+
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.utils.formats import get_format
+from django.utils.translation import get_language
+from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
+
+from . import snapshot, sync
+
+
+def _signed_in(request):
+    """The JSON endpoints answer 401 instead of redirecting, so the phone knows to stop."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "signed-out"}, status=401)
+    return None
+
+
+@never_cache
+@require_GET
+def snapshot_view(request):
+    if refusal := _signed_in(request):
+        return refusal
+    return JsonResponse(snapshot.build(request.user))
+
+
+@never_cache
+@require_POST
+def sync_view(request):
+    if refusal := _signed_in(request):
+        return refusal
+    try:
+        ops = json.loads(request.body or b"{}").get("ops", [])
+    except ValueError, AttributeError:
+        return JsonResponse({"error": "unreadable"}, status=400)
+    if not isinstance(ops, list):
+        return JsonResponse({"error": "unreadable"}, status=400)
+    return JsonResponse({"results": sync.apply_all(request.user, ops)})
+
+
+def screen_text():
+    """Every piece of text the travel-day script shows, in the current language."""
+    return {
+        "language": get_language(),
+        "decimal_separator": get_format("DECIMAL_SEPARATOR"),
+        "offline": _("You're offline. You're seeing what's saved on this phone."),
+        "offline_since": _("You're offline. You're seeing what was saved at %(time)s."),
+        "waiting_one": _("%(count)s change is waiting to be sent."),
+        "waiting_many": _("%(count)s changes are waiting to be sent."),
+        "conflicts_title": _("Changed somewhere else"),
+        "conflict_text": _(
+            "Someone changed this while you were offline. Which version should stay?"
+        ),
+        "keep_mine": _("Keep mine"),
+        "keep_theirs": _("Keep theirs"),
+        "dismiss": _("OK"),
+        "change_done": _("You ticked it off."),
+        "change_undone": _("You unticked it."),
+        "change_note": _("You edited its note."),
+        "change_time": _("You changed its time."),
+        "change_status": _("You changed its status."),
+        "change_pin": _("You saved a pin."),
+        "change_pin_removed": _("You removed a pin."),
+        "minutes": _("min"),
+        "route": _("Route in Google Maps"),
+        "ride": _("Get a ride (Uber)"),
+        "directions": _("Directions"),
+        "directions_here": _("Directions from where you are"),
+        "note": _("note"),
+        "add_note": _("Add a note"),
+        "edit_note": _("Edit the note"),
+        "save": _("Save"),
+        "mark_done": _("Mark %(name)s as done"),
+        "undo_done": _("%(name)s: done. Tap to undo."),
+        "previous_day": _("Previous day"),
+        "next_day": _("Next day"),
+        "nothing_planned": _("Nothing planned for this day yet."),
+        "no_trip": _("No current or upcoming trip. Plan one in Trips."),
+        "loading": _("Getting your trips…"),
+        "never_synced": _(
+            "Nothing is saved on this phone yet. Open the app once with a connection."
+        ),
+        "pins_title": _("Pins"),
+        "pin_hotel": _("Hotel"),
+        "pin_car": _("Car"),
+        "pin_other": _("Pin"),
+        "pin_here": _("%(what)s is here"),
+        "pinned_at": _("Saved at %(time)s"),
+        "walk_back": _("Walk back with Google Maps"),
+        "how_far": _("How far is each pin from me?"),
+        "remove": _("Remove"),
+        "remove_pin": _("Remove the pin %(name)s"),
+        "no_location": _("This phone can't share its location."),
+        "location_refused": _(
+            "The location couldn't be read. Check that location is allowed for this app."
+        ),
+        "places_here": _("Still to visit here (%(count)s)"),
+        "scheduled": _("Scheduled"),
+        "visited": _("Visited"),
+        "mark_visited": _("Mark %(name)s as visited"),
+        "compass_n": _("to the north"),
+        "compass_ne": _("to the north-east"),
+        "compass_e": _("to the east"),
+        "compass_se": _("to the south-east"),
+        "compass_s": _("to the south"),
+        "compass_sw": _("to the south-west"),
+        "compass_w": _("to the west"),
+        "compass_nw": _("to the north-west"),
+    }
+
+
+@login_required
+@require_GET
+def today(request):
+    """The travel-day screen. The page itself holds no trip data: its script draws everything
+    from the phone's own copy, so it looks the same with or without a connection, and the page
+    can be kept by the service worker without keeping anyone's plans in it."""
+    return render(request, "travel/today.html", {"text": screen_text()})

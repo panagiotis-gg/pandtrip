@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.trips",
     "apps.places",
     "apps.imports",
+    "apps.travel",
 ]
 
 MIDDLEWARE = [

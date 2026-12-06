@@ -11,9 +11,6 @@ msgstr "Ταξίδια"
 msgid "You're offline"
 msgstr "Δεν υπάρχει σύνδεση"
 
-msgid "Please try again when you're back online."
-msgstr "Δοκιμάστε ξανά όταν συνδεθείτε."
-
 msgid "Try again"
 msgstr "Δοκιμάστε ξανά"
 
@@ -727,3 +724,163 @@ msgstr "Κατέβηκε"
 
 msgid "%(city)s: downloaded"
 msgstr "%(city)s: κατέβηκε"
+
+msgid "%(count)s change is waiting to be sent."
+msgstr "%(count)s αλλαγή περιμένει να σταλεί."
+
+msgid "%(count)s changes are waiting to be sent."
+msgstr "%(count)s αλλαγές περιμένουν να σταλούν."
+
+msgid "%(what)s is here"
+msgstr "%(what)s: εδώ"
+
+msgid "Add a note"
+msgstr "Προσθήκη σημείωσης"
+
+msgid "Changed somewhere else"
+msgstr "Άλλαξε αλλού"
+
+msgid "Edit the note"
+msgstr "Επεξεργασία σημείωσης"
+
+msgid "Getting your trips…"
+msgstr "Φόρτωση των ταξιδιών σας…"
+
+msgid "Hotel"
+msgstr "Ξενοδοχείο"
+
+msgid "How far is each pin from me?"
+msgstr "Πόσο μακριά είναι κάθε πινέζα;"
+
+msgid "Keep mine"
+msgstr "Κράτα τη δική μου"
+
+msgid "Keep theirs"
+msgstr "Κράτα την άλλη"
+
+msgid "Mark %(name)s as visited"
+msgstr "Σημείωση: επισκεφθήκατε το %(name)s"
+
+msgid "No current or upcoming trip. Plan one in Trips."
+msgstr "Δεν υπάρχει τρέχον ή επόμενο ταξίδι. Οργανώστε ένα στα Ταξίδια."
+
+msgid ""
+"Nothing is saved on this phone yet. Open the app once with a connection."
+msgstr ""
+"Δεν έχει αποθηκευτεί τίποτα σε αυτό το κινητό ακόμα. Ανοίξτε την εφαρμογή "
+"μία φορά με σύνδεση."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open Today"
+msgstr "Άνοιγμα του Σήμερα"
+
+msgid "Pin"
+msgstr "Πινέζα"
+
+msgid "Pins"
+msgstr "Πινέζες"
+
+msgid "Remove the pin %(name)s"
+msgstr "Αφαίρεση της πινέζας %(name)s"
+
+msgid "Saved at %(time)s"
+msgstr "Αποθηκεύτηκε στις %(time)s"
+
+msgid ""
+"Someone changed this while you were offline. Which version should stay?"
+msgstr "Κάποιος το άλλαξε όσο ήσασταν χωρίς σύνδεση. Ποια εκδοχή να μείνει;"
+
+msgid "Still to visit here (%(count)s)"
+msgstr "Μένουν να δείτε εδώ (%(count)s)"
+
+msgid ""
+"The location couldn't be read. Check that location is allowed for this app."
+msgstr ""
+"Η τοποθεσία δεν διαβάστηκε. Ελέγξτε ότι η εφαρμογή έχει άδεια τοποθεσίας."
+
+msgid "The travel day needs scripts turned on."
+msgstr "Η μέρα ταξιδιού χρειάζεται ενεργοποιημένα σενάρια (JavaScript)."
+
+msgid "This change couldn't be read."
+msgstr "Αυτή η αλλαγή δεν διαβάστηκε."
+
+msgid ""
+"This page needs a connection. Your plan, saved places and pins are on the "
+"Today screen."
+msgstr ""
+"Αυτή η σελίδα χρειάζεται σύνδεση. Το πλάνο, τα αποθηκευμένα μέρη και οι "
+"πινέζες σας είναι στην οθόνη Σήμερα."
+
+msgid "This phone can't share its location."
+msgstr "Αυτό το κινητό δεν μπορεί να δώσει την τοποθεσία του."
+
+msgid "This place is no longer on your list."
+msgstr "Αυτό το μέρος δεν είναι πια στη λίστα σας."
+
+msgid "This stop is no longer in the plan."
+msgstr "Αυτή η στάση δεν είναι πια στο πλάνο."
+
+msgid "Today"
+msgstr "Σήμερα"
+
+msgid "Walk back with Google Maps"
+msgstr "Επιστροφή με τα πόδια (Google Maps)"
+
+msgid "You changed its status."
+msgstr "Αλλάξατε την κατάστασή του."
+
+msgid "You changed its time."
+msgstr "Αλλάξατε την ώρα του."
+
+msgid "You edited its note."
+msgstr "Αλλάξατε τη σημείωσή του."
+
+msgid "You removed a pin."
+msgstr "Αφαιρέσατε μια πινέζα."
+
+msgid "You saved a pin."
+msgstr "Αποθηκεύσατε μια πινέζα."
+
+msgid "You ticked it off."
+msgstr "Τη σημειώσατε ως ολοκληρωμένη."
+
+msgid "You unticked it."
+msgstr "Αναιρέσατε την ολοκλήρωσή της."
+
+msgid "You're offline. You're seeing what was saved at %(time)s."
+msgstr "Χωρίς σύνδεση. Βλέπετε ό,τι αποθηκεύτηκε στις %(time)s."
+
+msgid "You're offline. You're seeing what's saved on this phone."
+msgstr "Χωρίς σύνδεση. Βλέπετε ό,τι είναι αποθηκευμένο στο κινητό."
+
+msgid "label"
+msgstr "ετικέτα"
+
+msgid "min"
+msgstr "λεπτά"
+
+msgid "to the east"
+msgstr "προς τα ανατολικά"
+
+msgid "to the north"
+msgstr "προς τα βόρεια"
+
+msgid "to the north-east"
+msgstr "προς τα βορειοανατολικά"
+
+msgid "to the north-west"
+msgstr "προς τα βορειοδυτικά"
+
+msgid "to the south"
+msgstr "προς τα νότια"
+
+msgid "to the south-east"
+msgstr "προς τα νοτιοανατολικά"
+
+msgid "to the south-west"
+msgstr "προς τα νοτιοδυτικά"
+
+msgid "to the west"
+msgstr "προς τα δυτικά"

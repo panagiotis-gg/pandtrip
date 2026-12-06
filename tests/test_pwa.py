@@ -17,7 +17,8 @@ def test_manifest_describes_an_installable_app(client, db):
 
     assert response["Content-Type"] == "application/manifest+json"
     assert manifest["display"] == "standalone"
-    assert manifest["start_url"] == "/"
+    # The installed app opens on the travel-day screen, which works without a connection.
+    assert manifest["start_url"] == "/today/"
     sizes = {icon["sizes"] for icon in manifest["icons"]}
     assert {"192x192", "512x512"} <= sizes
     assert any(icon.get("purpose") == "maskable" for icon in manifest["icons"])
@@ -53,19 +54,30 @@ def test_service_worker_is_served_from_the_root_and_not_cached_by_the_browser(cl
     assert response["Cache-Control"] == "no-cache"
 
 
-def test_service_worker_only_stores_static_files_and_the_offline_page(client, db):
+def test_service_worker_stores_only_static_files_and_two_empty_pages(client, db):
     script = client.get("/sw.js").content.decode()
 
-    # The only two writes to the cache: the fixed list on install, and static files on fetch.
-    assert re.findall(r"cache\.(?:add|addAll|put)\(", script) == ["cache.addAll(", "cache.put("]
+    # The writes to the cache: the fixed list on install, the Today page, and static files.
+    writes = re.findall(r"cache\.(?:add|addAll|put)\(([^,)]*)", script)
+    assert writes == ["PRECACHE", "TODAY_URL", "request"]
     precached = script[script.index("const PRECACHE") : script.index("];")]
     assert all(
         "/static/" in line or "OFFLINE_URL" in line
         for line in precached.splitlines()[1:]
         if line.strip()
     )
-    assert script.index('url.pathname.startsWith("/static/")') < script.index("cache.put(")
+    assert script.index('url.pathname.startsWith("/static/")') < script.rindex("cache.put(")
     assert 'request.method !== "GET"' in script
+    # A login redirect is never kept as the Today page.
+    assert "response.ok && !response.redirected" in script
+
+
+def test_the_today_page_holds_no_user_data(owner_client, user, trip):
+    content = owner_client.get(reverse("travel:today")).content.decode()
+
+    assert user.email not in content
+    assert trip.name not in content
+    assert "Lisbon" not in content
 
 
 def test_service_worker_treats_a_server_outage_as_offline(client, db):

@@ -36,6 +36,7 @@ server, see [docs/deployment.md](docs/deployment.md).
 
 ```powershell
 .venv\Scripts\pytest                        # tests (PostgreSQL must be running)
+node --test "tests/js/*.test.js"            # tests for the phone-side travel-day logic
 .venv\Scripts\pytest --cov                  # tests with coverage
 .venv\Scripts\ruff check .                  # lint
 .venv\Scripts\ruff format .                 # format

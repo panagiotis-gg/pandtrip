@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Today" %}{% endblock %}
+{% block extra_head %}<script src="{% static 'js/today.js' %}" defer></script>{% endblock %}
+{% block content %}
+  {# No trip data here: today.js draws it from the phone's copy, online or offline. #}
+  {{ text|json_script:"today-text" }}
+  <div id="today-alert" class="alert alert-warning" role="alert" hidden></div>
+  <div id="today" aria-live="polite"><p class="app-empty">{% translate "Getting your trips…" %}</p></div>
+  <noscript><p class="app-empty">{% translate "The travel day needs scripts turned on." %}</p></noscript>
+{% endblock %}
