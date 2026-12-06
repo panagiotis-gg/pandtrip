@@ -247,6 +247,31 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
 - Imported places keep their Google link. The place page offers *Directions* and *Open in Google
   Maps*, which opens that link.
 
+### As built in M4
+
+- There's no `Day` table. A trip's days come from its cities' date ranges, and a travel day belongs
+  to both cities. `ItineraryItem` holds the date itself; a day only needs its own row if days later
+  get notes of their own.
+- An item points at the shared `Place`, so companions will see it, and at the `SavedPlace` of
+  whoever added it, whose status follows the plan: *want* becomes *scheduled* when planned,
+  *visited* when ticked off (and back when unticked), and *want* again when removed, unless it's
+  planned on another day too. A place already visited or marked *not going* keeps its status.
+- An item without a place needs a title, such as lunch or a hotel check-in; the database enforces
+  one of the two. An end time earlier than the start means the visit runs past midnight.
+- Adding a stop without an end time gives it a usual length: two hours for museums, an hour and a
+  half for parks, an hour otherwise. The next stop is offered from where the last one ends.
+- The place list on a day shows places in that day's cities first, comparing the place's locality
+  with both names of the city.
+- Warnings, worked out on every view and never stored: a visit while closed or running past
+  closing; a stop that starts before the previous one ends; and too little time to walk from the
+  previous stop, judged by straight-line distance stretched by a third at 4.5 km/h, ignored under
+  five minutes. M5 replaces the walk with each leg's real mode and route.
+- Opening hours (`apps/places/hours.py`) read the weekly part of OpenStreetMap's syntax: day
+  ranges and lists, several time ranges, past-midnight hours, `off`, and `24/7`. Later rules
+  replace earlier ones for the days they name. Anything with months, dates, weeks or sun times
+  gives *unknown*, and unknown never warns. Public-holiday rules are skipped.
+- `client_id` is on items already, ready for offline edits in M6.
+
 ## Risks
 
 | Risk | Effect | Mitigation |
@@ -268,7 +293,7 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
 | M1 | Accounts; Trip, TripCity, TripMember and roles; ChangeLog | S1 groundwork | Done |
 | M2 | Places and saved places: OpenStreetMap search, statuses, tags, Greek and Latin search | C1, C11 | Done |
 | M3 | Google Takeout import with matching, review and duplicate skipping | C2 | Done |
-| M4 | Days and items with exact times, opening hours, conflict warnings | C4, C6 | |
+| M4 | Days and items with exact times, opening hours, conflict warnings | C4, C6 | Done |
 | M5 | Legs: mode per leg, time and distance, Google Maps links, offline-map reminder | C5, C10 | |
 | M6 | Offline travel day: IndexedDB copy, today screen, edits, pins, sync, conflict screen | C7, C9 | |
 | M7 | Reminders and re-planning: planning suggestions, near me, morning summary, skip, move and delay | C3, C8 | |

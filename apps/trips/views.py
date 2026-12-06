@@ -1,13 +1,27 @@
+from datetime import date, datetime, time, timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import selectors, services
-from .forms import NewTripForm, RenameTripForm, StopForm, VersionForm
+from apps.core.text import search_key
+from apps.places.models import SavedPlace
+from apps.places.selectors import saved_places_for
+
+from . import itinerary, selectors, services
+from .forms import (
+    AddItemForm,
+    EditItemForm,
+    NewTripForm,
+    RenameTripForm,
+    StopForm,
+    VersionForm,
+)
 
 
 def _editable_trip(user, pk):
@@ -52,8 +66,27 @@ def trip_detail(request, pk):
             "membership": selectors.membership_of(request.user, trip),
             "stops": selectors.stops_of(trip),
             "members": selectors.active_members(trip),
+            "days": _plan_overview(trip),
         },
     )
+
+
+def _plan_overview(trip):
+    """Each day with its cities, how many stops it has, and how many don't fit."""
+    items = list(trip.items.select_related("place"))
+    overview = []
+    for day, cities in itinerary.trip_days(trip).items():
+        todays = [item for item in items if item.date == day]
+        warnings = itinerary.day_warnings(todays)
+        overview.append(
+            {
+                "date": day,
+                "cities": cities,
+                "count": len(todays),
+                "problems": sum(1 for found in warnings.values() if found),
+            }
+        )
+    return overview
 
 
 @login_required
@@ -152,3 +185,167 @@ def stop_remove(request, pk, stop_pk):
         else:
             messages.success(request, _("City removed."))
     return redirect("trips:detail", pk=trip.pk)
+
+
+# The day-by-day plan
+
+
+def _day_or_404(trip, day_text):
+    try:
+        day = date.fromisoformat(day_text)
+    except ValueError as error:
+        raise Http404 from error
+    days = itinerary.trip_days(trip)
+    if day not in days:
+        raise Http404
+    return day, days
+
+
+def _open_saved_places(user, cities):
+    """The person's places still to visit, those in the day's cities first."""
+    places = list(
+        saved_places_for(user)
+        .filter(status__in=SavedPlace.OPEN_STATUSES)
+        .order_by("place__locality", "place__name")
+    )
+    keys = [search_key(city.name_el, city.name_en) for city in cities]
+
+    def in_city(saved):
+        locality = search_key(saved.place.locality)
+        return bool(locality) and any(locality in key for key in keys)
+
+    return sorted(places, key=lambda saved: (not in_city(saved), saved.place.display_name))
+
+
+def _next_start(items):
+    if not items:
+        return time(10, 0)
+    return items[-1].ends_at
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def day_detail(request, pk, day):
+    trip = selectors.trip_for(request.user, pk)
+    day, days = _day_or_404(trip, day)
+    membership = selectors.membership_of(request.user, trip)
+    items = list(trip.items.filter(date=day).select_related("place", "saved_place"))
+    choices = _open_saved_places(request.user, days[day])
+    form = AddItemForm(
+        request.POST or None,
+        saved_places=SavedPlace.objects.filter(pk__in=[s.pk for s in choices]),
+        initial={"starts_at": _next_start(items)},
+    )
+    if request.method == "POST":
+        if not membership.can_edit:
+            raise PermissionDenied
+        if form.is_valid():
+            data = form.cleaned_data
+            ends_at = (
+                data["ends_at"]
+                or (
+                    datetime.combine(day, data["starts_at"])
+                    + timedelta(minutes=itinerary.default_minutes(data["saved_place"]))
+                ).time()
+            )
+            try:
+                itinerary.add_item(
+                    request.user,
+                    trip,
+                    date=day,
+                    starts_at=data["starts_at"],
+                    ends_at=ends_at,
+                    saved_place=data["saved_place"],
+                    title=data["title"],
+                    note=data["note"],
+                )
+            except services.TripError as error:
+                form.add_error(None, str(error))
+            else:
+                messages.success(request, _("Added to the plan."))
+                return redirect("trips:day", pk=trip.pk, day=day.isoformat())
+    # Keep the dropdown in the "this city first" order.
+    form.fields["saved_place"].choices = [("", form.fields["saved_place"].empty_label)] + [
+        (saved.pk, form.fields["saved_place"].label_from_instance(saved)) for saved in choices
+    ]
+    day_list = list(days)
+    index = day_list.index(day)
+    return render(
+        request,
+        "trips/day.html",
+        {
+            "trip": trip,
+            "day": day,
+            "cities": days[day],
+            "items": items,
+            "warnings": itinerary.day_warnings(items),
+            "membership": membership,
+            "form": form,
+            "previous_day": day_list[index - 1] if index else None,
+            "next_day": day_list[index + 1] if index + 1 < len(day_list) else None,
+        },
+    )
+
+
+def _editable_item(user, pk, item_pk):
+    trip = _editable_trip(user, pk)
+    return trip, get_object_or_404(trip.items.select_related("place"), pk=item_pk)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def item_edit(request, pk, item_pk):
+    trip, item = _editable_item(request.user, pk, item_pk)
+    form = EditItemForm(
+        request.POST or None,
+        days=itinerary.trip_days(trip),
+        has_place=item.place_id is not None,
+        initial={
+            "date": item.date.isoformat(),
+            "starts_at": item.starts_at,
+            "ends_at": item.ends_at,
+            "title": item.title,
+            "note": item.note,
+            "version": item.version,
+        },
+    )
+    if request.method == "POST" and form.is_valid():
+        data = {"title": item.title, **form.cleaned_data}
+        try:
+            itinerary.update_item(request.user, item, **data)
+        except services.TripError as error:
+            form.add_error(None, str(error))
+        else:
+            messages.success(request, _("Saved."))
+            return redirect("trips:day", pk=trip.pk, day=data["date"].isoformat())
+    return render(request, "trips/item_form.html", {"trip": trip, "item": item, "form": form})
+
+
+@login_required
+@require_POST
+def item_done(request, pk, item_pk):
+    trip, item = _editable_item(request.user, pk, item_pk)
+    form = VersionForm(request.POST)
+    if form.is_valid():
+        try:
+            itinerary.set_done(
+                request.user, item, done=request.POST.get("done") == "1", **form.cleaned_data
+            )
+        except services.TripError as error:
+            messages.error(request, str(error))
+    return redirect("trips:day", pk=trip.pk, day=item.date.isoformat())
+
+
+@login_required
+@require_POST
+def item_remove(request, pk, item_pk):
+    trip, item = _editable_item(request.user, pk, item_pk)
+    form = VersionForm(request.POST)
+    if form.is_valid():
+        try:
+            itinerary.remove_item(request.user, item, **form.cleaned_data)
+        except services.TripError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, _("Removed from the plan."))
+    return redirect("trips:day", pk=trip.pk, day=item.date.isoformat())

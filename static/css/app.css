@@ -585,3 +585,101 @@ a.app-link-row::after {
   padding-top: 0.6rem;
   border-top: 1px solid var(--app-separator);
 }
+
+/* Day plan */
+.app-day-nav {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.app-day-nav .btn {
+  padding: 0;
+  font-size: 1.3rem;
+}
+
+.app-plan {
+  padding: 0;
+  list-style: none;
+}
+
+.app-plan-item {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--app-separator);
+}
+
+.app-plan-item:first-child {
+  border-top: 0;
+}
+
+.app-plan-time {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.app-plan-time span {
+  display: block;
+  font-size: 0.85em;
+  font-weight: 400;
+  color: var(--bs-secondary-color);
+}
+
+.app-plan-body a.app-row-title {
+  color: var(--bs-body-color);
+  text-decoration: none;
+}
+
+.app-plan-item.is-done .app-row-title {
+  color: var(--bs-secondary-color);
+  text-decoration: line-through;
+}
+
+.app-warning,
+.app-warning-count {
+  color: #9a3412;
+}
+
+[data-bs-theme="dark"] .app-warning,
+[data-bs-theme="dark"] .app-warning-count {
+  color: #fdba74;
+}
+
+.app-warning {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.app-row-end .app-warning-count {
+  margin-top: 0.15rem;
+}
+
+/* A round tick button, big enough to hit on the move. */
+.app-plan-check button {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--app-on-accent);
+  background: none;
+  border: 2px solid var(--app-separator);
+  border-radius: 50%;
+}
+
+.app-plan-check button.is-on {
+  background-color: var(--app-accent);
+  border-color: var(--app-accent);
+}
+
+/* Pushes a row's figures to the right, next to its arrow. */
+.app-link-row .app-row-end {
+  margin-left: auto;
+  text-align: right;
+}

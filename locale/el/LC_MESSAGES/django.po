@@ -559,3 +559,110 @@ msgid "All %(total)s place is read."
 msgid_plural "All %(total)s places are read."
 msgstr[0] "Διαβάστηκε %(total)s μέρος."
 msgstr[1] "Διαβάστηκαν και τα %(total)s μέρη."
+
+msgid "%(name)s: done. Tap to undo."
+msgstr "%(name)s: έγινε. Πατήστε για αναίρεση."
+
+msgid "About %(walk)s minutes' walk from %(name)s, but only %(gap)s planned."
+msgstr ""
+"Περίπου %(walk)s λεπτά με τα πόδια από %(name)s, αλλά προβλέπονται μόνο "
+"%(gap)s."
+
+msgid "Add"
+msgstr "Προσθήκη"
+
+msgid "Add to this day"
+msgstr "Προσθήκη σε αυτή τη μέρα"
+
+msgid "Added to the plan."
+msgstr "Προστέθηκε στο πλάνο."
+
+msgid "Choose a place or write what it is."
+msgstr "Επιλέξτε ένα μέρος ή γράψτε τι είναι."
+
+msgid "Choose a saved place"
+msgstr "Επιλέξτε αποθηκευμένο μέρος"
+
+msgid "Choose one of your own saved places."
+msgstr "Επιλέξτε ένα από τα δικά σας αποθηκευμένα μέρη."
+
+msgid "Closed at this time, according to its opening hours."
+msgstr "Κλειστό αυτή την ώρα, σύμφωνα με το ωράριό του."
+
+msgid "Closes at %(time)s, before this visit ends."
+msgstr "Κλείνει στις %(time)s, πριν τελειώσει η επίσκεψη."
+
+msgid "Done"
+msgstr "Έγινε"
+
+msgid "Free"
+msgstr "Ελεύθερη"
+
+msgid "Leave empty for a usual visit: an hour, two for museums."
+msgstr ""
+"Αφήστε το κενό για μια συνηθισμένη επίσκεψη: μία ώρα, δύο για μουσεία."
+
+msgid "Lunch, hotel check-in…"
+msgstr "Μεσημεριανό, check-in στο ξενοδοχείο…"
+
+msgid "Mark %(name)s as done"
+msgstr "Σημείωση του %(name)s ως ολοκληρωμένου"
+
+msgid "Next day"
+msgstr "Επόμενη μέρα"
+
+msgid "Nothing planned for this day yet."
+msgstr "Δεν υπάρχει ακόμα τίποτα προγραμματισμένο για αυτή τη μέρα."
+
+msgid ""
+"Places in this day's city come first. Walking times are rough until routes "
+"arrive."
+msgstr ""
+"Πρώτα εμφανίζονται τα μέρη της πόλης αυτής της μέρας. Οι χρόνοι περπατήματος"
+" είναι κατά προσέγγιση μέχρι να προστεθούν διαδρομές."
+
+msgid "Plan"
+msgstr "Πλάνο"
+
+msgid "Planned"
+msgstr "Προγραμματισμένο"
+
+msgid "Previous day"
+msgstr "Προηγούμενη μέρα"
+
+msgid "Remove from the plan"
+msgstr "Αφαίρεση από το πλάνο"
+
+msgid "Removed from the plan."
+msgstr "Αφαιρέθηκε από το πλάνο."
+
+msgid "Starts before %(name)s ends."
+msgstr "Ξεκινά πριν τελειώσει: %(name)s."
+
+msgid "That day isn't part of this trip."
+msgstr "Αυτή η μέρα δεν είναι μέρος του ταξιδιού."
+
+msgid "The place stays in your saved places, back on the list to visit."
+msgstr "Το μέρος μένει στα αποθηκευμένα σας, ξανά στη λίστα για επίσκεψη."
+
+msgid "day"
+msgstr "μέρα"
+
+msgid "or something else"
+msgstr "ή κάτι άλλο"
+
+msgid "place"
+msgstr "μέρος"
+
+msgid "title"
+msgstr "τίτλος"
+
+msgid "%(count)s stop"
+msgid_plural "%(count)s stops"
+msgstr[0] "%(count)s στάση"
+msgstr[1] "%(count)s στάσεις"
+
+msgid "%(count)s to check"
+msgid_plural "%(count)s to check"
+msgstr[0] "%(count)s θέλει έλεγχο"
+msgstr[1] "%(count)s θέλουν έλεγχο"

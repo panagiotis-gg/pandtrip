@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load i18n lookup %}
+{% block title %}{{ day|date:"l j E" }} · {{ trip.name }}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'trips:detail' trip.pk %}">‹ {{ trip.name }}</a></p>
+  <div class="app-day-nav">
+    {% if previous_day %}<a class="btn btn-outline-secondary" href="{% url 'trips:day' trip.pk previous_day.isoformat %}" aria-label="{% translate 'Previous day' %}">‹</a>{% else %}<span></span>{% endif %}
+    <div class="text-center">
+      <h1 class="h4 mb-0">{{ day|date:"l j E" }}</h1>
+      <p class="small text-body-secondary mb-0">{% for city in cities %}{{ city.display_name }}{% if not forloop.last %} → {% endif %}{% endfor %}</p>
+    </div>
+    {% if next_day %}<a class="btn btn-outline-secondary" href="{% url 'trips:day' trip.pk next_day.isoformat %}" aria-label="{% translate 'Next day' %}">›</a>{% else %}<span></span>{% endif %}
+  </div>
+
+  {% if items %}
+    <ol class="app-group app-plan">
+      {% for item in items %}
+        {% with item_warnings=warnings|get_item:item.pk %}
+        <li class="app-plan-item{% if item.status == 'done' %} is-done{% endif %}">
+          <div class="app-plan-time">{{ item.starts_at|time:"H:i" }}<span>{{ item.ends_at|time:"H:i" }}</span></div>
+          <div class="app-plan-body text-break">
+            {% if membership.can_edit %}<a class="app-row-title" href="{% url 'trips:item_edit' trip.pk item.pk %}">{{ item.display_name }}</a>{% else %}<span class="app-row-title">{{ item.display_name }}</span>{% endif %}
+            {% if item.place %}<span class="small text-body-secondary d-block">{{ item.place.locality }}{% if item.place.opening_hours %} · {% translate "Opening hours" %}: {{ item.place.opening_hours|truncatechars:48 }}{% endif %}</span>{% endif %}
+            {% if item.note %}<span class="small d-block">{{ item.note }}</span>{% endif %}
+            {% for warning in item_warnings %}
+              <span class="app-warning" role="note"><span aria-hidden="true">⚠</span> {{ warning }}</span>
+            {% endfor %}
+            {% if item.place %}<a class="small" href="{{ item.place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions" %}</a>{% endif %}
+          </div>
+          {% if membership.can_edit %}
+            <form method="post" action="{% url 'trips:item_done' trip.pk item.pk %}" class="app-plan-check">
+              {% csrf_token %}
+              <input type="hidden" name="version" value="{{ item.version }}">
+              {% if item.status == "done" %}
+                <button type="submit" name="done" value="0" class="is-on" aria-label="{% blocktranslate with name=item.display_name %}{{ name }}: done. Tap to undo.{% endblocktranslate %}">✓</button>
+              {% else %}
+                <button type="submit" name="done" value="1" aria-label="{% blocktranslate with name=item.display_name %}Mark {{ name }} as done{% endblocktranslate %}"></button>
+              {% endif %}
+            </form>
+          {% endif %}
+        </li>
+        {% endwith %}
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="app-empty">{% translate "Nothing planned for this day yet." %}</p>
+  {% endif %}
+
+  {% if membership.can_edit %}
+    <h2 class="h6">{% translate "Add to this day" %}</h2>
+    <form method="post">
+      {% include "_form.html" %}
+      <button class="btn btn-primary w-100" type="submit">{% translate "Add" %}</button>
+    </form>
+    <p class="small text-body-secondary px-1 mt-2">{% translate "Places in this day's city come first. Walking times are rough until routes arrive." %}</p>
+  {% endif %}
+{% endblock %}

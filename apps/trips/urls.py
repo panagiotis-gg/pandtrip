@@ -13,4 +13,8 @@ urlpatterns = [
     path("<int:pk>/cities/add/", views.stop_add, name="stop_add"),
     path("<int:pk>/cities/<int:stop_pk>/", views.stop_edit, name="stop_edit"),
     path("<int:pk>/cities/<int:stop_pk>/remove/", views.stop_remove, name="stop_remove"),
+    path("<int:pk>/days/<str:day>/", views.day_detail, name="day"),
+    path("<int:pk>/items/<int:item_pk>/", views.item_edit, name="item_edit"),
+    path("<int:pk>/items/<int:item_pk>/done/", views.item_done, name="item_done"),
+    path("<int:pk>/items/<int:item_pk>/remove/", views.item_remove, name="item_remove"),
 ]

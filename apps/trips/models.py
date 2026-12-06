@@ -108,3 +108,55 @@ class TripMember(models.Model):
     @property
     def is_owner(self):
         return self.role == self.Role.OWNER
+
+
+class ItineraryItem(models.Model):
+    """One planned stop on one day: a saved place, or something without a place, like lunch."""
+
+    class Status(models.TextChoices):
+        PLANNED = "planned", _("Planned")
+        DONE = "done", _("Done")
+        SKIPPED = "skipped", _("Skipped")
+
+    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="items")
+    date = models.DateField(_("day"))
+    starts_at = models.TimeField(_("from"))
+    ends_at = models.TimeField(_("until"))
+    # The shared place, so everyone on the trip sees it, and the saved place of whoever added it,
+    # whose status follows the plan: scheduled, then visited, or back to want.
+    place = models.ForeignKey(
+        "places.Place", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    saved_place = models.ForeignKey(
+        "places.SavedPlace",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="itinerary_items",
+    )
+    title = models.CharField(_("title"), max_length=200, blank=True)
+    note = models.TextField(_("note"), blank=True)
+    status = models.CharField(max_length=10, choices=Status, default=Status.PLANNED)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    # Chosen by the phone for edits made offline (M6), so a retried send can't add a stop twice.
+    client_id = models.UUIDField(null=True, blank=True, unique=True)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["date", "starts_at", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(place__isnull=True, title=""),
+                name="item_has_a_place_or_a_title",
+            ),
+        ]
+        indexes = [models.Index(fields=["trip", "date"])]
+
+    def __str__(self):
+        return self.display_name
+
+    @property
+    def display_name(self):
+        return self.title or (self.place.display_name if self.place else "")

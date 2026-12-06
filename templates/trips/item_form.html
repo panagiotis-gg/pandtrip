@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ item.display_name }}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'trips:day' trip.pk item.date.isoformat %}">‹ {{ item.date|date:"l j E" }}</a></p>
+  <h1 class="h4 text-break">{{ item.display_name }}</h1>
+  <form method="post" class="mb-3">
+    {% include "_form.html" %}
+    <button class="btn btn-primary w-100" type="submit">{% translate "Save" %}</button>
+  </form>
+  <form method="post" action="{% url 'trips:item_remove' trip.pk item.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="version" value="{{ item.version }}">
+    <button class="btn btn-outline-danger w-100" type="submit">{% translate "Remove from the plan" %}</button>
+  </form>
+  {% if item.saved_place %}
+    <p class="small text-body-secondary px-1 mt-2">{% translate "The place stays in your saved places, back on the list to visit." %}</p>
+  {% endif %}
+{% endblock %}

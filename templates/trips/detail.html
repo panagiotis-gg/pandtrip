@@ -25,6 +25,22 @@
     {% endif %}
   </div>
 
+  <h2 class="h6">{% translate "Plan" %}</h2>
+  <div class="app-group">
+    {% for day in days %}
+      <a class="app-link-row" href="{% url 'trips:day' trip.pk day.date.isoformat %}">
+        <span class="text-break">
+          <span class="app-row-title">{{ day.date|date:"D j M" }}</span>
+          <span class="small text-body-secondary">{% for city in day.cities %}{{ city.display_name }}{% if not forloop.last %} → {% endif %}{% endfor %}</span>
+        </span>
+        <span class="app-row-end small">
+          {% if day.count %}{% blocktranslate count count=day.count %}{{ count }} stop{% plural %}{{ count }} stops{% endblocktranslate %}{% else %}<span class="text-body-secondary">{% translate "Free" %}</span>{% endif %}
+          {% if day.problems %}<span class="app-warning-count d-block">⚠ {% blocktranslate count count=day.problems %}{{ count }} to check{% plural %}{{ count }} to check{% endblocktranslate %}</span>{% endif %}
+        </span>
+      </a>
+    {% endfor %}
+  </div>
+
   <h2 class="h6">{% translate "People" %}</h2>
   <div class="app-group">
     {% for member in members %}

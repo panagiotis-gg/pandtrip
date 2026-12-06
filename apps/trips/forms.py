@@ -1,4 +1,5 @@
 from django import forms
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 
@@ -47,3 +48,73 @@ class RenameTripForm(forms.Form):
 
 class VersionForm(forms.Form):
     version = forms.IntegerField(widget=forms.HiddenInput)
+
+
+class TimeInput(forms.TimeInput):
+    """The phone's own time picker."""
+
+    input_type = "time"
+
+    def __init__(self, **kwargs):
+        super().__init__(format="%H:%M", **kwargs)
+
+
+class SavedPlaceChoice(forms.ModelChoiceField):
+    def label_from_instance(self, saved):
+        place = saved.place
+        return f"{place.display_name} · {place.locality}" if place.locality else place.display_name
+
+
+class AddItemForm(forms.Form):
+    saved_place = SavedPlaceChoice(
+        label=_("place"), queryset=None, required=False, empty_label=_("Choose a saved place")
+    )
+    title = forms.CharField(
+        label=_("or something else"),
+        max_length=200,
+        required=False,
+        widget=forms.TextInput(attrs={"placeholder": _("Lunch, hotel check-in…")}),
+    )
+    starts_at = forms.TimeField(label=_("from"), widget=TimeInput())
+    ends_at = forms.TimeField(
+        label=_("until"),
+        widget=TimeInput(),
+        required=False,
+        help_text=_("Leave empty for a usual visit: an hour, two for museums."),
+    )
+    note = forms.CharField(
+        label=_("note"), widget=forms.Textarea(attrs={"rows": 2}), required=False
+    )
+
+    def __init__(self, *args, saved_places, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["saved_place"].queryset = saved_places
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get("saved_place") and not cleaned.get("title", "").strip():
+            raise forms.ValidationError(_("Choose a place or write what it is."))
+        return cleaned
+
+
+class EditItemForm(forms.Form):
+    date = forms.TypedChoiceField(label=_("day"), coerce=lambda value: value)
+    starts_at = forms.TimeField(label=_("from"), widget=TimeInput())
+    ends_at = forms.TimeField(label=_("until"), widget=TimeInput())
+    title = forms.CharField(label=_("title"), max_length=200, required=False)
+    note = forms.CharField(
+        label=_("note"), widget=forms.Textarea(attrs={"rows": 2}), required=False
+    )
+    version = forms.IntegerField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, days, has_place, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.days = {day.isoformat(): day for day in days}
+        self.fields["date"].choices = [
+            (key, date_format(day, "D j M")) for key, day in self.days.items()
+        ]
+        if has_place:
+            del self.fields["title"]
+
+    def clean_date(self):
+        return self.days[self.cleaned_data["date"]]

@@ -163,6 +163,31 @@ def set_status(user, saved, *, version, status):
 
 
 @transaction.atomic
+def follow_plan(saved, *, event, still_planned=False):
+    """Keep a saved place's status in step with the trip plan, so nothing slips off the list.
+
+    "scheduled": put in a day's plan. "done": visited. "undone": the visit was un-ticked.
+    "unscheduled": taken out of the plan, which sends it back to want unless it's planned elsewhere.
+    """
+    saved = SavedPlace.objects.select_for_update().get(pk=saved.pk)
+    status = saved.status
+    Status = SavedPlace.Status
+    if event == "scheduled" and status == Status.WANT:
+        status = Status.SCHEDULED
+    elif event == "done":
+        status = Status.VISITED
+    elif event == "undone" and status == Status.VISITED:
+        status = Status.SCHEDULED
+    elif event == "unscheduled" and status == Status.SCHEDULED and not still_planned:
+        status = Status.WANT
+    if status == saved.status:
+        return saved
+    before = snapshot(saved, SAVED_FIELDS)
+    saved.status = status
+    return _changed(saved.user, saved, before)
+
+
+@transaction.atomic
 def update_details(user, saved, *, version, category, must_see, note, tags):
     saved = _locked(user, saved, version)
     before = snapshot(saved, SAVED_FIELDS)
