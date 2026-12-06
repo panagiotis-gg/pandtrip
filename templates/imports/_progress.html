@@ -1,0 +1,20 @@
+{% load i18n %}
+<section id="import-progress" class="app-card mb-3"
+  {% if counts.pending and not search_unavailable %}hx-post="{% url 'imports:step' batch.pk %}" hx-trigger="load delay:500ms" hx-swap="outerHTML"{% endif %}
+  aria-live="polite">
+  {% if counts.pending %}
+    <p class="mb-2 fw-semibold">{% blocktranslate with done=counts.done total=counts.total %}Matching places with the map: {{ done }} of {{ total }}{% endblocktranslate %}</p>
+    <progress class="app-progress" max="{{ counts.total }}" value="{{ counts.done }}">{{ counts.done }} / {{ counts.total }}</progress>
+    {% if search_unavailable %}
+      <div class="alert alert-warning mt-2 mb-2" role="alert">{% translate "The map's search isn't available right now. Try again later." %}</div>
+    {% else %}
+      <p class="small text-body-secondary mt-2 mb-2">{% translate "The map allows about one place a second, so keep this page open. If you leave, it continues where it stopped next time." %}</p>
+    {% endif %}
+    <form method="post" action="{% url 'imports:step' batch.pk %}" {% if not search_unavailable %}class="app-no-js"{% endif %}>
+      {% csrf_token %}
+      <button class="btn btn-outline-primary w-100" type="submit">{% translate "Continue" %}</button>
+    </form>
+  {% else %}
+    <p class="mb-0 fw-semibold">{% blocktranslate count total=counts.total %}All {{ total }} place is read.{% plural %}All {{ total }} places are read.{% endblocktranslate %}</p>
+  {% endif %}
+</section>

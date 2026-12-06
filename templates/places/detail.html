@@ -6,7 +6,10 @@
   <h1 class="h4 text-break mb-1">{{ place.display_name }}</h1>
   <p class="text-body-secondary mb-3">{{ saved.get_category_display }}{% if place.locality %} · {{ place.locality }}{% endif %}{% if place.country %}, {{ place.country }}{% endif %}</p>
 
-  <a class="btn btn-primary w-100 mb-3" href="{{ place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions in Google Maps" %}</a>
+  <div class="d-flex gap-2 mb-3">
+    <a class="btn btn-primary flex-fill" href="{{ place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions" %}</a>
+    <a class="btn btn-outline-primary flex-fill" href="{{ place.open_url }}" rel="noopener" target="_blank">{% translate "Open in Google Maps" %}</a>
+  </div>
 
   <h2 class="h6" id="status-label">{% translate "status"|capfirst %}</h2>
   {% if saved.status == "scheduled" %}

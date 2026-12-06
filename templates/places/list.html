@@ -31,6 +31,9 @@
     <p class="app-empty">{% translate "No saved places match." %}</p>
   {% elif status == "open" %}
     <p class="app-empty">{% translate "Nothing saved yet. Add the places you don't want to miss." %}</p>
+    <div class="app-group">
+      <a class="app-link-row" href="{% url 'imports:upload' %}">{% translate "Import from Google Maps" %}</a>
+    </div>
   {% else %}
     <p class="app-empty">{% translate "None here yet." %}</p>
   {% endif %}

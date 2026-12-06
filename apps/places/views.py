@@ -5,20 +5,11 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.trips.selectors import split_by_date, stops_of, trips_for
+from apps.trips.selectors import default_city
 
 from . import osm, selectors, services
 from .forms import DetailsForm, OwnPlaceForm, SearchForm, StatusForm, VersionForm
 from .models import Category
-
-
-def _default_city(user):
-    """Where the next or current trip starts, as a sensible place to search in."""
-    current, _past = split_by_date(list(trips_for(user)))
-    if not current:
-        return ""
-    stop = stops_of(current[0]).first()
-    return stop.city.display_name if stop else ""
 
 
 @login_required
@@ -61,7 +52,7 @@ def _search(request, form):
 
 @login_required
 def place_search(request):
-    form = SearchForm(request.GET or None, initial={"near": _default_city(request.user)})
+    form = SearchForm(request.GET or None, initial={"near": default_city(request.user)})
     results, error = [], None
     if form.is_valid():
         results, error = _search(request, form)
@@ -118,7 +109,7 @@ def place_save(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def place_add(request):
-    form = OwnPlaceForm(request.POST or None, initial={"locality": _default_city(request.user)})
+    form = OwnPlaceForm(request.POST or None, initial={"locality": default_city(request.user)})
     if request.method == "POST" and form.is_valid():
         saved = services.add_own_place(request.user, **form.cleaned_data)
         messages.success(request, _("Saved to your places."))

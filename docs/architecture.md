@@ -225,6 +225,28 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
   that aren't http or https addresses are dropped.
 - Directions link to Google Maps by coordinates, or by name and address for places added by hand.
 
+### As built in M3
+
+- Uploads: the whole Takeout zip, one list's CSV, or `Saved Places.json`, up to 20 MB. From a zip,
+  only CSVs under a `Saved` folder and `Saved Places.json` are read. Sizes are checked from the
+  archive's directory before unpacking, each file is capped at 5 MB, and an export may hold at most
+  2,000 places. Columns and fields are matched by name in any case, with both known layouts of
+  `Saved Places.json`.
+- Coordinates come from the JSON, or from the link of a dropped pin (`/search/lat,lon`, `@lat,lon`,
+  `!3d…!4d…`). 0,0 means unknown.
+- Every entry gets an `import_key` from its Google link without the view details (or name and
+  coordinates when there's no link). Saved places keep it, so a newer export skips what's already
+  there; uploading the very same file again opens the first import instead.
+- Matching, in `apps/imports/matching.py`: with a pin, a result within 150 m whose name is at
+  least similar is a match; without one, exactly one result with the same name is. Anything else
+  that's alike waits for the person to choose, with up to three candidates, plus *keep as in
+  Google Maps* and *don't import*. Nothing alike at all is kept as it came, as a Google place.
+- Rows are matched about one a second, as Nominatim allows, so the import page asks for the next
+  few every moment while it's open (htmx), and continues later if closed. With scripts off, a
+  Continue button does the same. Rows are locked while matched, so two open tabs don't repeat one.
+- Imported places keep their Google link. The place page offers *Directions* and *Open in Google
+  Maps*, which opens that link.
+
 ## Risks
 
 | Risk | Effect | Mitigation |
@@ -245,7 +267,7 @@ ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after
 | M0 | Project setup from `debt_collector`: settings, CI, Docker, Render and Neon, backups, Greek and English, installable app shell, and the user model (needed before the first migration) | Foundation | Done |
 | M1 | Accounts; Trip, TripCity, TripMember and roles; ChangeLog | S1 groundwork | Done |
 | M2 | Places and saved places: OpenStreetMap search, statuses, tags, Greek and Latin search | C1, C11 | Done |
-| M3 | Google Takeout import with matching, review and duplicate skipping | C2 | |
+| M3 | Google Takeout import with matching, review and duplicate skipping | C2 | Done |
 | M4 | Days and items with exact times, opening hours, conflict warnings | C4, C6 | |
 | M5 | Legs: mode per leg, time and distance, Google Maps links, offline-map reminder | C5, C10 | |
 | M6 | Offline travel day: IndexedDB copy, today screen, edits, pins, sync, conflict screen | C7, C9 | |

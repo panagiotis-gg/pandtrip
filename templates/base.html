@@ -21,7 +21,7 @@
   <script src="{% static 'js/app.js' %}" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
-<body{% if user.is_authenticated %} class="app-body"{% endif %}>
+<body{% if user.is_authenticated %} class="app-body" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% endif %}>
   <main class="container py-3 app-main">
     {% if messages %}
       <div class="app-toasts">

@@ -7,3 +7,6 @@ function applyTheme() {
 
 applyTheme();
 darkMode.addEventListener("change", applyTheme);
+
+// Lets the page hide buttons that only matter when scripts are off.
+document.documentElement.classList.add("js");

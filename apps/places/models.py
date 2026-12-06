@@ -24,6 +24,7 @@ class Place(models.Model):
     class Source(models.TextChoices):
         OSM = "osm", "OpenStreetMap"
         OWN = "own", _("Added by hand")
+        GOOGLE = "google", _("Imported from Google Maps")
 
     name = models.CharField(_("name"), max_length=200)
     name_el = models.CharField(max_length=200, blank=True)
@@ -37,6 +38,8 @@ class Place(models.Model):
     # OpenStreetMap's opening hours, kept as written there. M4 reads them for conflict warnings.
     opening_hours = models.CharField(max_length=500, blank=True)
     website = models.URLField(max_length=500, blank=True)
+    # The link from someone's Google Maps list, which opens that exact place in Google Maps.
+    google_maps_url = models.URLField(max_length=1000, blank=True)
     source = models.CharField(max_length=10, choices=Source)
     osm_type = models.CharField(max_length=10, blank=True)
     osm_id = models.BigIntegerField(null=True, blank=True)
@@ -78,6 +81,15 @@ class Place(models.Model):
         return self.lat is not None and self.lon is not None
 
     @property
+    def open_url(self):
+        """The place itself in Google Maps: the saved Google link when there is one."""
+        if self.google_maps_url:
+            return self.google_maps_url
+        return "https://www.google.com/maps/search/?" + urlencode(
+            {"api": 1, "query": f"{self.lat},{self.lon}" if self.has_location else self.name}
+        )
+
+    @property
     def directions_url(self):
         """Google Maps directions from wherever the phone is. Opens the app when installed."""
         if self.has_location:
@@ -111,6 +123,8 @@ class SavedPlace(models.Model):
     tags = ArrayField(models.CharField(max_length=50), default=list, blank=True)
     # The tags in the same plain form as place names, so search finds both the same way.
     tags_key = models.TextField(editable=False, default="")
+    # Which Google Maps entry this came from, so importing the same export again skips it.
+    import_key = models.CharField(max_length=40, blank=True, editable=False)
     version = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -119,6 +133,11 @@ class SavedPlace(models.Model):
         ordering = ["-must_see", "-created_at", "-id"]
         constraints = [
             models.UniqueConstraint(fields=["user", "place"], name="save_a_place_once"),
+            models.UniqueConstraint(
+                fields=["user", "import_key"],
+                condition=~models.Q(import_key=""),
+                name="import_a_google_entry_once",
+            ),
         ]
 
     def __str__(self):

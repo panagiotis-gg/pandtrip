@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Import from Google Maps" %}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'places:list' %}">‹ {% translate "Places" %}</a></p>
+  <h1 class="h4">{% translate "Import from Google Maps" %}</h1>
+
+  <h2 class="h6">{% translate "1. Download your saved places" %}</h2>
+  <ol class="app-card app-steps">
+    <li>{% blocktranslate %}Open <a href="https://takeout.google.com/" rel="noopener" target="_blank">takeout.google.com</a> and choose <strong>Deselect all</strong>.{% endblocktranslate %}</li>
+    <li>{% blocktranslate %}Tick <strong>Saved</strong> (your lists) and <strong>Maps (your places)</strong> (your starred places).{% endblocktranslate %}</li>
+    <li>{% translate "Create the export and download the zip file when Google emails you." %}</li>
+  </ol>
+
+  <h2 class="h6">{% translate "2. Upload it here" %}</h2>
+  <form method="post" enctype="multipart/form-data">
+    {% include "_form.html" %}
+    <button class="btn btn-primary w-100" type="submit">{% translate "Import" %}</button>
+  </form>
+  <p class="small text-body-secondary px-1 mt-2">{% translate "Importing the same export again is safe: places already imported are skipped." %}</p>
+
+  {% if batches %}
+    <h2 class="h6">{% translate "Earlier imports" %}</h2>
+    <div class="app-group">
+      {% for batch in batches %}
+        <a class="app-link-row" href="{% url 'imports:batch' batch.pk %}">
+          <span class="text-break"><span class="app-row-title">{{ batch.file_name }}</span><span class="small text-body-secondary">{{ batch.created_at|date:"j M Y, H:i" }}</span></span>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

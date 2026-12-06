@@ -373,3 +373,189 @@ msgid ""
 msgstr ""
 "Αφαίρεση του «%(name)s» και των σημειώσεών σας; Για να το κρατήσετε χωρίς να"
 " το βλέπετε, σημειώστε το «Δεν θα πάω»."
+
+msgid "1. Download your saved places"
+msgstr "1. Κατεβάστε τα αποθηκευμένα μέρη σας"
+
+msgid "2. Upload it here"
+msgstr "2. Ανεβάστε το εδώ"
+
+msgid "Added"
+msgstr "Προστέθηκε"
+
+msgid "Added to your places"
+msgstr "Προστέθηκαν στα μέρη σας"
+
+msgid "Already on your list"
+msgstr "Ήδη στη λίστα σας"
+
+msgid "Confirm"
+msgstr "Επιβεβαίωση"
+
+msgid "Continue"
+msgstr "Συνέχεια"
+
+msgid "Create the export and download the zip file when Google emails you."
+msgstr ""
+"Δημιουργήστε την εξαγωγή και κατεβάστε το αρχείο zip όταν σας στείλει email "
+"η Google."
+
+msgid "Directions"
+msgstr "Οδηγίες"
+
+msgid "Don't import it"
+msgstr "Να μην εισαχθεί"
+
+msgid "Earlier imports"
+msgstr "Προηγούμενες εισαγωγές"
+
+msgid "File"
+msgstr "Αρχείο"
+
+msgid "Import"
+msgstr "Εισαγωγή"
+
+msgid "Import from Google Maps"
+msgstr "Εισαγωγή από Google Maps"
+
+msgid "Imported from Google Maps"
+msgstr "Εισήχθη από Google Maps"
+
+msgid ""
+"Importing the same export again is safe: places already imported are "
+"skipped."
+msgstr ""
+"Μπορείτε να εισαγάγετε ξανά την ίδια εξαγωγή: όσα μέρη έχουν ήδη εισαχθεί "
+"παραλείπονται."
+
+msgid "Matched"
+msgstr "Βρέθηκε"
+
+msgid "Matching places with the map: %(done)s of %(total)s"
+msgstr "Αντιστοίχιση μερών με τον χάρτη: %(done)s από %(total)s"
+
+msgid "Needs a look"
+msgstr "Θέλει έλεγχο"
+
+msgid "No saved places were found in this archive."
+msgstr "Δεν βρέθηκαν αποθηκευμένα μέρη σε αυτό το αρχείο zip."
+
+msgid "No saved places were found in this file."
+msgstr "Δεν βρέθηκαν αποθηκευμένα μέρη σε αυτό το αρχείο."
+
+msgid "None of these: keep it as saved in Google Maps"
+msgstr "Κανένα από αυτά: κρατήστε το όπως είναι στο Google Maps"
+
+msgid "Not on the map"
+msgstr "Δεν υπάρχει στον χάρτη"
+
+msgid "Nothing is waiting for you."
+msgstr "Δεν περιμένει τίποτα την απάντησή σας."
+
+msgid ""
+"Open <a href=\"https://takeout.google.com/\" rel=\"noopener\" "
+"target=\"_blank\">takeout.google.com</a> and choose <strong>Deselect "
+"all</strong>."
+msgstr ""
+"Ανοίξτε το <a href=\"https://takeout.google.com/\" rel=\"noopener\" "
+"target=\"_blank\">takeout.google.com</a> και πατήστε <strong>Αποεπιλογή "
+"όλων</strong> (Deselect all)."
+
+msgid "Open in Google Maps"
+msgstr "Άνοιγμα στο Google Maps"
+
+msgid "Please choose one of the places shown."
+msgstr "Επιλέξτε ένα από τα μέρη που εμφανίζονται."
+
+msgid "Rows that couldn't be read"
+msgstr "Γραμμές που δεν διαβάστηκαν"
+
+msgid "Saved pin"
+msgstr "Αποθηκευμένη πινέζα"
+
+msgid "See in Google Maps"
+msgstr "Δείτε στο Google Maps"
+
+msgid "See your places"
+msgstr "Δείτε τα μέρη σας"
+
+msgid "Skipped"
+msgstr "Παραλείφθηκαν"
+
+msgid "The file has more than 2,000 places. Upload one list at a time."
+msgstr "Το αρχείο έχει πάνω από 2.000 μέρη. Ανεβάστε μία λίστα κάθε φορά."
+
+msgid "The file is too big. The limit is 20 MB."
+msgstr "Το αρχείο είναι πολύ μεγάλο. Το όριο είναι 20 MB."
+
+msgid ""
+"The file is too big. Upload only the Saved and Maps (your places) parts."
+msgstr ""
+"Το αρχείο είναι πολύ μεγάλο. Ανεβάστε μόνο τα Αποθηκευμένα (Saved) και τους "
+"Χάρτες (Maps, your places)."
+
+msgid ""
+"The map allows about one place a second, so keep this page open. If you "
+"leave, it continues where it stopped next time."
+msgstr ""
+"Ο χάρτης επιτρέπει περίπου ένα μέρος το δευτερόλεπτο, οπότε κρατήστε τη "
+"σελίδα ανοιχτή. Αν φύγετε, συνεχίζει από εκεί που σταμάτησε την επόμενη "
+"φορά."
+
+msgid "The map's search isn't available right now. Try again later."
+msgstr ""
+"Η αναζήτηση του χάρτη δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκιμάστε "
+"αργότερα."
+
+msgid "These names matched more than one place on the map, or none exactly."
+msgstr ""
+"Αυτά τα ονόματα ταίριαξαν με περισσότερα από ένα μέρη στον χάρτη ή με κανένα"
+" ακριβώς."
+
+msgid "This entry was already dealt with."
+msgstr "Αυτή η καταχώριση έχει ήδη τακτοποιηθεί."
+
+msgid "This file couldn't be read. Is it from Google Takeout?"
+msgstr "Το αρχείο δεν διαβάστηκε. Είναι από το Google Takeout;"
+
+msgid "This zip file couldn't be opened."
+msgstr "Το αρχείο zip δεν άνοιξε."
+
+msgid ""
+"Tick <strong>Saved</strong> (your lists) and <strong>Maps (your "
+"places)</strong> (your starred places)."
+msgstr ""
+"Επιλέξτε <strong>Αποθηκευμένα</strong> (Saved, οι λίστες σας) και "
+"<strong>Χάρτες (τα μέρη σας)</strong> (Maps (your places), τα μέρη με "
+"αστεράκι)."
+
+msgid "Unsure"
+msgstr "Αβέβαιο"
+
+msgid "Upload the Takeout zip, a list's CSV file, or Saved Places.json."
+msgstr ""
+"Ανεβάστε το zip του Takeout, το αρχείο CSV μιας λίστας ή το Saved "
+"Places.json."
+
+msgid "Waiting"
+msgstr "Σε αναμονή"
+
+msgid "Waiting for you to choose"
+msgstr "Περιμένουν την επιλογή σας"
+
+msgid ""
+"Where most of these places are. It helps find entries that have no map pin."
+msgstr ""
+"Πού βρίσκονται τα περισσότερα από αυτά τα μέρη. Βοηθά να βρεθούν όσα δεν "
+"έχουν πινέζα."
+
+msgid "Which place did you mean?"
+msgstr "Ποιο μέρος εννοούσατε;"
+
+msgid "You already imported this file. Here's how it went."
+msgstr "Έχετε ήδη εισαγάγει αυτό το αρχείο. Δείτε πώς πήγε."
+
+msgid "All %(total)s place is read."
+msgid_plural "All %(total)s places are read."
+msgstr[0] "Διαβάστηκε %(total)s μέρος."
+msgstr[1] "Διαβάστηκαν και τα %(total)s μέρη."

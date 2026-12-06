@@ -1,0 +1,75 @@
+"""Small Takeout exports, shaped like Google's, for tests."""
+
+import io
+import json
+import zipfile
+
+LIST_CSV = (
+    "﻿Title,Note,URL,Tags,Comment\n"
+    "Pastéis de Belém,Custard tarts,"
+    "https://www.google.com/maps/place/Past%C3%A9is+de+Bel%C3%A9m/data=!4m2!3m1!1s0xd1ecb:0x1a2b,,\n"
+    "Time Out Market,,https://www.google.com/maps/place/Time+Out+Market/data=!4m2!3m1!1s0xd19:0x99,,"
+    "Upstairs\n"
+    # Google quotes links that contain commas, as dropped pins' links do.
+    ',,"https://www.google.com/maps/search/38.7139,-9.1334",,\n'
+    ",,,,\n"
+    ",Just a note,,,\n"
+)
+
+SAVED_PLACES = {
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [-9.2160, 38.6916]},
+            "properties": {
+                "date": "2024-05-01T10:00:00Z",
+                "google_maps_url": "http://maps.google.com/?cid=123456789",
+                "location": {
+                    "name": "Museu de Marinha",
+                    "address": "Praça do Império, Lisboa",
+                    "country_code": "PT",
+                },
+                "Comment": "Boats!",
+            },
+        },
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [0, 0]},
+            "properties": {
+                "google_maps_url": "http://maps.google.com/?cid=555",
+                "location": {"name": "Somewhere without a pin"},
+            },
+        },
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [23.7257, 37.9715]},
+            "properties": {
+                "Title": "Ακρόπολη",
+                "Google Maps URL": "http://maps.google.com/?cid=777",
+                "Location": {
+                    "Business Name": "Ακρόπολη Αθηνών",
+                    "Address": "Αθήνα 105 58",
+                    "Geo Coordinates": {"Latitude": "37.9715", "Longitude": "23.7257"},
+                },
+            },
+        },
+        "not a feature",
+    ],
+}
+
+
+def saved_places_json():
+    return json.dumps(SAVED_PLACES).encode()
+
+
+def takeout_zip(extra=None):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("Takeout/Saved/Lisbon food.csv", LIST_CSV.encode())
+        archive.writestr("Takeout/Maps (your places)/Saved Places.json", saved_places_json())
+        archive.writestr("Takeout/archive_browser.html", b"<html></html>")
+        archive.writestr("Takeout/Mail/All mail.mbox", b"not for us")
+        for name, data in (extra or {}).items():
+            archive.writestr(name, data)
+    return buffer.getvalue()

@@ -7,7 +7,7 @@ from django.utils.translation import gettext as _
 from apps.changelog.models import ChangeLog
 from apps.changelog.services import record, snapshot
 
-from .models import Place, SavedPlace
+from .models import Category, Place, SavedPlace
 
 SAVED_FIELDS = ["status", "must_see", "category", "note", "tags"]
 # People choose these themselves. "Scheduled" follows from the itinerary (M4).
@@ -100,6 +100,34 @@ def add_own_place(user, *, name, category, locality, country, address, note):
         saved.note = note.strip()
         saved.save(update_fields=["note"])
     return saved
+
+
+@transaction.atomic
+def save_import(user, *, found, name, note, list_name, google_url, lat, lon, address, import_key):
+    """Save one entry from a Google Maps list: as the map's place when matched, otherwise as it
+    came. Returns (saved place, created). A place already on the list is left as it was."""
+    if found is not None:
+        place = _place_from_osm(found)
+        if google_url and not place.google_maps_url:
+            place.google_maps_url = google_url
+            place.save(update_fields=["google_maps_url"])
+    else:
+        place = Place.objects.create(
+            name=(name or _("Saved pin"))[:200],
+            category=Category.OTHER,
+            lat=lat,
+            lon=lon,
+            address=address[:300],
+            google_maps_url=google_url,
+            source=Place.Source.GOOGLE,
+        )
+    saved, created = _save(user, place, category=place.category)
+    if created:
+        saved.note = note.strip()
+        saved.tags = clean_tags(list_name)
+        saved.import_key = import_key
+        saved.save(update_fields=["note", "tags", "import_key"])
+    return saved, created
 
 
 def _locked(user, saved, version):

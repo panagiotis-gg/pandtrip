@@ -41,3 +41,12 @@ def split_by_date(trips, today=None):
         (trip for trip in trips if trip.ends_on < today), key=lambda t: t.ends_on, reverse=True
     )
     return current, past
+
+
+def default_city(user):
+    """Where the next or current trip starts, as a sensible place to search in."""
+    current, _past = split_by_date(list(trips_for(user)))
+    if not current:
+        return ""
+    stop = stops_of(current[0]).first()
+    return stop.city.display_name if stop else ""

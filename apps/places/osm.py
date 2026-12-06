@@ -140,13 +140,26 @@ def _fetch(params, language):
         raise SearchUnavailable from error
 
 
-def search(query, *, near="", language="en"):
-    """Places matching the text, optionally in a named city, best matches first."""
+# How far around known coordinates to look: about a kilometre each way.
+AROUND_DEGREES = 0.01
+
+
+def _viewbox(around):
+    if around is None:
+        return {}
+    lat, lon = around
+    box = (lon - AROUND_DEGREES, lat + AROUND_DEGREES, lon + AROUND_DEGREES, lat - AROUND_DEGREES)
+    return {"viewbox": ",".join(f"{value:.6f}" for value in box), "bounded": 1}
+
+
+def search(query, *, near="", language="en", around=None):
+    """Places matching the text, best matches first. `near` names a city to look in; `around`,
+    a (lat, lon) pair, keeps results close to a spot already known."""
     text = ", ".join(part.strip() for part in (query, near) if part.strip())
     if not text:
         return []
     # Hashed, because typed text can hold spaces and symbols that some caches refuse in keys.
-    digest = hashlib.sha256(f"{language}:{text.lower()}".encode()).hexdigest()
+    digest = hashlib.sha256(f"{language}:{text.lower()}:{around}".encode()).hexdigest()
     key = f"osm-search:{digest}"
     cached = cache.get(key)
     if cached is None:
@@ -158,6 +171,7 @@ def search(query, *, near="", language="en"):
                 "extratags": 1,
                 "namedetails": 1,
                 "limit": RESULT_LIMIT,
+                **_viewbox(around),
             },
             language,
         )

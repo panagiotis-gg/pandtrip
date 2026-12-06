@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Import from Google Maps" %}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'imports:upload' %}">‹ {% translate "Import from Google Maps" %}</a></p>
+  <h1 class="h4 text-break">{{ batch.file_name }}</h1>
+
+  {% include "imports/_progress.html" %}
+
+  <dl class="app-group app-rows">
+    <div><dt>{% translate "Added to your places" %}</dt><dd>{{ counts.added }}</dd></div>
+    <div><dt>{% translate "Waiting for you to choose" %}</dt><dd>{{ counts.review }}</dd></div>
+    <div><dt>{% translate "Already on your list" %}</dt><dd>{{ counts.duplicate }}</dd></div>
+    {% if counts.skipped %}<div><dt>{% translate "Skipped" %}</dt><dd>{{ counts.skipped }}</dd></div>{% endif %}
+    {% if batch.unreadable %}<div><dt>{% translate "Rows that couldn't be read" %}</dt><dd>{{ batch.unreadable }}</dd></div>{% endif %}
+  </dl>
+
+  {% if review %}
+    <h2 class="h6" id="review">{% translate "Which place did you mean?" %}</h2>
+    <p class="small text-body-secondary px-1">{% translate "These names matched more than one place on the map, or none exactly." %}</p>
+    {% for row in review %}
+      <form method="post" action="{% url 'imports:resolve' batch.pk row.pk %}" class="app-group app-review">
+        {% csrf_token %}
+        <fieldset>
+          <legend class="app-review-title text-break">
+            {{ row.name|default:_("Saved pin") }}
+            <span class="small text-body-secondary d-block">{{ row.list_name }}{% if row.note %} · {{ row.note|truncatechars:60 }}{% endif %}</span>
+          </legend>
+          {% for candidate in row.candidates %}
+            <label class="app-choice">
+              <input type="radio" name="choice" value="{{ forloop.counter0 }}" {% if forloop.first %}checked{% endif %}>
+              <span class="text-break"><span class="app-row-title">{{ candidate.name }}</span><span class="small text-body-secondary">{{ candidate.address }}{% if candidate.address and candidate.locality %}, {% endif %}{{ candidate.locality }}</span></span>
+            </label>
+          {% endfor %}
+          <label class="app-choice">
+            <input type="radio" name="choice" value="keep">
+            <span><span class="app-row-title">{% translate "None of these: keep it as saved in Google Maps" %}</span></span>
+          </label>
+          <label class="app-choice">
+            <input type="radio" name="choice" value="skip">
+            <span><span class="app-row-title">{% translate "Don't import it" %}</span></span>
+          </label>
+        </fieldset>
+        <div class="app-review-actions">
+          {% if row.google_url %}<a class="btn btn-outline-secondary" href="{{ row.google_url }}" rel="noopener" target="_blank">{% translate "See in Google Maps" %}</a>{% endif %}
+          <button class="btn btn-primary" type="submit">{% translate "Confirm" %}</button>
+        </div>
+      </form>
+    {% endfor %}
+  {% elif not counts.pending %}
+    <p class="app-empty">{% translate "Nothing is waiting for you." %} <a href="{% url 'places:list' %}">{% translate "See your places" %}</a></p>
+  {% endif %}
+{% endblock %}
