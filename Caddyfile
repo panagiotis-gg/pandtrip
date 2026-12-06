@@ -1,0 +1,6 @@
+# Caddy gets and renews the HTTPS certificate on its own. It keeps no access log by default, which
+# matters here because invitation and verification links carry secrets in their addresses.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy web:8000
+}

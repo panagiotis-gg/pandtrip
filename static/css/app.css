@@ -1,0 +1,136 @@
+/* Larger type throughout. Bootstrap sizes everything in rem, so this scales the whole interface,
+   and iOS's own text-size setting still applies on top. */
+html {
+  font-size: 17px;
+  -webkit-text-size-adjust: 100%;
+  /* No double-tap zoom, so a tap never waits to see whether a second one follows. Pinch zooms. */
+  touch-action: manipulation;
+}
+
+/* Colours are checked for at least 4.5:1 contrast against the surfaces they sit on. */
+:root {
+  --app-page: #f2f2f7;
+  --app-surface: #ffffff;
+  --app-separator: rgb(60 60 67 / 14%);
+  --app-accent: #1d4ed8;
+  --app-accent-pressed: #1e40af;
+  --app-on-accent: #ffffff;
+  --app-shadow: 0 1px 2px rgb(0 0 0 / 5%), 0 6px 18px rgb(0 0 0 / 5%);
+  --app-radius: 1rem;
+  --bs-body-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --bs-body-bg: var(--app-surface);
+  --bs-primary: var(--app-accent);
+  --bs-link-color-rgb: 29, 78, 216;
+  --bs-link-hover-color-rgb: 30, 64, 175;
+  --bs-border-radius: 0.75rem;
+  color-scheme: light;
+}
+
+/* theme.js sets this from the phone's setting before the page draws. */
+[data-bs-theme="dark"] {
+  --app-page: #000000;
+  --app-surface: #1c1c1e;
+  --app-separator: rgb(235 235 245 / 16%);
+  --app-accent: #93c5fd;
+  --app-accent-pressed: #bfdbfe;
+  --app-on-accent: #0b1b3f;
+  --app-shadow: none;
+  --bs-body-bg: var(--app-surface);
+  --bs-primary: var(--app-accent);
+  --bs-link-color-rgb: 147, 197, 253;
+  --bs-link-hover-color-rgb: 191, 219, 254;
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100dvh;
+  background-color: var(--app-page);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-main {
+  max-width: 32rem;
+  padding-top: calc(1rem + env(safe-area-inset-top));
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+.app-main h1 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.app-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 1.5rem 0 1.25rem;
+}
+
+.app-brand img {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 22%;
+}
+
+.app-brand p {
+  margin: 0.5rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.app-card {
+  padding: 1.25rem;
+  background: var(--app-surface);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
+}
+
+/* Every tappable control is at least 44 points, as Apple recommends. */
+.btn,
+.form-control,
+.form-select {
+  min-height: 2.75rem;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--app-accent);
+  --bs-btn-border-color: var(--app-accent);
+  --bs-btn-color: var(--app-on-accent);
+  --bs-btn-hover-bg: var(--app-accent-pressed);
+  --bs-btn-hover-border-color: var(--app-accent-pressed);
+  --bs-btn-hover-color: var(--app-on-accent);
+  --bs-btn-active-bg: var(--app-accent-pressed);
+  --bs-btn-active-border-color: var(--app-accent-pressed);
+  --bs-btn-active-color: var(--app-on-accent);
+}
+
+/* A clear focus ring for keyboards and switch control, never only a colour change. */
+:focus-visible {
+  outline: 3px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
+.app-toasts {
+  position: fixed;
+  top: calc(0.75rem + env(safe-area-inset-top));
+  right: 0.75rem;
+  left: 0.75rem;
+  z-index: 1080;
+  max-width: 32rem;
+  margin: 0 auto;
+}
+
+.app-toasts .alert {
+  box-shadow: var(--app-shadow);
+  transition: opacity 0.25s;
+}
+
+.app-toasts .alert.is-leaving {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-toasts .alert {
+    transition: none;
+  }
+}

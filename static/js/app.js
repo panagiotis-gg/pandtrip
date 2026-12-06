@@ -1,0 +1,31 @@
+// Stops a double tap on a slow connection from saving the same thing twice. Waits a tick, because
+// the browser skips disabled buttons when it collects the values to send.
+document.addEventListener("submit", (event) => {
+  const buttons = event.target.querySelectorAll('button[type="submit"]');
+  setTimeout(() => buttons.forEach((button) => (button.disabled = true)));
+});
+
+// Coming back with the browser's back button can restore a page with its buttons still disabled.
+window.addEventListener("pageshow", () => {
+  document.querySelectorAll('button[type="submit"]').forEach((button) => (button.disabled = false));
+});
+
+// Good news leaves by itself. Problems stay until they're tapped away, so they can be read.
+const TOAST_SECONDS = 4;
+
+function dismissToast(toast) {
+  toast.classList.add("is-leaving");
+  setTimeout(() => toast.remove(), 250);
+}
+
+document.querySelectorAll(".app-toasts .alert").forEach((toast) => {
+  if (toast.classList.contains("alert-danger")) {
+    toast.addEventListener("click", () => dismissToast(toast));
+  } else {
+    setTimeout(() => dismissToast(toast), TOAST_SECONDS * 1000);
+  }
+});
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js");
+}

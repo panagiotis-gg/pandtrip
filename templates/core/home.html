@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block content %}
+  <div class="app-brand"><img src="{% static 'icons/icon-192.png' %}" alt=""><p>{% translate "Trips" %}</p></div>
+  <section class="app-card">
+    <h1 class="h4">{% translate "Plan your trips and never miss a saved place." %}</h1>
+    <p class="mb-0 text-body-secondary">{% translate "Your trips and saved places will appear here." %}</p>
+  </section>
+{% endblock %}

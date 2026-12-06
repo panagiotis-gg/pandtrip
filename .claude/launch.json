@@ -1,0 +1,13 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "django",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["manage.py", "runserver", "127.0.0.1:8020", "--noreload"],
+      "port": 8020,
+      "autoPort": false,
+      "url": "http://127.0.0.1:8020"
+    }
+  ]
+}

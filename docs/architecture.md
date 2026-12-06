@@ -1,0 +1,220 @@
+# Architecture and roadmap
+
+Agreed design for the trip-planning app. Nothing is built yet. The stack and conventions follow
+`debt_collector`, so the same tools, hosting and patterns apply.
+
+## Core problem
+
+Places saved in Google Maps get forgotten, because the pin isn't seen at the right moment. A saved
+place therefore stays visible until it is visited or dismissed. Every feature either supports that or
+supports moving around a city.
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Users | Personal first, possibly a product for travellers later |
+| Cost | Free. No paid APIs. AI itineraries deferred until a free or acceptable-cost option exists |
+| Platform | One installable web app (PWA) for iPhone and the desktop browser, installed from Safari with Add to Home Screen. No App Store |
+| Who builds it | The owner, in Python and Django |
+| Coverage | Everywhere. A city's data is downloaded to the phone when it is added to a trip |
+| Languages | Greek and English, Greek as the default |
+| Place data | Free open sources (OpenStreetMap, Wikidata) plus the user's own additions |
+| Google Maps saved places | Imported from a Google Takeout export, matched to open data, keeping each Google Maps link |
+| Offline | View **and edit** everything saved; changes sync when back online |
+| Map | No map inside the app. A list with distance and direction; tapping opens Google Maps for directions |
+| Offline map | When a trip is created, remind the user to download the city in Google Maps |
+| Location | Read only when the user asks, or while the app is open |
+| Background nearby alerts | Not possible for a web app on iPhone. Replaced by planning suggestions, a near-me list and a morning summary (C3). A native app (Apple developer account, about $99 a year) is the upgrade path if that proves insufficient |
+| Transport | Walk, public transport, bike, car, ride-hailing. Mode and preference (cheapest, fastest, least walking) chosen per leg |
+| Transit fallback | Where no free transit data exists: walking, cycling and driving estimates, and Google Maps for transit |
+| Tickets and ride-hailing | Link buttons to the museum's site or the ride-hailing app, no booking inside the app |
+| Transport tips | Wikivoyage plus the user's own. English shown when no Greek version exists; Greek for cities the user curates |
+| Scheduling | Exact times, conflict warnings and re-planning |
+| Trips | Mostly one city, sometimes several |
+| Collaboration | Shared trips with co-editing, committed as the first release after the MVP |
+| Accessibility | Vision: the phone's text size, strong contrast, colour never the only signal, screen reader in both languages, large tap targets |
+| Hosting | Render and Neon free plans, with nightly GitHub Actions backups, as in `debt_collector` |
+
+## Features
+
+### MVP
+
+| ID | Feature | Inspired by |
+|---|---|---|
+| C1 | Saved places with status `want`, `scheduled`, `visited`, `dismissed`, plus category, note, priority and tags | Lonely Planet (save, collection, itinerary) |
+| C2 | Google Takeout import: match to open data, review uncertain matches, keep Google links and list names as tags, skip duplicates on re-import | The core problem |
+| C3 | Reminders about unvisited places: (a) suggestions while planning a day, for unscheduled places near its route; (b) a near-me list shown when the app opens; (d) an opt-in morning summary per trip, built from the day's plan | Within10, YourPigeon |
+| C4 | Day-by-day itinerary with exact times; warnings for closed places, too little travel time and overlaps | NexTrip, Tripomatic |
+| C5 | Transport mode per leg, with estimated time and distance | NexTrip, Citymapper, Tripomatic |
+| C6 | Opening hours checked against scheduled times | NexTrip, CloudGuide |
+| C7 | Location pins: save where I am (hotel, car, meeting point), with distance and direction back | YourPigeon |
+| C8 | Re-plan a day: skip, move or delay a stop; later stops shift; skipped places return to `want` with other days suggested | Gap in existing apps |
+| C9 | Offline: the trip's data on the phone, offline edits, sync | YourPigeon |
+| C10 | Open in Google Maps for directions; reminder to download the offline map | Owner's choice |
+| C11 | Greek and English: interface, place names, search ignoring accents and matching Greek and Latin spellings | Owner's requirement |
+| C12 | Vision accessibility | Owner's requirement |
+
+### Release 2 (committed)
+
+| ID | Feature |
+|---|---|
+| S1 | Shared trips with co-editing and roles (owner, editor, viewer). Offline edits to different stops merge; the same stop edited by two people asks which version to keep |
+
+### Later
+
+| ID | Feature | Inspired by | Note |
+|---|---|---|---|
+| S2 | Highlights from interests and ratings, with a mainstream or hidden-gems switch | Lonely Planet, NexTrip | Simple scoring, no AI. Hidden gems need curating |
+| S3 | Transport tips per city and mode: passes, payment, bike share, parking, safety, night travel | NexTrip, Citymapper | Wikivoyage plus own tips |
+| S4 | Route preference per leg | Citymapper ("Walk Less") | |
+| S5 | Cost estimate per leg | Citymapper | Transit fares where open data exists; ride-hailing only roughly or as a link |
+| S6 | Trips across several cities, with travel days | NexTrip | |
+| S7 | Museums: open-now filter, exhibitions, ticket link | Divento, CloudGuide | Exhibitions are curated, as no free source exists |
+| S8 | Share a pin by QR code or link | YourPigeon | |
+
+### Not planned
+
+| Feature | Reason |
+|---|---|
+| Ticket booking inside the app | Needs partner deals and payments; a link covers most of the value |
+| Live ride-hailing prices | Restricted APIs, and not free |
+| AI itineraries | Ongoing cost |
+| Map inside the app | Storage and effort; the list and Google Maps replace it |
+| Background nearby alerts | Impossible for a web app on iPhone; needs a native app |
+
+## User flow
+
+1. **Collect, at any time.** Import from Google Takeout and review uncertain matches, or save places
+   by hand or from highlights. Every place starts as `want`.
+2. **Create a trip.** Name, cities and dates. The app downloads those cities' data, reminds the user to
+   download them in Google Maps, offers the morning summary, and later invites companions.
+3. **Plan each day.** Unscheduled saved places near the route are highlighted. Places are dragged into
+   time slots. Each leg gets a mode and preference, with time, distance and cost where known. Closed
+   places, tight transfers and overlaps are flagged.
+4. **Travel day, online or offline.** Today's list, with each stop opening Google Maps. Pin the hotel
+   or car. Mark stops visited. The near-me list appears when the app opens. When plans change, skip,
+   move or delay a stop, and later stops shift. Edits sync when back online.
+5. **Afterwards.** Unvisited places are moved to a later day or trip, or dismissed.
+
+## Stack
+
+As in `debt_collector`: Django LTS, PostgreSQL, server-rendered templates with HTMX, Bootstrap,
+pytest, ruff, Docker, GitHub Actions CI and backups, Render and Neon free plans.
+
+### Offline: the main difference from `debt_collector`
+
+`debt_collector` keeps almost nothing on the phone. This app needs a whole trip on the phone, readable
+and editable offline, which server-rendered pages can't provide. So the app is split in two:
+
+- **Planning screens** (collect, import, plan days and legs) are ordinary Django and HTMX pages and
+  need a connection.
+- **Travel-day screens** (today, saved places, near me, pins, mark visited, reorder, notes) are a small
+  JavaScript part that reads and writes the phone's IndexedDB. It is a larger version of
+  `debt_collector`'s `offline-page.js`.
+- **Offline edits** wait in a queue. Each carries a `client_id` chosen by the phone, so a retry can't
+  apply twice, and the record's `version`, so the server can tell when someone else changed it first.
+  iOS has no background sync, so sending needs the app open.
+- **Logging out wipes the phone's copy**, because the trip data includes the hotel pin.
+- The app asks iOS for persistent storage. iOS can still clear a web app's storage when the phone is
+  very low on space, which would lose edits not yet sent.
+
+### External services
+
+All free, and all to be checked before building, since terms and limits change.
+
+| Need | Candidate | Limits to respect |
+|---|---|---|
+| Place search and details | OpenStreetMap, through Nominatim and Overpass | Fair-use limits, such as one Nominatim request per second; attribution |
+| Walking, cycling and driving time | openrouteservice (free key) | Daily request cap |
+| Public transport time | Transitous | Coverage varies by city; Google Maps link as the fallback |
+| Transport tips | Wikivoyage | Attribution; licence conditions if this becomes a product |
+| Morning summary | Web Push, sent by a scheduled GitHub Actions job, because Render's free server sleeps | On iPhone, only once the app is on the Home Screen |
+
+### Google Takeout import
+
+Google offers no free way for an app to read saved lists, so the import works from an export the user
+downloads. Starred places come with coordinates and address. Custom lists come mostly as a name and a
+Google Maps link, so the user picks the city and each place is searched for by name there. Confident
+matches are added, uncertain ones wait for review, and unmatched ones are kept with their name, note
+and link. It follows `debt_collector`'s statement import: a batch is reviewed before anything is final,
+and a hash stops duplicates on re-import. Google has changed the export format before, so the reader
+stays in its own module.
+
+## Data model
+
+```text
+User               id, email UNIQUE, display_name, locale(el|en), is_active
+Preferences        user, interests, default_modes, mainstream_or_hidden
+
+Place              id, name_el, name_en, category, lat, lon, source(osm|google_import|own),
+                   external_ids, google_maps_link, match(confirmed|uncertain|unmatched),
+                   refreshed_at
+OpeningHours       place, rule text, parsed weekly hours
+MuseumInfo         place, ticket_link                                   -- S7
+Exhibition         place, title_el, title_en, starts_on, ends_on        -- S7, curated
+
+SavedPlace         id, user, place, status(want|scheduled|visited|dismissed), priority,
+                   note, tags, trip NULL, version
+                   UNIQUE(user, place)
+ImportBatch        id, user, imported_at, file_hash, added, skipped, uncertain
+
+City               id, name_el, name_en, country, transit_data_available
+Trip               id, name, created_by, nearby_summary_on, version
+TripCity           trip, city, starts_on, ends_on, offline_downloaded_at
+TripMember         trip, user, role(owner|editor|viewer), joined_at, left_at
+TripInvitation     trip, invited_by, email, token_hash, status, expires_at   -- R2
+Day                trip, date
+ItineraryItem      id, day, place, starts_at, ends_at, status(planned|done|skipped|moved),
+                   client_id UNIQUE NULL, version
+Leg                from_item, to_item, mode, preference, minutes, metres, cost NULL,
+                   estimated_at
+
+LocationPin        id, user, trip NULL, type(hotel|car|custom), lat, lon, label, saved_at, shared
+TransportTip       city, mode, category, language(el|en), source(wikivoyage|own), text
+
+ChangeLog          id, actor, entity_type, entity_id, action, before JSON, after JSON, at
+```
+
+### Rules
+
+- **Status loop.** Scheduling a saved place creates an itinerary item. A `done` item makes the place
+  `visited`; a `skipped` one returns it to `want`. Nothing disappears silently.
+- **Leg estimates** are stored when the day is planned, so they're still there offline.
+- **Language fallback.** Show the user's language, and the other one when it's missing.
+- **Highlights** are calculated when asked for, not stored.
+- **Co-editing is prepared from the start.** Trips have members and roles, and every change goes into
+  `ChangeLog`, even while there is only one user. Edits carry a `version`, so a stale change can't
+  overwrite a newer one.
+- **Layout rules from `debt_collector` apply:** all writes go through `services.py`, every read starts
+  from what the user may see, and another user's trip returns 404.
+
+## Risks
+
+| Risk | Effect | Mitigation |
+|---|---|---|
+| Google changes the Takeout format | Import breaks | Reader in its own module |
+| Gaps in open data | Missing hours or small places | Unmatched places are still imported; hours can be added by hand |
+| Little Greek on Wikivoyage | Tips mostly in English | English fallback; Greek for curated cities |
+| Free transit data varies | No transit times in some cities | Other modes' estimates and Google Maps |
+| No free exhibition data | Manual work | Curate only visited cities |
+| Free plans change or sleep | Slow first load, or limits | Offline-first travel screens; move to a small VPS if needed |
+| iOS clears storage | Unsent edits lost | Ask for persistent storage; sync whenever online |
+| Becoming a product | Licensing | Attribute OpenStreetMap and Wikivoyage; own content stays own |
+
+## Roadmap
+
+| # | Delivers | Covers | Status |
+|---|---|---|---|
+| M0 | Project setup from `debt_collector`: settings, CI, Docker, Render and Neon, backups, Greek and English, installable app shell, and the user model (needed before the first migration) | Foundation | Done |
+| M1 | Accounts; Trip, TripCity, TripMember and roles; ChangeLog | S1 groundwork | |
+| M2 | Places and saved places: OpenStreetMap search, statuses, tags, Greek and Latin search | C1, C11 | |
+| M3 | Google Takeout import with matching, review and duplicate skipping | C2 | |
+| M4 | Days and items with exact times, opening hours, conflict warnings | C4, C6 | |
+| M5 | Legs: mode per leg, time and distance, Google Maps links, offline-map reminder | C5, C10 | |
+| M6 | Offline travel day: IndexedDB copy, today screen, edits, pins, sync, conflict screen | C7, C9 | |
+| M7 | Reminders and re-planning: planning suggestions, near me, morning summary, skip, move and delay | C3, C8 | |
+| M8 | Accessibility pass, security review, deployment | C12 | |
+| R2 | Co-editing with companions | S1 | |
+
+M3 comes early so that everything after it can be tried on the owner's real Google pins.

@@ -1,0 +1,154 @@
+import json
+import re
+import struct
+from pathlib import Path
+
+import polib
+import pytest
+from django.conf import settings
+from django.urls import reverse
+
+BASE_DIR = Path(settings.BASE_DIR)
+
+
+def test_manifest_describes_an_installable_app(client, db):
+    response = client.get(reverse("manifest"))
+    manifest = json.loads(response.content)
+
+    assert response["Content-Type"] == "application/manifest+json"
+    assert manifest["display"] == "standalone"
+    assert manifest["start_url"] == "/"
+    sizes = {icon["sizes"] for icon in manifest["icons"]}
+    assert {"192x192", "512x512"} <= sizes
+    assert any(icon.get("purpose") == "maskable" for icon in manifest["icons"])
+
+
+def test_manifest_name_follows_the_language(client, db):
+    response = client.get(reverse("manifest"), headers={"accept-language": "el"})
+
+    assert json.loads(response.content)["name"] == "Ταξίδια"
+
+
+@pytest.mark.parametrize(
+    ("name", "size"),
+    [
+        ("icon-192.png", 192),
+        ("icon-512.png", 512),
+        ("icon-maskable-512.png", 512),
+        ("apple-touch-icon.png", 180),
+    ],
+)
+def test_icons_are_real_pngs_of_the_declared_size(name, size):
+    data = (BASE_DIR / "static" / "icons" / name).read_bytes()
+
+    assert data.startswith(b"\x89PNG")
+    assert struct.unpack(">II", data[16:24]) == (size, size)
+
+
+def test_service_worker_is_served_from_the_root_and_not_cached_by_the_browser(client, db):
+    response = client.get("/sw.js")
+
+    assert response.status_code == 200
+    assert "javascript" in response["Content-Type"]
+    assert response["Cache-Control"] == "no-cache"
+
+
+def test_service_worker_only_stores_static_files_and_the_offline_page(client, db):
+    script = client.get("/sw.js").content.decode()
+
+    # The only two writes to the cache: the fixed list on install, and static files on fetch.
+    assert re.findall(r"cache\.(?:add|addAll|put)\(", script) == ["cache.addAll(", "cache.put("]
+    precached = script[script.index("const PRECACHE") : script.index("];")]
+    assert all(
+        "/static/" in line or "OFFLINE_URL" in line
+        for line in precached.splitlines()[1:]
+        if line.strip()
+    )
+    assert script.index('url.pathname.startsWith("/static/")') < script.index("cache.put(")
+    assert 'request.method !== "GET"' in script
+
+
+def test_service_worker_treats_a_server_outage_as_offline(client, db):
+    assert "response.status >= 500" in client.get("/sw.js").content.decode()
+
+
+def test_service_worker_starting_up_does_not_hold_up_page_loads(client, db):
+    script = client.get("/sw.js").content.decode()
+
+    assert "navigationPreload?.enable()" in script
+    assert "event.preloadResponse" in script
+
+
+def test_pages_link_the_manifest_and_register_the_service_worker(client, db):
+    content = client.get(reverse("home")).content.decode()
+
+    assert 'rel="manifest"' in content
+    assert 'rel="apple-touch-icon"' in content
+    assert "js/app.js" in content
+    assert "/sw.js" in (BASE_DIR / "static" / "js" / "app.js").read_text(encoding="utf-8")
+
+
+def test_offline_page_works_anonymously_and_holds_no_user_data(owner_client, user):
+    response = owner_client.get(reverse("offline"))
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert user.display_name not in content
+    assert user.email not in content
+    assert "csrfmiddlewaretoken" not in content
+
+
+def test_greek_is_the_default_language(client, db):
+    content = client.get(reverse("home")).content.decode()
+
+    assert '<html lang="el">' in content
+    assert "Ταξίδια" in content
+
+
+def test_a_signed_in_user_sees_their_saved_language(owner_client):
+    content = owner_client.get(reverse("home"), headers={"accept-language": "el"}).content.decode()
+
+    assert '<html lang="en">' in content
+
+
+def test_location_is_allowed_for_this_site_only(client, db):
+    policy = client.get(reverse("home"))["Permissions-Policy"]
+
+    assert "geolocation=(self)" in policy
+    assert "camera=()" in policy
+
+
+def source_messages():
+    """Every string the app marks for translation, found by scanning the source."""
+    found = set()
+    for path in (BASE_DIR / "templates").rglob("*"):
+        if path.is_file():
+            text = path.read_text(encoding="utf-8")
+            found |= set(re.findall(r"""{% translate ["'](.+?)["'] %}""", text))
+            for block in re.findall(r"{% blocktranslate[^%]*%}(.+?){% endblocktranslate %}", text):
+                singular = block.split("{% plural %}")[0]
+                # Django stores a literal % as %% in the message, next to its %(name)s placeholders.
+                found.add(re.sub(r"{{ (\w+) }}", r"%(\1)s", singular.replace("%", "%%")))
+    for path in (BASE_DIR / "apps").rglob("*.py"):
+        if "migrations" not in path.parts:
+            text = path.read_text(encoding="utf-8")
+            found |= set(
+                re.findall(r"""(?:\b_|gettext_noop|gettext_lazy)\(\s*"(.+?)"\s*\)""", text)
+            )
+    return found
+
+
+def test_every_message_in_the_source_has_a_greek_translation():
+    po = polib.pofile(str(Path(settings.LOCALE_PATHS[0]) / "el" / "LC_MESSAGES" / "django.po"))
+    translated = {entry.msgid for entry in po if entry.msgstr or entry.msgstr_plural}
+
+    assert source_messages() - translated == set()
+
+
+def test_compiled_translations_are_up_to_date():
+    po_path = Path(settings.LOCALE_PATHS[0]) / "el" / "LC_MESSAGES" / "django.po"
+    compiled = {
+        entry.msgid: entry.msgstr for entry in polib.mofile(str(po_path.with_suffix(".mo")))
+    }
+
+    assert compiled == {entry.msgid: entry.msgstr for entry in polib.pofile(str(po_path))}

@@ -1,0 +1,32 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: el\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Trips"
+msgstr "Ταξίδια"
+
+msgid "Plan your trips and never miss a saved place."
+msgstr "Οργανώστε τα ταξίδια σας και μη χάνετε κανένα αποθηκευμένο μέρος."
+
+msgid "Your trips and saved places will appear here."
+msgstr "Τα ταξίδια και τα αποθηκευμένα μέρη σας θα εμφανίζονται εδώ."
+
+msgid "You're offline"
+msgstr "Δεν υπάρχει σύνδεση"
+
+msgid "Please try again when you're back online."
+msgstr "Δοκιμάστε ξανά όταν συνδεθείτε."
+
+msgid "Try again"
+msgstr "Δοκιμάστε ξανά"
+
+msgid "email address"
+msgstr "διεύθυνση email"
+
+msgid "display name"
+msgstr "όνομα εμφάνισης"
+
+msgid "language"
+msgstr "γλώσσα"

@@ -1,0 +1,7 @@
+argon2-cffi==25.1.0
+django-axes==9.0.0
+django-environ==0.14.0
+Django==5.2.18
+gunicorn==26.2.0
+psycopg[binary]==3.3.6
+whitenoise==6.12.0

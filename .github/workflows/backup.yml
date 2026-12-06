@@ -1,0 +1,37 @@
+name: Database backup
+
+# Runs nightly, and on demand from the Actions tab. Needs two repository secrets:
+# BACKUP_DATABASE_URL (Neon's direct connection string) and BACKUP_PASSPHRASE.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump and encrypt the database
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          # pg_dump refuses servers newer than itself, so this must be at least Neon's version.
+          docker run --rm -e DATABASE_URL postgres:18-alpine \
+            sh -c 'pg_dump "$DATABASE_URL" -Fc --no-owner' > backup.dump
+          test -s backup.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" \
+            --symmetric --cipher-algo AES256 --output backup.dump.gpg backup.dump
+          rm backup.dump
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: database-backup-${{ github.run_id }}
+          path: backup.dump.gpg
+          retention-days: 30
+          if-no-files-found: error

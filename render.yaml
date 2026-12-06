@@ -1,0 +1,22 @@
+# Render's free plan. The database lives on Neon. See docs/deploy-render.md.
+services:
+  - type: web
+    name: travel-guide
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    healthCheckPath: /healthz/
+    dockerCommand: sh scripts/start-render.sh
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: TRUST_REVERSE_PROXY
+        value: "True"
+      # Neon's database sleeps when idle, and can take a moment to wake.
+      - key: DATABASE_CONNECT_TIMEOUT
+        value: "15"
