@@ -307,14 +307,43 @@
     );
   }
 
-  // Pins: save where you stand, and find your way back to it.
-  function savePin(kind, label, tripId) {
+  // Where the phone is. A precise fix first; indoors that often times out, so then an approximate
+  // one from Wi-Fi and cell towers, which is plenty for "near me". Each failure says why.
+  function readLocation(onFound, { fresh }) {
     if (!navigator.geolocation) {
       alertBox(t.no_location);
       return;
     }
+    if (!window.isSecureContext) {
+      alertBox(t.location_needs_https);
+      return;
+    }
+    const failed = (error) => {
+      const reasons = { 1: t.location_denied, 2: t.location_unavailable, 3: t.location_timeout };
+      alertBox(reasons[error && error.code] || t.location_unavailable);
+    };
     navigator.geolocation.getCurrentPosition(
-      (position) =>
+      onFound,
+      (error) => {
+        if (error && error.code === 1) {
+          failed(error);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(onFound, failed, {
+          enableHighAccuracy: false,
+          timeout: 20000,
+          maximumAge: 5 * 60 * 1000,
+        });
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: fresh ? 0 : 30000 },
+    );
+  }
+
+  // Pins: save where you stand, and find your way back to it.
+  function savePin(kind, label, tripId) {
+    readLocation(
+      (position) => {
+        document.getElementById("today-alert").hidden = true;
         sync.record({
           kind: "pin_add",
           client_id: crypto.randomUUID(),
@@ -325,24 +354,20 @@
           accuracy: Math.round(position.coords.accuracy),
           saved_at: new Date().toISOString(),
           trip_id: tripId,
-        }),
-      () => alertBox(t.location_refused),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+        });
+      },
+      { fresh: true },
     );
   }
 
   function locate() {
-    if (!navigator.geolocation) {
-      alertBox(t.no_location);
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
+    readLocation(
       (position) => {
+        document.getElementById("today-alert").hidden = true;
         here = { lat: position.coords.latitude, lon: position.coords.longitude };
         draw();
       },
-      () => alertBox(t.location_refused),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
+      { fresh: false },
     );
   }
 

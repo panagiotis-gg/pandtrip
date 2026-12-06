@@ -795,11 +795,6 @@ msgstr "Κάποιος το άλλαξε όσο ήσασταν χωρίς σύν
 msgid "Still to visit here (%(count)s)"
 msgstr "Μένουν να δείτε εδώ (%(count)s)"
 
-msgid ""
-"The location couldn't be read. Check that location is allowed for this app."
-msgstr ""
-"Η τοποθεσία δεν διαβάστηκε. Ελέγξτε ότι η εφαρμογή έχει άδεια τοποθεσίας."
-
 msgid "The travel day needs scripts turned on."
 msgstr "Η μέρα ταξιδιού χρειάζεται ενεργοποιημένα σενάρια (JavaScript)."
 
@@ -1133,3 +1128,28 @@ msgstr "Αξίζει να δείτε κοντά"
 
 msgid "Too many searches in a short time. Please wait a minute."
 msgstr "Πάρα πολλές αναζητήσεις σε λίγο χρόνο. Περιμένετε ένα λεπτό."
+
+msgid ""
+"Location is blocked for this app. On iPhone: Settings → Privacy & Security →"
+" Location Services → Safari Websites → While Using the App."
+msgstr ""
+"Η τοποθεσία είναι αποκλεισμένη για την εφαρμογή. Σε iPhone: Ρυθμίσεις → "
+"Απόρρητο και ασφάλεια → Υπηρεσίες τοποθεσίας → Ιστότοποι Safari → Κατά τη "
+"χρήση της εφαρμογής."
+
+msgid ""
+"The phone couldn't tell where it is. Check that Location Services is on, or "
+"try near a window."
+msgstr ""
+"Το κινητό δεν μπόρεσε να βρει πού βρίσκεται. Ελέγξτε ότι οι Υπηρεσίες "
+"τοποθεσίας είναι ενεργές ή δοκιμάστε κοντά σε παράθυρο."
+
+msgid ""
+"Finding your location took too long. Try again, ideally outdoors or near a "
+"window."
+msgstr ""
+"Η εύρεση της τοποθεσίας άργησε πολύ. Δοκιμάστε ξανά, ιδανικά έξω ή κοντά σε "
+"παράθυρο."
+
+msgid "Location only works when the app is opened over https."
+msgstr "Η τοποθεσία λειτουργεί μόνο όταν η εφαρμογή ανοίγει μέσω https."

@@ -96,9 +96,18 @@ def screen_text():
         "remove": _("Remove"),
         "remove_pin": _("Remove the pin %(name)s"),
         "no_location": _("This phone can't share its location."),
-        "location_refused": _(
-            "The location couldn't be read. Check that location is allowed for this app."
+        "location_denied": _(
+            "Location is blocked for this app. On iPhone: Settings → Privacy & Security → "
+            "Location Services → Safari Websites → While Using the App."
         ),
+        "location_unavailable": _(
+            "The phone couldn't tell where it is. Check that Location Services is on, or try "
+            "near a window."
+        ),
+        "location_timeout": _(
+            "Finding your location took too long. Try again, ideally outdoors or near a window."
+        ),
+        "location_needs_https": _("Location only works when the app is opened over https."),
         "places_here": _("Still to visit here (%(count)s)"),
         "scheduled": _("Scheduled"),
         "visited": _("Visited"),
