@@ -306,3 +306,16 @@ def test_the_place_page_offers_directions_in_google_maps(owner_client, pasteis):
     content = owner_client.get(reverse("places:detail", args=[pasteis.pk])).content.decode()
 
     assert "https://www.google.com/maps/dir/?api=1&amp;destination=38.6975%2C-9.2032" in content
+
+
+def test_searches_are_limited_per_person(owner_client, settings):
+    from django.core.cache import cache
+
+    cache.clear()
+    with patch("apps.places.views.osm.search", return_value=[]) as search:
+        for _ in range(22):
+            response = owner_client.get(reverse("places:search"), {"q": "museum"})
+
+    assert search.call_count == 20
+    assert "Too many searches" in response.content.decode()
+    cache.clear()

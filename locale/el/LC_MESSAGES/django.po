@@ -1130,3 +1130,6 @@ msgstr "Η Wikipedia δεν είναι προσβάσιμη. Δοκιμάστε 
 
 msgid "Worth seeing nearby"
 msgstr "Αξίζει να δείτε κοντά"
+
+msgid "Too many searches in a short time. Please wait a minute."
+msgstr "Πάρα πολλές αναζητήσεις σε λίγο χρόνο. Περιμένετε ένα λεπτό."

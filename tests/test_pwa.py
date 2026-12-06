@@ -166,3 +166,10 @@ def test_compiled_translations_are_up_to_date():
     }
 
     assert compiled == {entry.msgid: entry.msgstr for entry in polib.pofile(str(po_path))}
+
+
+def test_the_offline_cache_is_named_after_the_files_it_keeps(client, db):
+    script = client.get("/sw.js").content.decode()
+
+    assert re.search(r'const CACHE = "static-[0-9a-f]{12}";', script)
+    assert '"/static/js/today.js",' in script

@@ -11,6 +11,7 @@ from apps.trips.selectors import default_city
 from . import services
 from .forms import UploadForm
 from .models import ImportBatch, ImportRow
+from .takeout import MAX_UPLOAD_BYTES
 
 
 def _batch_for(user, pk):
@@ -21,6 +22,14 @@ def _batch_for(user, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 def upload(request):
+    # Refused before the body is read, so an oversized upload costs no memory or disk.
+    try:
+        length = int(request.META.get("CONTENT_LENGTH") or 0)
+    except ValueError:
+        length = 0
+    if request.method == "POST" and length > MAX_UPLOAD_BYTES + 64 * 1024:
+        messages.error(request, _("The file is too big. The limit is 20 MB."))
+        return redirect("imports:upload")
     form = UploadForm(
         request.POST or None,
         request.FILES or None,

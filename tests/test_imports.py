@@ -469,3 +469,16 @@ def test_an_import_from_before_cities_per_list_can_search_again(user):
     batch.save()
 
     assert services.rematch_list(batch, list_name="list", city="Lisboa") == 2
+
+
+def test_an_oversized_upload_is_refused_before_it_is_read(owner_client):
+    with patch("apps.imports.views.UploadForm") as form:
+        response = owner_client.post(
+            reverse("imports:upload"),
+            data=b"x",
+            content_type="application/zip",
+            CONTENT_LENGTH=str(30 * 1024 * 1024),
+        )
+
+    form.assert_not_called()
+    assert response["Location"] == reverse("imports:upload")

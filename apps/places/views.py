@@ -5,6 +5,7 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
+from apps.core import throttle
 from apps.trips.selectors import default_city
 
 from . import nearby, osm, selectors, services, wiki
@@ -44,8 +45,18 @@ def place_list(request):
     )
 
 
+# OpenStreetMap allows the whole server one request a second, so one person can't take it all.
+SEARCHES_PER_MINUTE = 20
+
+
+def _within_limit(request, kind):
+    return throttle.allow(f"{kind}:{request.user.pk}", limit=SEARCHES_PER_MINUTE, window_seconds=60)
+
+
 def _search(request, form):
     """Run a search, or explain why it couldn't run."""
+    if not _within_limit(request, "search"):
+        return [], _("Too many searches in a short time. Please wait a minute.")
     try:
         return (
             osm.search(
@@ -170,6 +181,8 @@ def place_detail(request, pk):
 def place_nearby(request, pk):
     """Notable sights around a saved place, loaded after the page so it never waits for them."""
     saved = selectors.saved_place_for(request.user, pk)
+    if not _within_limit(request, "nearby"):
+        return render(request, "places/_nearby.html", {"saved": saved, "unavailable": True})
     try:
         sights = nearby.around(saved.place, get_language())
     except nearby.Unavailable:

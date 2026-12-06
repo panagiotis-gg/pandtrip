@@ -6,12 +6,12 @@ to look after. Your laptop can stay off, and updates deploy when you push to `ma
 **What free costs you:**
 
 - After 15 idle minutes the app goes to sleep, and the next visit takes about a minute to load. Don't
-  try to keep it awake with pings, which Render's staff have called abuse of the platform.
-- The app can't send email, because Render's free plan blocks SMTP. Share invitation links by hand, and
-  reset forgotten passwords as shown below.
+  try to keep it awake with pings, which Render's staff have called abuse of the platform. The Today
+  screen opens from the phone's own copy, so a sleeping server only delays syncing.
+- The app can't send email, because Render's free plan blocks SMTP. Reset forgotten passwords as
+  shown below.
 - Render allows 750 free hours a month and Neon 100 compute hours. Either running out pauses the app
   until next month. A sleeping app uses neither, so a few travellers shouldn't reach them.
-- Once trips are kept on the phone (M6), a sleeping server only delays syncing, not opening your trip.
 
 Both plans can change, so check them now and then.
 
@@ -26,12 +26,17 @@ Both plans can change, so check them now and then.
 ## 2. Create the app on Render
 
 1. Sign up at <https://render.com> and connect your GitHub account, giving it access to the
-   `travel-guide` repository.
+   `pandtrip` repository.
 2. Choose **New**, then **Blueprint**, and select the repository. Render reads `render.yaml`.
-3. When asked for `DATABASE_URL`, paste the string from Neon. For `NOMINATIM_USER_AGENT`, give the
-   app's name and a way to reach you, such as `travel-guide-app/0.1 (you@example.com)`, because
-   OpenStreetMap's place search asks for one. `ORS_API_KEY` is optional: a free key from
-   openrouteservice.org gives real walking, cycling and driving times instead of estimates.
+3. Fill in what it asks for:
+   - `DATABASE_URL`: the string from Neon.
+   - `NOMINATIM_USER_AGENT`: the app's name and a way to reach you, such as
+     `travel-guide-app/0.1 (you@example.com)`. OpenStreetMap and Wikimedia ask for one, and the app
+     uses it for place search, photos and descriptions.
+   - `ORS_API_KEY` (optional): a free key from openrouteservice.org gives real walking, cycling and
+     driving times instead of estimates. Leave it empty to start.
+   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (optional): for morning summaries, see
+     below. Leave them empty to start.
 4. Click **Apply** and wait for the deploy to finish. The first one takes several minutes.
 5. Open `https://<your-app>.onrender.com/healthz/`, which should show `{"status": "ok"}`.
 
@@ -39,8 +44,8 @@ If the name `travel-guide` is taken, Render gives you a similar address.
 
 ## 3. Create your account
 
-Public sign-up is closed, so bots can't create accounts. Create your admin account from your laptop.
-In PowerShell, in the project folder:
+Public sign-up is closed, so bots can't create accounts. Create yours from your laptop. In PowerShell,
+in the project folder:
 
 ```powershell
 $env:DATABASE_URL = "<the Neon connection string>"
@@ -48,8 +53,8 @@ $env:DATABASE_URL = "<the Neon connection string>"
 Remove-Item Env:DATABASE_URL
 ```
 
-Then log in at your Render address. Inviting
-companions to a trip in release 2.
+Then log in at your Render address. Inviting companions to a trip comes in release 2; until then, more
+accounts are added at `/admin/`.
 
 ## 4. Turn on backups
 
@@ -81,13 +86,36 @@ docker run --rm -i -e DATABASE_URL="<the Neon connection string>" postgres:18-al
 
 Try this once on a spare Neon project before you rely on it.
 
-## 5. Install it on your phones
-
-
 ## 5. Install it on your iPhone
 
 Open the site in Safari, then choose Share and Add to Home Screen. Installing needs HTTPS, which
-Render provides, so a phone can't install it from a development server on your laptop.
+Render provides, so a phone can't install it from a development server on your laptop. Open it once
+from the Home Screen while online, so the Today screen and your trips are saved on the phone.
+
+## 6. Bring in your Google Maps places
+
+What you imported on your laptop stays in your laptop's database; the live app starts empty. In the
+app, go to **Μέρη → Εισαγωγή από Google Maps** and upload the same Takeout zip again. Then fill in
+photos and descriptions for all of them at once, from your laptop:
+
+```powershell
+$env:DATABASE_URL = "<the Neon connection string>"
+.venv\Scripts\python manage.py fill_place_details
+Remove-Item Env:DATABASE_URL
+```
+
+(Places get them anyway the first time their page is opened.)
+
+## Optional: morning summaries
+
+1. Run `.venv\Scripts\python manage.py vapid_keys` once and keep the two keys in your password manager.
+2. In Render, set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (`mailto:` plus a way
+   to reach you).
+3. Add the same three as GitHub repository secrets, next to `BACKUP_DATABASE_URL`. The **Morning
+   summaries** workflow then sends them each morning at 05:00 UTC.
+4. On the iPhone, open the app from the Home Screen, open a trip, and turn on **Πρωινή σύνοψη**.
+
+Changing the keys later means everyone has to switch the summary on again.
 
 ## Everyday tasks
 
@@ -101,12 +129,6 @@ $env:DATABASE_URL = "<the Neon connection string>"
 Remove-Item Env:DATABASE_URL
 ```
 
-**Morning summaries (optional):** run `.venv\Scripts\python manage.py vapid_keys` once and keep
-the two keys. Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:` plus a way
-to reach you) in Render, and the same three as GitHub repository secrets, next to
-`BACKUP_DATABASE_URL`. The **Morning summaries** workflow then sends them each morning. Changing the
-keys later means everyone has to switch the summary on again.
-
 **Moving away later:** the database is independent of Render. Restore a backup anywhere, and follow
 [deployment.md](deployment.md) to run the app on your own server.
 
@@ -115,5 +137,7 @@ keys later means everyone has to switch the summary on again.
 - [ ] `/healthz/` shows `{"status": "ok"}`
 - [ ] You can log in and create a trip
 - [ ] The app installs on your iPhone, with the blue pin icon
+- [ ] With the iPhone in airplane mode, Today still opens and shows your plan
+- [ ] Listening to a place's description uses a Greek voice
 - [ ] The backup workflow has run and produced a file
 - [ ] You've saved the passphrase and tried a restore

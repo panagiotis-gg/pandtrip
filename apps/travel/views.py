@@ -1,4 +1,5 @@
 import json
+from urllib.parse import urlparse
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -132,6 +133,27 @@ def today(request):
     return render(request, "travel/today.html", {"text": screen_text()})
 
 
+# The server sends notifications to whatever address the phone's browser gives, so only the push
+# services browsers actually use are accepted. Anything else could make the server send requests
+# to an address of the sender's choosing.
+PUSH_HOSTS = (
+    "fcm.googleapis.com",
+    "updates.push.services.mozilla.com",
+    "web.push.apple.com",
+    ".push.apple.com",
+    ".notify.windows.com",
+)
+
+
+def is_push_service(endpoint):
+    parsed = urlparse(endpoint)
+    host = (parsed.hostname or "").lower()
+    return parsed.scheme == "https" and any(
+        host == allowed or (allowed.startswith(".") and host.endswith(allowed))
+        for allowed in PUSH_HOSTS
+    )
+
+
 @never_cache
 @require_POST
 def push_subscribe(request):
@@ -147,7 +169,7 @@ def push_subscribe(request):
         return JsonResponse({"error": "unreadable"}, status=400)
     if not (
         isinstance(endpoint, str)
-        and endpoint.startswith("https://")
+        and is_push_service(endpoint)
         and len(endpoint) <= 1000
         and isinstance(p256dh, str)
         and isinstance(auth, str)

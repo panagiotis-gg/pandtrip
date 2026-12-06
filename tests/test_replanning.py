@@ -423,7 +423,10 @@ def test_the_switch_shows_only_when_push_is_set_up(owner_client, trip, settings)
 
 
 def test_subscribing_stores_the_phone(owner_client, user):
-    body = {"endpoint": "https://push.example/abc", "keys": {"p256dh": "key", "auth": "secret"}}
+    body = {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/abc",
+        "keys": {"p256dh": "key", "auth": "secret"},
+    }
 
     response = owner_client.post(
         reverse("travel:push_subscribe"), json.dumps(body), content_type="application/json"
@@ -437,7 +440,12 @@ def test_subscribing_stores_the_phone(owner_client, user):
     "body",
     [
         {"endpoint": "http://insecure.example/x", "keys": {"p256dh": "k", "auth": "a"}},
-        {"endpoint": "https://push.example/x"},
+        {"endpoint": "https://fcm.googleapis.com/fcm/send/x"},
+        {"endpoint": "https://192.168.1.10/internal", "keys": {"p256dh": "k", "auth": "a"}},
+        {
+            "endpoint": "https://evil.example/web.push.apple.com",
+            "keys": {"p256dh": "k", "auth": "a"},
+        },
         {"keys": {"p256dh": "k", "auth": "a"}},
     ],
 )
@@ -488,3 +496,34 @@ def test_stops_already_done_still_count_for_suggestions(user, trip):
     found = itinerary.suggestions(SavedPlace.objects.filter(user=user), items, [])
 
     assert [(s.saved, s.after) for s in found] == [(near, anchor)]
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "https://fcm.googleapis.com/fcm/send/abc",
+        "https://web.push.apple.com/QGuQ",
+        "https://api.push.apple.com/3/device/x",
+        "https://updates.push.services.mozilla.com/wpush/v2/x",
+        "https://wns2-par02p.notify.windows.com/w/?token=x",
+    ],
+)
+def test_the_push_services_browsers_use_are_accepted(endpoint):
+    from apps.travel.views import is_push_service
+
+    assert is_push_service(endpoint)
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "http://fcm.googleapis.com/fcm/send/abc",
+        "https://fcm.googleapis.com.evil.example/x",
+        "https://notapple-push.apple.com.evil.example/x",
+        "https://localhost/x",
+    ],
+)
+def test_other_addresses_are_not_push_services(endpoint):
+    from apps.travel.views import is_push_service
+
+    assert not is_push_service(endpoint)

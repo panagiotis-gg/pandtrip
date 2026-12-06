@@ -395,6 +395,27 @@ keeping ratings.
 - Content Security Policy allows images from `upload.wikimedia.org` and `thumb.wikimedia.org`.
 - Not offline yet: photos and descriptions aren't in the phone's copy for Today.
 
+### As built in M8
+
+- **Accessibility**: every main screen was checked at phone size, in light and dark mode, for
+  missing names and labels, images without alternative text, tap targets under 44 points and text
+  contrast under WCAG's 4.5:1. Fixes: outline and link buttons use the app's own colours (Bootstrap's
+  fell to about 4:1), standalone links are 44 points tall, and on iPhone the text follows the size
+  chosen in Settings (Dynamic Type) through `font: -apple-system-body`.
+- **Security**: push subscriptions are accepted only at the push services browsers use (Apple,
+  Google, Mozilla, Microsoft), since the server later sends requests to them. Uploads over the limit
+  are refused before the body is read. Place searches and nearby lookups are limited to 20 a minute
+  per person, so one person can't take the shared OpenStreetMap allowance. Checked and fine: no
+  tracked secrets, Django's deployment checks pass, no known vulnerable dependencies, all writes
+  need a CSRF token, every read is scoped to its owner, links from imports and Wikipedia are
+  limited to https, and pages build data into the DOM as text only.
+- **Production rehearsal**: the Docker image was run in production mode against the local database:
+  health check, pages, compressed versioned static files, service worker and security headers all
+  as expected. The service worker's cache is now named after the versions of the files it keeps, so
+  each deploy replaces the old cache instead of adding to it.
+- The deploy itself needs the owner's Render and Neon accounts; `docs/deploy-render.md` has the
+  steps.
+
 ## Risks
 
 | Risk | Effect | Mitigation |
@@ -420,7 +441,7 @@ keeping ratings.
 | M5 | Legs: mode per leg, time and distance, Google Maps links, offline-map reminder | C5, C10 | Done |
 | M6 | Offline travel day: IndexedDB copy, today screen, edits, pins, sync, conflict screen | C7, C9 | Done |
 | M7 | Reminders and re-planning: planning suggestions, near me, morning summary, skip, move and delay | C3, C8 | Done |
-| M8 | Accessibility pass, security review, deployment | C12 | |
+| M8 | Accessibility pass, security review, deployment | C12 | Done, except the deploy itself |
 | R2 | Co-editing with companions | S1 | |
 
 M3 comes early so that everything after it can be tried on the owner's real Google pins.

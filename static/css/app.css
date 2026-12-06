@@ -1,5 +1,4 @@
-/* Larger type throughout. Bootstrap sizes everything in rem, so this scales the whole interface,
-   and iOS's own text-size setting still applies on top. */
+/* Larger type throughout. Bootstrap sizes everything in rem, so this scales the whole interface. */
 html {
   font-size: 17px;
   -webkit-text-size-adjust: 100%;
@@ -16,6 +15,8 @@ html {
   --app-accent-pressed: #1e40af;
   --app-on-accent: #ffffff;
   --app-accent-soft: rgb(29 78 216 / 12%);
+  --app-danger: #b91c1c;
+  --app-muted: #4b5563;
   --app-tabs: rgb(255 255 255 / 85%);
   --app-shadow: 0 1px 2px rgb(0 0 0 / 5%), 0 6px 18px rgb(0 0 0 / 5%);
   --app-radius: 1rem;
@@ -37,6 +38,8 @@ html {
   --app-accent-pressed: #bfdbfe;
   --app-on-accent: #0b1b3f;
   --app-accent-soft: rgb(147 197 253 / 16%);
+  --app-danger: #fca5a5;
+  --app-muted: #d1d5db;
   --app-tabs: rgb(28 28 30 / 85%);
   --app-shadow: none;
   --bs-body-bg: var(--app-surface);
@@ -864,4 +867,66 @@ a.app-link-row::after {
   padding: 0.25rem 0.25rem 0;
   font-size: 0.8rem;
   text-align: right;
+}
+
+
+/* On iPhone the text follows the size chosen in Settings (Dynamic Type), as in native apps. The
+   body size iOS reports at the default setting is the same 17px used everywhere else. */
+@supports (font: -apple-system-body) {
+  html {
+    font: -apple-system-body;
+  }
+}
+
+/* Outline and link buttons in the app's own colours: Bootstrap's defaults fall short of 4.5:1. */
+.btn-outline-primary {
+  --bs-btn-color: var(--app-accent);
+  --bs-btn-border-color: var(--app-accent);
+  --bs-btn-hover-color: var(--app-on-accent);
+  --bs-btn-hover-bg: var(--app-accent);
+  --bs-btn-hover-border-color: var(--app-accent);
+  --bs-btn-active-color: var(--app-on-accent);
+  --bs-btn-active-bg: var(--app-accent-pressed);
+  --bs-btn-active-border-color: var(--app-accent-pressed);
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--app-muted);
+  --bs-btn-border-color: var(--app-separator);
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-hover-bg: var(--app-accent-soft);
+  --bs-btn-hover-border-color: var(--app-muted);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-active-bg: var(--app-accent-soft);
+  --bs-btn-active-border-color: var(--app-muted);
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--app-danger);
+  --bs-btn-border-color: var(--app-danger);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #b91c1c;
+  --bs-btn-hover-border-color: #b91c1c;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #991b1b;
+  --bs-btn-active-border-color: #991b1b;
+}
+
+.btn-link {
+  --bs-btn-color: var(--app-accent);
+  --bs-btn-hover-color: var(--app-accent-pressed);
+}
+
+.text-danger {
+  color: var(--app-danger) !important;
+}
+
+/* Links that stand on their own, rather than inside a sentence, get the same 44-point height as
+   buttons, so they're as easy to tap. */
+a.app-row-title,
+.app-reminder-row > a,
+.app-main a.small:not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
 }
