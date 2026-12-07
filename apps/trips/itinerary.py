@@ -13,7 +13,7 @@ from apps.core.text import search_key
 from apps.places import hours
 from apps.places import services as place_services
 
-from . import routing
+from . import routing, selectors
 from .models import ItineraryItem
 from .services import TripError, _locked, _require_editor
 
@@ -88,7 +88,11 @@ def _still_planned(saved, excluding):
 def add_item(actor, trip, *, date, starts_at, ends_at, saved_place=None, title="", note=""):
     _require_editor(actor, trip)
     _check_day(trip, date)
-    if saved_place is not None and saved_place.user_id != actor.pk:
+    if (
+        saved_place is not None
+        and saved_place.user_id != actor.pk
+        and selectors.shared_place(actor, trip, saved_place.pk) is None
+    ):
         raise TripError(_("Choose one of your own saved places."))
     if saved_place is None and not title.strip():
         raise TripError(_("Choose a place or write what it is."))

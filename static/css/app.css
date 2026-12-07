@@ -2172,3 +2172,9 @@ html.is-loading .app-loader {
     animation: none !important;
   }
 }
+
+/* On the map: a place someone else on the trip saved, ringed so it reads apart from your own. */
+.leaflet-marker-icon .app-marker.app-marker-shared {
+  outline: 2px dashed #1b2f4a;
+  outline-offset: 2px;
+}

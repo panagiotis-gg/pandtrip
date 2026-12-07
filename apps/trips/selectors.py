@@ -2,6 +2,9 @@ from django.db.models import Max, Min
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
+from apps.core.text import search_key
+from apps.places.models import SavedPlace
+
 from .models import Trip
 
 
@@ -60,3 +63,58 @@ def default_city(user):
         return ""
     stop = stops_of(current[0]).first()
     return stop.city.display_name if stop else ""
+
+
+def city_keys(trip):
+    """The trip's cities in the plain form place localities are compared in."""
+    return [
+        search_key(stop.city.name_el, stop.city.name_en)
+        for stop in trip.stops.select_related("city")
+    ]
+
+
+def in_cities(place, keys):
+    """Whether a place is in one of the cities, by its locality, the same rule the plan uses."""
+    locality = search_key(place.locality)
+    return bool(locality) and any(locality in key or key in locality for key in keys)
+
+
+def shared_places(trip, *, viewer):
+    """What the others on the trip saved in its cities and still want to see, once per place.
+
+    Places the viewer saved too are left out: their own copy already shows. Only for people who
+    share, and never their notes or tags, which stay private.
+    """
+    sharing = trip.members.filter(left_at__isnull=True, share_places=True).exclude(user=viewer)
+    keys = city_keys(trip)
+    if not keys:
+        return []
+    own = set(SavedPlace.objects.filter(user=viewer).values_list("place_id", flat=True))
+    found, seen = [], set()
+    candidates = (
+        SavedPlace.objects.filter(
+            user_id__in=sharing.values("user_id"), status__in=SavedPlace.OPEN_STATUSES
+        )
+        .select_related("place", "user")
+        .order_by("-must_see", "place__name", "id")
+    )
+    for saved in candidates:
+        if saved.place_id in own or saved.place_id in seen or not in_cities(saved.place, keys):
+            continue
+        seen.add(saved.place_id)
+        found.append(saved)
+    return found
+
+
+def shared_place(user, trip, saved_pk):
+    """One place someone else on the trip shares with this user, or None."""
+    return next((saved for saved in shared_places(trip, viewer=user) if saved.pk == saved_pk), None)
+
+
+def shared_with(user, saved_pk):
+    """A place someone shares with this user through any of their trips: (saved, trip) or None."""
+    for trip in trips_for(user):
+        saved = shared_place(user, trip, saved_pk)
+        if saved is not None:
+            return saved, trip
+    return None

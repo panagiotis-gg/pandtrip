@@ -2,11 +2,13 @@
 
 It's built on the server and stored whole in the phone's IndexedDB. Only what a trip needs goes in:
 current and upcoming trips with their plans, the person's saved places still to visit or already
-visited, and their pins. Logging out wipes it from the phone.
+visited, the places others on those trips share (without their notes), and their pins. Logging
+out wipes it from the phone.
 """
 
 from django.urls import reverse
 from django.utils import timezone, translation
+from django.utils.translation import gettext as _
 
 from apps.places.models import SavedPlace
 from apps.trips import itinerary, routing, selectors
@@ -142,7 +144,45 @@ def _saved(saved):
         "tags": saved.tags,
         "opening_hours": place.opening_hours,
         "directions_url": place.directions_url,
+        "card_url": reverse("places:card", args=[saved.pk]),
     }
+
+
+def _shared(saved, trip):
+    """A place someone else on the trip saved: what it is and who saved it, without their note,
+    tags or version, since it isn't this person's to change."""
+    place = saved.place
+    by = saved.user.display_name
+    return {
+        "id": saved.pk,
+        "status": saved.status,
+        "status_label": _("Saved by %(name)s") % {"name": by},
+        "shared_by": by,
+        "trip_id": trip.pk,
+        "name": place.display_name,
+        "category": saved.category,
+        "category_label": saved.get_category_display(),
+        "url": reverse("trips:shared_place", args=[trip.pk, saved.pk]),
+        "card_url": reverse("places:card", args=[saved.pk]),
+        "locality": place.locality,
+        "lat": place.lat,
+        "lon": place.lon,
+        "must_see": saved.must_see,
+        "note": "",
+        "tags": [],
+        "opening_hours": place.opening_hours,
+        "directions_url": place.directions_url,
+    }
+
+
+def _shared_places(user, trips):
+    found, seen = [], set()
+    for trip in trips:
+        for saved in selectors.shared_places(trip, viewer=user):
+            if saved.pk not in seen:
+                seen.add(saved.pk)
+                found.append(_shared(saved, trip))
+    return found
 
 
 def pin_data(pin):
@@ -172,6 +212,6 @@ def build(user):
             "language": user.locale,
             "built_at": timezone.now().isoformat(),
             "trips": [_trip(user, trip) for trip in current],
-            "places": [_saved(saved) for saved in places],
+            "places": [_saved(saved) for saved in places] + _shared_places(user, current),
             "pins": [pin_data(pin) for pin in LocationPin.objects.filter(user=user)],
         }

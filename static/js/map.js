@@ -131,7 +131,9 @@
       marker.setZIndexOffset(chosen ? 1000 : kind in GLYPH ? 500 : 0);
     };
     for (const place of placesShown()) {
-      put(`place:${place.id}`, [place.lat, place.lon], `place-${place.category || "other"}`, place.name, () => pick({ type: "place", id: place.id }), false);
+      // Places someone else on the trip saved get a ring, so they read apart from your own.
+      const kind = `place-${place.category || "other"}${place.shared_by ? " app-marker-shared" : ""}`;
+      put(`place:${place.id}`, [place.lat, place.lon], kind, place.name, () => pick({ type: "place", id: place.id }), false);
     }
     for (const pin of pinsShown()) {
       const key = `pin:${pin.client_id}`;
@@ -601,7 +603,7 @@
       return holder;
     }
     holder.append(el("p", { class: "app-sheet-text app-loading" }, el("span", { class: "app-panda", "aria-hidden": "true" }), t.loading));
-    fetch(`${place.url}card/`, { credentials: "same-origin" })
+    fetch(place.card_url || `${place.url}card/`, { credentials: "same-origin" })
       .then((response) => (response.ok ? response.text() : ""))
       .then((html) => {
         cards.set(place.id, html);

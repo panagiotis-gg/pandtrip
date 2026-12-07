@@ -14,6 +14,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.core.text import search_key
+from apps.places import ratings, wiki
+from apps.places import services as place_services
 from apps.places.models import SavedPlace
 from apps.places.selectors import saved_places_for
 
@@ -89,6 +91,7 @@ def trip_detail(request, pk):
             "trip": trip,
             "membership": membership,
             "invite_url": invite_url,
+            "shared_places": selectors.shared_places(trip, viewer=request.user),
             "stops": selectors.stops_of(trip),
             "members": selectors.active_members(trip),
             "days": _plan_overview(trip),
@@ -244,7 +247,14 @@ def _open_saved_places(user, cities):
         locality = search_key(saved.place.locality)
         return bool(locality) and any(locality in key for key in keys)
 
+    for saved in places:
+        saved.shared_by = ""
     return sorted(places, key=lambda saved: (not in_city(saved), saved.place.display_name))
+
+
+def _shared_choice(saved):
+    saved.shared_by = saved.user.display_name
+    return saved
 
 
 def _legs(items):
@@ -278,6 +288,9 @@ def day_detail(request, pk, day):
     items = list(trip.items.filter(date=day).select_related("place", "saved_place"))
     itinerary.refresh_legs(items)
     choices = _open_saved_places(request.user, days[day])
+    if membership.can_edit:
+        shared = selectors.shared_places(trip, viewer=request.user)
+        choices += [_shared_choice(saved) for saved in shared]
     form = AddItemForm(
         request.POST or None,
         saved_places=SavedPlace.objects.filter(pk__in=[s.pk for s in choices]),
@@ -311,9 +324,11 @@ def day_detail(request, pk, day):
             else:
                 messages.success(request, _("Added to the plan."))
                 return redirect("trips:day", pk=trip.pk, day=day.isoformat())
-    # Keep the dropdown in the "this city first" order.
+    # Keep the dropdown in the "this city first" order; places from the others say whose they are.
+    label = form.fields["saved_place"].label_from_instance
     form.fields["saved_place"].choices = [("", form.fields["saved_place"].empty_label)] + [
-        (saved.pk, form.fields["saved_place"].label_from_instance(saved)) for saved in choices
+        (saved.pk, f"{label(saved)} · {saved.shared_by}" if saved.shared_by else label(saved))
+        for saved in choices
     ]
     day_list = list(days)
     index = day_list.index(day)
@@ -697,3 +712,101 @@ def trip_leave(request, pk):
         return redirect("trips:detail", pk=trip.pk)
     messages.success(request, _("You left the trip."))
     return redirect("trips:list")
+
+
+# Places the others on the trip saved in its cities
+
+
+@login_required
+@require_POST
+def share_places(request, pk):
+    """Switch sharing this person's saved places with the trip on or off."""
+    trip = selectors.trip_for(request.user, pk)
+    on = request.POST.get("on") == "1"
+    services.set_share_places(request.user, trip, on=on)
+    messages.success(
+        request,
+        _("Your places in this trip's cities show to the others.")
+        if on
+        else _("Your places stay private."),
+    )
+    return redirect(reverse("trips:detail", args=[trip.pk]) + "#group-places")
+
+
+def _shared_or_404(user, pk, saved_pk):
+    trip = selectors.trip_for(user, pk)
+    saved = selectors.shared_place(user, trip, saved_pk)
+    if saved is None:
+        raise Http404
+    return trip, saved
+
+
+@login_required
+def shared_place(request, pk, saved_pk):
+    trip, saved = _shared_or_404(request.user, pk, saved_pk)
+    place = saved.place
+    wiki.enrich(place)
+    text, source_url, text_language = place.description()
+    membership = selectors.membership_of(request.user, trip)
+    days = itinerary.trip_days(trip)
+    # The days spent in the place's city come first in the choice of day.
+    in_city = [
+        day
+        for day, cities in days.items()
+        if selectors.in_cities(place, [search_key(c.name_el, c.name_en) for c in cities])
+    ]
+    return render(
+        request,
+        "trips/shared_place.html",
+        {
+            "trip": trip,
+            "saved": saved,
+            "place": place,
+            "membership": membership,
+            "days": in_city or list(days),
+            "description": text,
+            "description_url": source_url,
+            "description_language": text_language,
+            "ratings_on": ratings.enabled(),
+        },
+    )
+
+
+@login_required
+@require_POST
+def shared_place_plan(request, pk, saved_pk):
+    """Put a place someone else shared on a day, at the day's next free time."""
+    trip, saved = _shared_or_404(request.user, pk, saved_pk)
+    if not selectors.membership_of(request.user, trip).can_edit:
+        raise PermissionDenied
+    day, _days = _day_or_404(trip, request.POST.get("day", ""))
+    items = list(trip.items.filter(date=day).exclude(status="skipped"))
+    starts_at = _next_start(items)
+    ends_at = (
+        datetime.combine(day, starts_at) + timedelta(minutes=itinerary.default_minutes(saved))
+    ).time()
+    if ends_at < starts_at:
+        ends_at = time(23, 59)
+    try:
+        itinerary.add_item(
+            request.user, trip, date=day, starts_at=starts_at, ends_at=ends_at, saved_place=saved
+        )
+    except services.TripError as error:
+        messages.error(request, str(error))
+        return redirect("trips:shared_place", pk=trip.pk, saved_pk=saved.pk)
+    messages.success(
+        request,
+        _("Added to %(day)s at %(time)s.")
+        % {"day": date_format(day, "l j"), "time": starts_at.strftime("%H:%M")},
+    )
+    return redirect("trips:day", pk=trip.pk, day=day.isoformat())
+
+
+@login_required
+@require_POST
+def shared_place_save(request, pk, saved_pk):
+    """Keep a place someone else shared on this person's own list too."""
+    _trip, saved = _shared_or_404(request.user, pk, saved_pk)
+    mine, _created = place_services.save_copy(request.user, saved)
+    messages.success(request, _("Saved to your places."))
+    return redirect("places:detail", pk=mine.pk)

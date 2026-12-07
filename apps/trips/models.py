@@ -99,6 +99,9 @@ class TripMember(models.Model):
     # Opt-in, per person and trip: a notification each morning of the trip with the day's plan
     # and the saved places near it.
     morning_summary = models.BooleanField(default=False)
+    # The person's saved places in the trip's cities, still to visit, show to everyone on the trip.
+    # On unless they switch it off; their notes and tags stay private either way.
+    share_places = models.BooleanField(default=True)
     # Leaving keeps the row, so the change history still says who made each change.
     left_at = models.DateTimeField(null=True, blank=True)
 

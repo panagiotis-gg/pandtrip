@@ -291,3 +291,11 @@ def leave_trip(actor, trip):
     if member.is_owner:
         raise TripError(_("The owner can't leave the trip. Delete it instead."))
     _end_membership(actor, member)
+
+
+def set_share_places(actor, trip, *, on):
+    """Each person chooses for themself, so this changes only their own membership."""
+    membership = _membership(actor, trip)
+    membership.share_places = on
+    membership.save(update_fields=["share_places"])
+    return membership

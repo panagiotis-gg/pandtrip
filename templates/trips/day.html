@@ -132,7 +132,7 @@
         <div class="app-result">
           <div class="text-break">
             <div class="app-row-title">{% if suggestion.saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ suggestion.saved.place.display_name }}</div>
-            <div class="small text-body-secondary">{{ suggestion.saved.get_category_display }}{% if suggestion.after %} · {% blocktranslate with distance=suggestion.metres|distance name=suggestion.after.display_name %}{{ distance }} from {{ name }}{% endblocktranslate %}{% endif %}</div>
+            <div class="small text-body-secondary">{{ suggestion.saved.get_category_display }}{% if suggestion.saved.shared_by %} · {% blocktranslate with name=suggestion.saved.shared_by %}saved by {{ name }}{% endblocktranslate %}{% endif %}{% if suggestion.after %} · {% blocktranslate with distance=suggestion.metres|distance name=suggestion.after.display_name %}{{ distance }} from {{ name }}{% endblocktranslate %}{% endif %}</div>
           </div>
           <form method="post">
             {% csrf_token %}

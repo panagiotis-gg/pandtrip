@@ -1726,3 +1726,47 @@ msgid "%(count)s person on the trip"
 msgid_plural "%(count)s people on the trip"
 msgstr[0] "%(count)s άτομο στο ταξίδι"
 msgstr[1] "%(count)s άτομα στο ταξίδι"
+
+msgid "Places from the group"
+msgstr "Μέρη από την παρέα"
+
+msgid "saved by %(name)s"
+msgstr "αποθήκευση: %(name)s"
+
+msgid "Saved by %(name)s"
+msgstr "Αποθήκευση: %(name)s"
+
+msgid "When others on the trip save places in its cities, they show here."
+msgstr ""
+"Όταν οι άλλοι στο ταξίδι αποθηκεύουν μέρη στις πόλεις του, εμφανίζονται εδώ."
+
+msgid ""
+"Your saved places in this trip's cities show to the others. Your notes stay "
+"private."
+msgstr ""
+"Τα αποθηκευμένα μέρη σας στις πόλεις του ταξιδιού φαίνονται στους άλλους. Οι"
+" σημειώσεις σας μένουν ιδιωτικές."
+
+msgid "Your saved places are private on this trip."
+msgstr "Τα αποθηκευμένα μέρη σας είναι ιδιωτικά σε αυτό το ταξίδι."
+
+msgid "Stop sharing"
+msgstr "Διακοπή κοινοποίησης"
+
+msgid "Share"
+msgstr "Κοινοποίηση"
+
+msgid "Add to a day"
+msgstr "Προσθήκη σε μέρα"
+
+msgid "Day"
+msgstr "Μέρα"
+
+msgid "Save to my places"
+msgstr "Αποθήκευση στα μέρη μου"
+
+msgid "Your places in this trip's cities show to the others."
+msgstr "Τα μέρη σας στις πόλεις του ταξιδιού φαίνονται στους άλλους."
+
+msgid "Your places stay private."
+msgstr "Τα μέρη σας μένουν ιδιωτικά."

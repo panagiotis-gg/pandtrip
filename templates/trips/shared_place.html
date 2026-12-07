@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{{ place.display_name }}{% endblock %}
+{% block extra_head %}<script src="{% static 'js/listen.js' %}" defer></script>{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'trips:detail' trip.pk %}#group-places">‹ {{ trip.name }}</a></p>
+  <header class="app-title-bar">
+    <div>
+      <p class="app-eyebrow mb-1">{% blocktranslate with name=saved.user.display_name %}Saved by {{ name }}{% endblocktranslate %}</p>
+      <h1 class="app-title text-break">{% if saved.must_see %}<span class="app-star" aria-hidden="true">★</span> {% endif %}{{ place.display_name }}</h1>
+    </div>
+  </header>
+  <p class="text-body-secondary">{{ saved.get_category_display }}{% if saved.must_see %} · {% translate "must see" %}{% endif %}{% if place.locality %} · {{ place.locality }}{% endif %}</p>
+
+  <section class="app-card mb-3">
+    {% include "places/_card.html" %}
+    {% if place.has_location %}<a class="btn btn-sm btn-outline-primary" href="{{ place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions" %}</a>{% endif %}
+  </section>
+
+  {% if membership.can_edit %}
+    <h2 class="h6">{% translate "Add to a day" %}</h2>
+    <form class="d-flex gap-2 mb-3" method="post" action="{% url 'trips:shared_place_plan' trip.pk saved.pk %}">
+      {% csrf_token %}
+      <select class="form-select" name="day" aria-label="{% translate 'Day' %}">
+        {% for day in days %}<option value="{{ day.isoformat }}">{{ day|date:"l j M" }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-primary flex-shrink-0" type="submit">{% translate "Add" %}</button>
+    </form>
+  {% endif %}
+
+  <form method="post" action="{% url 'trips:shared_place_save' trip.pk saved.pk %}">
+    {% csrf_token %}
+    <button class="btn btn-outline-secondary w-100" type="submit">{% translate "Save to my places" %}</button>
+  </form>
+{% endblock %}

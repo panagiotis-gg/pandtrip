@@ -165,6 +165,10 @@ TripCity           trip, city, starts_on, ends_on, offline_downloaded_at
 TripMember         trip, user, role(owner|editor|viewer), joined_at, left_at
 Trip.invite_token  one shared link per trip; opening it signed in and tapping Join makes an editor;
                    the owner can make a new link (the old one stops) or remove people
+TripMember.share_places  on by default: the person's saved places still to visit, in the trip's
+                   cities (by locality), show to the others on the trip — on the trip page,
+                   day suggestions, map and Today — without notes or tags. Others can plan them
+                   or copy them to their own list, not change them.
 Day                trip, date
 ItineraryItem      id, day, place, starts_at, ends_at, status(planned|done|skipped|moved),
                    client_id UNIQUE NULL, version

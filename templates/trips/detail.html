@@ -78,6 +78,31 @@
     </div>
   {% endif %}
 
+  <h2 class="h6" id="group-places">{% translate "Places from the group" %}</h2>
+  {% if shared_places %}
+    <div class="app-group">
+      {% for saved in shared_places %}
+        <a class="app-link-row" href="{% url 'trips:shared_place' trip.pk saved.pk %}">
+          <span class="text-break">
+            <span class="app-row-title">{% if saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ saved.place.display_name }}</span>
+            <span class="small text-body-secondary">{{ saved.get_category_display }}{% if saved.place.locality %} · {{ saved.place.locality }}{% endif %} · {% blocktranslate with name=saved.user.display_name %}saved by {{ name }}{% endblocktranslate %}</span>
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="small text-body-secondary px-1">{% translate "When others on the trip save places in its cities, they show here." %}</p>
+  {% endif %}
+  <form class="app-card mb-3" method="post" action="{% url 'trips:share_places' trip.pk %}">
+    {% csrf_token %}
+    <p class="small mb-2">{% if membership.share_places %}{% translate "Your saved places in this trip's cities show to the others. Your notes stay private." %}{% else %}{% translate "Your saved places are private on this trip." %}{% endif %}</p>
+    {% if membership.share_places %}
+      <button class="btn btn-sm btn-outline-secondary" type="submit" name="on" value="0">{% translate "Stop sharing" %}</button>
+    {% else %}
+      <button class="btn btn-sm btn-primary" type="submit" name="on" value="1">{% translate "Share" %}</button>
+    {% endif %}
+  </form>
+
   {% if push_enabled %}
     <h2 class="h6">{% translate "Morning summary" %}</h2>
     <section class="app-card mb-3">

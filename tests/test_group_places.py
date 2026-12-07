@@ -1,0 +1,199 @@
+"""Places the others on a trip saved in its cities show to everyone on it."""
+
+from datetime import date
+
+import pytest
+from django.test import Client
+from django.urls import reverse
+
+from apps.places import services as place_services
+from apps.places.models import SavedPlace
+from apps.travel import snapshot
+from apps.trips import selectors
+from apps.trips.models import ItineraryItem, TripMember
+
+pytestmark = pytest.mark.django_db
+
+DAY = date(2027, 5, 2)
+
+
+def own_place(user, name, locality="Lisbon", note="", **extra):
+    return place_services.add_own_place(
+        user,
+        name=name,
+        category="eat",
+        locality=locality,
+        country="Portugal",
+        address="",
+        note=note,
+        lat=38.71,
+        lon=-9.14,
+        **extra,
+    )
+
+
+def browser(person):
+    client = Client()
+    client.force_login(person)
+    return client
+
+
+@pytest.fixture
+def friend(other_user, trip, add_member):
+    add_member(other_user, TripMember.Role.EDITOR)
+    return other_user
+
+
+def test_a_friend_s_places_in_the_trip_s_cities_show(user, friend, trip):
+    cafe = own_place(friend, "Café Lisboa", note="Ask for the window table")
+    own_place(friend, "Athens bakery", locality="Athens")
+    visited = own_place(friend, "Old visit")
+    visited.status = SavedPlace.Status.VISITED
+    visited.save()
+
+    shared = selectors.shared_places(trip, viewer=user)
+
+    assert shared == [cafe]
+    page = browser(user).get(reverse("trips:detail", args=[trip.pk])).content.decode()
+    assert "Café Lisboa" in page
+    assert "saved by Other" in page
+    assert "Athens bakery" not in page
+    assert "window table" not in page
+
+
+def test_your_own_places_are_not_repeated(user, friend, trip):
+    own_place(user, "Same café")
+    theirs = own_place(friend, "Same café")
+    # The same map entry saved by both.
+    theirs.place = SavedPlace.objects.get(user=user).place
+    theirs.save()
+
+    assert selectors.shared_places(trip, viewer=user) == []
+
+
+def test_switching_sharing_off_hides_them(user, friend, trip):
+    own_place(friend, "Café Lisboa")
+
+    browser(friend).post(reverse("trips:share_places", args=[trip.pk]), {"on": "0"})
+
+    assert selectors.shared_places(trip, viewer=user) == []
+    page = browser(friend).get(reverse("trips:detail", args=[trip.pk])).content.decode()
+    assert "Your saved places are private on this trip." in page
+
+
+def test_people_not_on_the_trip_see_nothing(user, trip, make_trip):
+    from tests.conftest import make_user
+
+    stranger = make_user("Stranger")
+    cafe = own_place(stranger, "Café Lisboa")
+
+    assert selectors.shared_places(trip, viewer=user) == []
+    response = browser(user).get(reverse("trips:shared_place", args=[trip.pk, cafe.pk]))
+    assert response.status_code == 404
+    assert browser(user).get(reverse("places:card", args=[cafe.pk])).status_code == 404
+
+
+def test_someone_who_left_stops_sharing(user, friend, trip):
+    own_place(friend, "Café Lisboa")
+    browser(friend).post(reverse("trips:leave", args=[trip.pk]))
+
+    assert selectors.shared_places(trip, viewer=user) == []
+
+
+def test_a_shared_place_opens_and_goes_on_a_day(user, friend, trip):
+    cafe = own_place(friend, "Café Lisboa")
+    me = browser(user)
+
+    page = me.get(reverse("trips:shared_place", args=[trip.pk, cafe.pk]))
+    assert page.status_code == 200
+    assert "Saved by Other" in page.content.decode()
+    assert me.get(reverse("places:card", args=[cafe.pk])).status_code == 200
+
+    response = me.post(
+        reverse("trips:shared_place_plan", args=[trip.pk, cafe.pk]), {"day": DAY.isoformat()}
+    )
+
+    assert response["Location"] == reverse("trips:day", args=[trip.pk, DAY.isoformat()])
+    item = ItineraryItem.objects.get()
+    assert (item.saved_place, item.date, item.added_by) == (cafe, DAY, user)
+    cafe.refresh_from_db()
+    assert cafe.status == SavedPlace.Status.SCHEDULED
+
+
+def test_the_day_page_suggests_shared_places_and_adds_them(user, friend, trip):
+    cafe = own_place(friend, "Café Lisboa")
+    me = browser(user)
+    url = reverse("trips:day", args=[trip.pk, DAY.isoformat()])
+
+    page = me.get(url).content.decode()
+    assert "Café Lisboa" in page
+    assert "saved by Other" in page
+
+    me.post(url, {"saved_place": cafe.pk, "starts_at": "10:00"})
+
+    assert ItineraryItem.objects.get().saved_place == cafe
+
+
+def test_a_viewer_sees_but_cannot_plan_them(user, trip, other_user, add_member):
+    add_member(other_user, TripMember.Role.VIEWER)
+    cafe = own_place(user, "Café Lisboa")
+    viewer = browser(other_user)
+
+    assert viewer.get(reverse("trips:shared_place", args=[trip.pk, cafe.pk])).status_code == 200
+    response = viewer.post(
+        reverse("trips:shared_place_plan", args=[trip.pk, cafe.pk]), {"day": DAY.isoformat()}
+    )
+    assert response.status_code == 403
+    assert not ItineraryItem.objects.exists()
+
+
+def test_a_shared_place_can_be_saved_to_your_own_list(user, friend, trip):
+    cafe = own_place(friend, "Café Lisboa", note="Private note")
+
+    browser(user).post(reverse("trips:shared_place_save", args=[trip.pk, cafe.pk]))
+
+    mine = SavedPlace.objects.get(user=user)
+    assert mine.place == cafe.place
+    assert mine.note == ""
+    # Now it's yours, so it no longer shows as theirs.
+    assert selectors.shared_places(trip, viewer=user) == []
+
+
+def test_the_phone_gets_shared_places_without_private_details(user, friend, trip):
+    cafe = own_place(friend, "Café Lisboa", note="Private note")
+    cafe.tags = ["secret"]
+    cafe.save()
+
+    places = snapshot.build(user)["places"]
+
+    entry = next(place for place in places if place["id"] == cafe.pk)
+    assert entry["shared_by"] == "Other"
+    assert entry["note"] == "" and entry["tags"] == []
+    assert "version" not in entry
+    assert entry["url"] == reverse("trips:shared_place", args=[trip.pk, cafe.pk])
+    # The owner's own places carry no "shared_by".
+    own_place(user, "Mine")
+    assert all("shared_by" not in p for p in snapshot.build(user)["places"] if p["name"] == "Mine")
+
+
+def test_someone_else_s_place_cannot_be_marked_visited_from_a_phone(user, friend, trip):
+    from apps.travel import sync
+
+    cafe = own_place(friend, "Café Lisboa")
+
+    result = sync.apply_all(
+        user,
+        [
+            {
+                "op_id": "1",
+                "kind": "place_status",
+                "saved_id": cafe.pk,
+                "version": cafe.version,
+                "status": "visited",
+            }
+        ],
+    )
+
+    cafe.refresh_from_db()
+    assert cafe.status == SavedPlace.Status.WANT
+    assert result[0]["status"] != "applied"

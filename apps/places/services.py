@@ -86,6 +86,12 @@ def _save(user, place, *, category):
 
 
 @transaction.atomic
+def save_copy(user, other):
+    """Someone else's saved place, now on this person's own list too, without their note."""
+    return _save(user, other.place, category=other.category)
+
+
+@transaction.atomic
 def save_from_osm(user, found):
     """Save a search result. Saving one already on the list returns it unchanged."""
     place = _place_from_osm(found)

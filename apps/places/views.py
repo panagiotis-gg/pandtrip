@@ -8,6 +8,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.core import throttle
+from apps.trips import selectors as trip_selectors
 from apps.trips.selectors import default_city
 
 from . import maplinks, nearby, osm, ratings, selectors, services, wiki
@@ -19,7 +20,7 @@ from .forms import (
     StatusForm,
     VersionForm,
 )
-from .models import Category
+from .models import Category, SavedPlace
 
 
 @login_required
@@ -276,6 +277,17 @@ def place_locate(request, pk):
 RATINGS_AT_ONCE = 20
 
 
+def _visible(user, pk):
+    """The person's own saved place, or one someone on a trip with them shares; else 404."""
+    found = SavedPlace.objects.filter(pk=pk, user=user).select_related("place").first()
+    if found is not None:
+        return found
+    shared = trip_selectors.shared_with(user, pk)
+    if shared is None:
+        raise Http404
+    return shared[0]
+
+
 def _rating_or_none(place):
     try:
         return ratings.for_place(place), False
@@ -286,7 +298,7 @@ def _rating_or_none(place):
 @login_required
 def place_rating(request, pk):
     """A place's Google rating, loaded after its page so the page never waits for Google."""
-    saved = selectors.saved_place_for(request.user, pk)
+    saved = _visible(request.user, pk)
     rating, failed = None, not ratings.enabled()
     if not failed and _within_limit(request, "rating"):
         rating, failed = _rating_or_none(saved.place)
@@ -318,7 +330,7 @@ def place_ratings(request):
 @login_required
 def place_card(request, pk):
     """Photo, rating and description of a place, for its sheet on the map."""
-    saved = selectors.saved_place_for(request.user, pk)
+    saved = _visible(request.user, pk)
     place = saved.place
     wiki.enrich(place)
     text, source_url, text_language = place.description()

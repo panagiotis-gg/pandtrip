@@ -365,18 +365,24 @@
                   el("div", { class: "app-row-title", text: `${place.must_see ? "★ " : ""}${place.name}` }),
                   el("div", {
                     class: "small text-body-secondary",
-                    text: `${logic.formatDistance(metres, decimal)}, ${t[`compass_${logic.compassPoint(here, place)}`]} · ${place.category_label}`,
+                    text: [
+                      `${logic.formatDistance(metres, decimal)}, ${t[`compass_${logic.compassPoint(here, place)}`]}`,
+                      place.category_label,
+                      place.shared_by ? place.status_label : "",
+                    ].filter(Boolean).join(" · "),
                   }),
                   link(place.directions_url, t.directions),
                 ),
-                el("button", {
-                  class: "btn btn-sm btn-outline-primary",
-                  type: "button",
-                  text: t.visited,
-                  "aria-label": fill(t.mark_visited, { name: place.name }),
-                  onclick: () =>
-                    sync.record({ kind: "place_status", saved_id: place.id, version: place.version, status: "visited", name: place.name }),
-                }),
+                place.shared_by
+                  ? null
+                  : el("button", {
+                      class: "btn btn-sm btn-outline-primary",
+                      type: "button",
+                      text: t.visited,
+                      "aria-label": fill(t.mark_visited, { name: place.name }),
+                      onclick: () =>
+                        sync.record({ kind: "place_status", saved_id: place.id, version: place.version, status: "visited", name: place.name }),
+                    }),
               ),
             ),
           )
@@ -605,17 +611,19 @@
               "div",
               { class: "text-break" },
               el("div", { class: "app-row-title", text: `${place.must_see ? "★ " : ""}${place.name}` }),
-              el("div", { class: "small text-body-secondary", text: [place.category_label, place.status === "scheduled" ? t.scheduled : ""].filter(Boolean).join(" · ") }),
+              el("div", { class: "small text-body-secondary", text: [place.category_label, place.status === "scheduled" ? t.scheduled : "", place.shared_by ? place.status_label : ""].filter(Boolean).join(" · ") }),
               link(place.directions_url, t.directions),
             ),
-            el("button", {
-              class: "btn btn-sm btn-outline-primary",
-              type: "button",
-              text: t.visited,
-              "aria-label": fill(t.mark_visited, { name: place.name }),
-              onclick: () =>
-                sync.record({ kind: "place_status", saved_id: place.id, version: place.version, status: "visited", name: place.name }),
-            }),
+            place.shared_by
+              ? null
+              : el("button", {
+                  class: "btn btn-sm btn-outline-primary",
+                  type: "button",
+                  text: t.visited,
+                  "aria-label": fill(t.mark_visited, { name: place.name }),
+                  onclick: () =>
+                    sync.record({ kind: "place_status", saved_id: place.id, version: place.version, status: "visited", name: place.name }),
+                }),
           ),
         ),
       ),
