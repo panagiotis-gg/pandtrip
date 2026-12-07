@@ -1770,3 +1770,100 @@ msgstr "Τα μέρη σας στις πόλεις του ταξιδιού φα�
 
 msgid "Your places stay private."
 msgstr "Τα μέρη σας μένουν ιδιωτικά."
+
+msgid "where you stay"
+msgstr "πού μένετε"
+
+msgid "Where you stay"
+msgstr "Πού μένετε"
+
+msgid "Your stay"
+msgstr "Η διαμονή σας"
+
+msgid "Distances on the map start from here."
+msgstr "Οι αποστάσεις στον χάρτη μετρούν από εδώ."
+
+msgid "Remove where you stay in this city?"
+msgstr "Αφαίρεση του πού μένετε σε αυτή την πόλη;"
+
+msgid ""
+"Add your hotel or apartment, and the map shows how far each place is from "
+"it. You can also long-press it on the map."
+msgstr ""
+"Προσθέστε το ξενοδοχείο ή το διαμέρισμά σας και ο χάρτης δείχνει πόσο απέχει"
+" κάθε μέρος από αυτό. Μπορείτε επίσης να το πατήσετε παρατεταμένα στον "
+"χάρτη."
+
+msgid "Apartment in Alfama"
+msgstr "Διαμέρισμα στην Αλφάμα"
+
+msgid "Where it is"
+msgstr "Πού βρίσκεται"
+
+msgid "Add where you stay"
+msgstr "Προσθέστε πού μένετε"
+
+msgid "Paste a Google Maps link, or the numbers of the spot."
+msgstr "Επικολλήστε έναν σύνδεσμο Google Maps ή τους αριθμούς του σημείου."
+
+msgid "Stay removed."
+msgstr "Η διαμονή αφαιρέθηκε."
+
+msgid "Stay saved for %(city)s."
+msgstr "Η διαμονή αποθηκεύτηκε για: %(city)s."
+
+msgid "This is where I stay"
+msgstr "Εδώ μένω"
+
+msgid "Where you stay in…"
+msgstr "Πού μένετε στην πόλη…"
+
+msgid "Saved as where you stay."
+msgstr "Αποθηκεύτηκε ως το μέρος που μένετε."
+
+msgid "Remove stay"
+msgstr "Αφαίρεση διαμονής"
+
+msgid "Stay in %(city)s"
+msgstr "Διαμονή: %(city)s"
+
+msgid "No trip you can change has a city on these dates."
+msgstr ""
+"Κανένα ταξίδι που μπορείτε να αλλάξετε δεν έχει πόλη για αυτές τις "
+"ημερομηνίες."
+
+msgid "From your stay"
+msgstr "Από τη διαμονή σας"
+
+msgid "From your stay in %(city)s"
+msgstr "Από τη διαμονή σας: %(city)s"
+
+msgid ""
+"Add where you stay first: touch and hold it on the map, or search for it, "
+"then choose “This is where I stay”."
+msgstr ""
+"Προσθέστε πρώτα πού μένετε: πατήστε το παρατεταμένα στον χάρτη ή αναζητήστε "
+"το και επιλέξτε «Εδώ μένω»."
+
+msgid "on foot"
+msgstr "με τα πόδια"
+
+msgid "by public transport"
+msgstr "με συγκοινωνία"
+
+msgid "by car"
+msgstr "με αυτοκίνητο"
+
+msgid "%(hours)s h %(minutes)s min"
+msgstr "%(hours)s ώ. %(minutes)s λεπ."
+
+msgid "Route from your stay"
+msgstr "Διαδρομή από τη διαμονή σας"
+
+msgid "Rough times from the distance; Google Maps has the real ones."
+msgstr ""
+"Πρόχειροι χρόνοι από την απόσταση· τους πραγματικούς τους έχει το Google "
+"Maps."
+
+msgid "%(count)s min"
+msgstr "%(count)s λεπ."

@@ -9,6 +9,32 @@
     <button class="btn btn-primary w-100" type="submit">{% translate "Save" %}</button>
   </form>
   {% if stop %}
+    <h2 class="h6" id="stay">{% translate "Where you stay" %}</h2>
+    <section class="app-card mb-3">
+      {% if stop.has_stay %}
+        <p class="mb-1 fw-semibold text-break"><span aria-hidden="true">⌂</span> {{ stop.stay_name|default:_("Your stay") }}</p>
+        <p class="small text-body-secondary mb-2">{% translate "Distances on the map start from here." %}</p>
+        <div class="d-flex gap-2 mb-3">
+          <a class="btn btn-sm btn-outline-primary" href="https://www.google.com/maps/search/?api=1&amp;query={{ stop.stay_lat }},{{ stop.stay_lon }}" rel="noopener" target="_blank">{% translate "Open in Google Maps" %}</a>
+          <form method="post" action="{% url 'trips:stop_stay' trip.pk stop.pk %}" data-confirm="{% translate 'Remove where you stay in this city?' %}">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-outline-danger" type="submit" name="clear" value="1">{% translate "Remove" %}</button>
+          </form>
+        </div>
+      {% else %}
+        <p class="small mb-2">{% translate "Add your hotel or apartment, and the map shows how far each place is from it. You can also long-press it on the map." %}</p>
+      {% endif %}
+      <form method="post" action="{% url 'trips:stop_stay' trip.pk stop.pk %}">
+        {% csrf_token %}
+        <label class="form-label small" for="stay-name">{% translate "Name" %}</label>
+        <input class="form-control mb-2" id="stay-name" name="name" maxlength="200" value="{{ stop.stay_name }}" placeholder="{% translate 'Apartment in Alfama' %}">
+        <label class="form-label small" for="stay-location">{% translate "Where it is" %}</label>
+        <input class="form-control" id="stay-location" name="location" inputmode="url" autocomplete="off" placeholder="maps.app.goo.gl/…" {% if not stop.has_stay %}required{% endif %}>
+        <p class="form-text">{% translate "Paste a Google Maps link (Share → Copy link), or the numbers that appear when you touch and hold a spot in Google Maps." %}</p>
+        <button class="btn btn-outline-primary w-100" type="submit">{% if stop.has_stay %}{% translate "Change" %}{% else %}{% translate "Save" %}{% endif %}</button>
+      </form>
+    </section>
+
     <form method="post" action="{% url 'trips:stop_remove' trip.pk stop.pk %}">
       {% csrf_token %}
       <input type="hidden" name="version" value="{{ stop.version }}">

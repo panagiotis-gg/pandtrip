@@ -118,6 +118,18 @@ def _trip(user, trip):
     return {
         "id": trip.pk,
         "name": trip.name,
+        "stays": [
+            {
+                "stop_id": stop.pk,
+                "city": stop.city.display_name,
+                "starts_on": stop.starts_on.isoformat(),
+                "ends_on": stop.ends_on.isoformat(),
+                "name": stop.stay_name,
+                "lat": stop.stay_lat,
+                "lon": stop.stay_lon,
+            }
+            for stop in trip.stops.select_related("city")
+        ],
         "starts_on": trip.starts_on.isoformat(),
         "ends_on": trip.ends_on.isoformat(),
         "can_edit": can_edit,

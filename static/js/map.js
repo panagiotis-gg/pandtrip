@@ -17,7 +17,7 @@
   const results = document.getElementById("map-results");
   const cards = new Map(); // place id -> the card's HTML from the server, once loaded
   const PIN_KINDS = ["hotel", "car", "other"];
-  const GLYPH = { hotel: "H", car: "P", other: "★" };
+  const GLYPH = { hotel: "H", car: "P", other: "★", stay: "⌂" };
 
   let snapshot = null;
   let filter = "all";
@@ -31,6 +31,7 @@
   let found = null; // a place found on OpenStreetMap, shown but not saved
   let adding = null; // a spot being saved as a place to visit: { lat, lng, name, category, ... }
   let foundMarker = null;
+  let stayAt = null; // a spot being set as where the group stays: { lat, lng, name }
   let osmResults = null; // { query, view, results, error } from the last map search
   const markers = new Map();
 
@@ -72,6 +73,17 @@
     });
 
   const pinLabel = (pin) => pin.label || t[pin.kind] || t.other;
+
+  // Where the group stays in each city of a trip, set from here or from the city's page.
+  const stayKey = (trip, stay) => `${trip.id}:${stay.stop_id}`;
+  const stayUrl = (tripId, stopId) => t.stay_url.replace("/0/cities/0/", `/${tripId}/cities/${stopId}/`);
+  const stayTitle = (stay) => stay.name || fill(t.stay_of, { city: stay.city });
+  const findStay = (id) => logic.stays(snapshot).find(({ stay, trip }) => stayKey(trip, stay) === id) || null;
+  const decimal = t.decimal_separator || ".";
+  const duration = (minutes) =>
+    minutes < 60
+      ? fill(t.minutes_short, { count: minutes })
+      : fill(t.hours_minutes, { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
   const placesShown = () =>
     (snapshot?.places || []).filter((place) => {
       if (place.lat === null || place.lon === null) return false;
@@ -135,6 +147,10 @@
       const kind = `place-${place.category || "other"}${place.shared_by ? " app-marker-shared" : ""}`;
       put(`place:${place.id}`, [place.lat, place.lon], kind, place.name, () => pick({ type: "place", id: place.id }), false);
     }
+    for (const { stay, trip } of logic.stays(snapshot)) {
+      const key = stayKey(trip, stay);
+      put(`stay:${key}`, [stay.lat, stay.lon], "stay", stayTitle(stay), () => pick({ type: "stay", id: key }), false);
+    }
     for (const pin of pinsShown()) {
       const key = `pin:${pin.client_id}`;
       const isMoving = moving && selected && selected.type === "pin" && selected.id === pin.client_id;
@@ -152,12 +168,14 @@
       foundMarker.remove();
       foundMarker = null;
     }
-    const spot = draft || adding;
+    const spot = draft || adding || stayAt;
     if (spot) {
+      const spotKind = stayAt && !draft && !adding ? "stay" : "other";
       if (!draftMarker) {
-        draftMarker = L.marker(spot, { icon: icon("other", true), interactive: false, keyboard: false }).addTo(map);
+        draftMarker = L.marker(spot, { icon: icon(spotKind, true), interactive: false, keyboard: false }).addTo(map);
       } else {
         draftMarker.setLatLng(spot);
+        draftMarker.setIcon(icon(spotKind, true));
       }
       draftMarker.setZIndexOffset(2000);
     } else if (draftMarker) {
@@ -321,6 +339,12 @@
         el("span", { class: "app-marker app-marker-place-see", "aria-hidden": "true" }),
         el("span", { text: t.place_to_visit }),
       ),
+      el(
+        "button",
+        { type: "button", class: "app-kind app-kind-wide", onclick: () => startStay(draft, "") },
+        el("span", { class: "app-marker app-marker-stay", "aria-hidden": "true", text: GLYPH.stay }),
+        el("span", { text: t.set_stay }),
+      ),
       button(t.cancel, () => {
         draft = null;
         draw();
@@ -442,9 +466,10 @@
         el("p", { class: "app-sheet-title", text: pinLabel(pin) }),
         el("p", { class: "app-sheet-text", text: `${t[pin.kind] || t.other} · ${t.my_pin}` }),
       ),
+      stayToggle(pin),
       button("✕", () => pick(null), "light", { "aria-label": t.close, class: "btn app-sheet-close" }),
     );
-    const parts = [header];
+    const parts = [header, stayPanel()];
     if (renaming) {
       const input = el("input", { class: "form-control", id: "pin-name", maxlength: "100", autocomplete: "off" });
       input.value = pin.label || "";
@@ -504,6 +529,7 @@
           draw();
         }),
         button(t.save_as_place, () => startAdding(L.latLng(pin.lat, pin.lon), pin.label || "")),
+        button(t.set_stay, () => startStay(L.latLng(pin.lat, pin.lon), pin.label || "")),
         button(t.remove, async () => {
           if (!window.confirm(t.remove_confirm)) return;
           selected = null;
@@ -524,13 +550,16 @@
           el("p", { class: "app-sheet-title", text: `${place.must_see ? "★ " : ""}${place.name}` }),
           el("p", { class: "app-sheet-text", text: [place.category_label, place.status_label].filter(Boolean).join(" · ") }),
         ),
+        stayToggle(place),
         button("✕", () => pick(null), "light", { "aria-label": t.close, class: "btn app-sheet-close" }),
       ),
+      stayPanel(),
       el(
         "div",
         { class: "app-sheet-actions" },
         el("a", { class: "btn btn-primary", href: place.directions_url, rel: "noopener", target: "_blank", text: t.directions }),
         place.url ? el("a", { class: "btn btn-secondary", href: place.url, text: t.open }) : null,
+        button(t.set_stay, () => startStay(L.latLng(place.lat, place.lon), place.name)),
       ),
       placeCard(place),
     ];
@@ -548,11 +577,13 @@
           el("p", { class: "app-sheet-title", text: place.name }),
           el("p", { class: "app-sheet-text", text: [place.category_label, place.address, place.locality].filter(Boolean).join(" · ") }),
         ),
+        stayToggle(place),
         button("✕", () => {
           found = null;
           draw();
         }, "light", { "aria-label": t.close, class: "btn app-sheet-close" }),
       ),
+      stayPanel(),
       el(
         "div",
         { class: "app-sheet-actions" },
@@ -584,6 +615,160 @@
           found = null;
           draw();
         }),
+        button(t.set_stay, () => startStay(L.latLng(place.lat, place.lon), place.name)),
+      ),
+      note,
+    ];
+  }
+
+  // The ⌂ button on every place: how far it is from where you stay, and how long it takes.
+  let stayPanelNode = null;
+  function stayPanel() {
+    stayPanelNode = el("div", { class: "app-stay-info", role: "status", hidden: true });
+    return stayPanelNode;
+  }
+  function stayToggle(point) {
+    return el("button", {
+      type: "button",
+      class: "btn app-stay-button",
+      "aria-label": t.from_stay,
+      "aria-expanded": "false",
+      title: t.from_stay,
+      text: GLYPH.stay,
+      onclick: (event) => {
+        const toggle = event.currentTarget;
+        const panel = stayPanelNode;
+        if (!panel) return;
+        const opening = panel.hidden;
+        panel.hidden = !opening;
+        toggle.setAttribute("aria-expanded", opening ? "true" : "false");
+        if (opening) panel.replaceChildren(...stayLines(point));
+      },
+    });
+  }
+  function stayLines(point) {
+    const from = logic.fromStay(snapshot, point);
+    if (!from) return [el("p", { class: "app-sheet-text mb-0", text: t.no_stay })];
+    const route = `https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=${from.stay.lat},${from.stay.lon}&destination=${point.lat},${point.lon}`;
+    return [
+      el("p", { class: "app-stay-title", text: fill(t.from_stay_in, { city: from.stay.city }) + (from.stay.name ? ` · ${from.stay.name}` : "") }),
+      el(
+        "ul",
+        { class: "app-stay-times" },
+        el("li", {}, el("strong", { text: logic.formatDistance(from.walk.metres, decimal) })),
+        el("li", { text: `${duration(from.walk.minutes)} ${t.on_foot}` }),
+        el("li", { text: `${duration(from.transit.minutes)} ${t.by_transit}` }),
+        el("li", { text: `${duration(from.car.minutes)} ${t.by_car}` }),
+      ),
+      el("p", { class: "app-sheet-text mb-1", text: t.estimate_note }),
+      el("a", { class: "small", href: route, rel: "noopener", target: "_blank", text: t.route_from_stay }),
+    ];
+  }
+
+  // Choosing which city of which trip a spot is the stay for.
+  function startStay(point, name) {
+    draft = null;
+    found = null;
+    adding = null;
+    selected = null;
+    stayAt = { lat: point.lat, lng: point.lng, name: name || "" };
+    draw();
+  }
+
+  function stayChoices() {
+    const today = new Date().toLocaleDateString("sv");
+    const choices = [];
+    for (const trip of snapshot?.trips || []) {
+      if (!trip.can_edit) continue;
+      for (const stay of trip.stays || []) choices.push({ trip, stay, now: stay.starts_on <= today && today <= stay.ends_on });
+    }
+    // The city you're in today first, then in the order of the trips.
+    return choices.sort((a, b) => b.now - a.now || a.stay.starts_on.localeCompare(b.stay.starts_on));
+  }
+
+  function sheetStayChoose() {
+    const note = el("p", { class: "small text-danger mt-2 mb-0", role: "alert" });
+    const name = el("input", { class: "form-control", id: "stay-name", maxlength: "200", autocomplete: "off" });
+    name.value = stayAt.name;
+    const choices = stayChoices();
+    const cancel = button(t.cancel, () => {
+      stayAt = null;
+      draw();
+    }, "link");
+    if (!choices.length) return [el("p", { class: "app-sheet-title", text: t.set_stay }), el("p", { class: "app-sheet-text", text: t.stay_none_editable }), cancel];
+    const dates = (stay) => `${stay.starts_on.slice(8)}/${stay.starts_on.slice(5, 7)} – ${stay.ends_on.slice(8)}/${stay.ends_on.slice(5, 7)}`;
+    return [
+      el("p", { class: "app-sheet-title", text: t.set_stay }),
+      el("label", { class: "form-label small", for: "stay-name", text: t.name }),
+      name,
+      el("p", { class: "app-sheet-text mt-2 mb-1", text: t.stay_in }),
+      el(
+        "div",
+        { class: "app-stay-choices" },
+        choices.map(({ trip, stay }) =>
+          el(
+            "button",
+            {
+              type: "button",
+              class: "app-choice-row",
+              onclick: async (event) => {
+                const chosen = event.currentTarget;
+                chosen.disabled = true;
+                note.className = "small text-body-secondary mt-2 mb-0";
+                note.textContent = t.saving;
+                try {
+                  const data = await post(stayUrl(trip.id, stay.stop_id), { via: "map", name: name.value.trim(), lat: stayAt.lat, lon: stayAt.lng });
+                  if (data.error) throw new Error(data.error);
+                  stayAt = null;
+                  await sync.syncNow();
+                  pick({ type: "stay", id: stayKey(trip, stay) });
+                } catch (error) {
+                  chosen.disabled = false;
+                  note.className = "small text-danger mt-2 mb-0";
+                  note.textContent = error.message;
+                }
+              },
+            },
+            el("strong", { text: `${stay.city}${stay.lat !== null ? " ⌂" : ""}` }),
+            el("span", { text: `${dates(stay)} · ${trip.name}` }),
+          ),
+        ),
+      ),
+      note,
+      cancel,
+    ];
+  }
+
+  function sheetStay({ stay, trip }) {
+    const note = el("p", { class: "small text-danger mt-2 mb-0", role: "alert" });
+    return [
+      el(
+        "div",
+        { class: "app-sheet-head" },
+        el("span", { class: "app-marker app-marker-stay", "aria-hidden": "true", text: GLYPH.stay }),
+        el("div", { class: "flex-fill text-break" },
+          el("p", { class: "app-sheet-title", text: stayTitle(stay) }),
+          el("p", { class: "app-sheet-text", text: `${fill(t.stay_of, { city: stay.city })} · ${trip.name}` }),
+        ),
+        button("✕", () => pick(null), "light", { "aria-label": t.close, class: "btn app-sheet-close" }),
+      ),
+      el(
+        "div",
+        { class: "app-sheet-actions" },
+        el("a", { class: "btn btn-primary", href: walkTo(stay.lat, stay.lon), rel: "noopener", target: "_blank", text: t.directions }),
+        trip.can_edit
+          ? button(t.stay_remove, async () => {
+              if (!window.confirm(t.stay_remove_confirm)) return;
+              try {
+                const data = await post(stayUrl(trip.id, stay.stop_id), { via: "map", clear: "1" });
+                if (data.error) throw new Error(data.error);
+                selected = null;
+                await sync.syncNow();
+              } catch (error) {
+                note.textContent = error.message;
+              }
+            }, "outline-danger")
+          : null,
       ),
       note,
     ];
@@ -617,19 +802,23 @@
     let parts;
     const pin = selected?.type === "pin" && (snapshot?.pins || []).find((p) => p.client_id === selected.id);
     const place = selected?.type === "place" && (snapshot?.places || []).find((p) => p.id === selected.id);
+    const stayEntry = selected?.type === "stay" && findStay(selected.id);
     if (!snapshot) parts = [el("p", { class: "app-sheet-text", text: t.never_synced })];
     else if (adding) parts = sheetAdding();
     else if (draft) parts = sheetDraft();
+    else if (stayAt) parts = sheetStayChoose();
     else if (found) parts = sheetFound(found);
     else if (pin) parts = sheetPin(pin);
     else if (place) parts = sheetPlace(place);
+    else if (stayEntry) parts = sheetStay(stayEntry);
     else parts = sheetIdle();
     const open = Boolean(parts && parts.length);
     // Keep the open card in place while the phone's copy refreshes underneath it.
     // While a name is being typed, a refresh of the phone's copy mustn't redraw the form under it.
     if (adding && sheet.dataset.showing === "adding" && !adding.redraw) return;
     if (adding) adding.redraw = false;
-    const showing = adding ? "adding" : place && !draft && !found ? `place:${place.id}` : "";
+    if (stayAt && !adding && !draft && sheet.dataset.showing === "stay") return;
+    const showing = adding ? "adding" : stayAt && !draft ? "stay" : place && !draft && !found ? `place:${place.id}` : "";
     if (open && showing.startsWith("place:") && sheet.dataset.showing === showing) return;
     sheet.dataset.showing = showing;
     sheet.hidden = !open;

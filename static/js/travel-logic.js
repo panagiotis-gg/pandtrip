@@ -219,7 +219,57 @@
     });
   }
 
+  // Rough door-to-door times in a city, the same figures the server uses (apps/trips/routing.py):
+  // metres per minute, how much longer streets are than a straight line, and minutes before moving.
+  const SPEEDS = {
+    walk: { perMinute: 75, detour: 1.3, overhead: 0 },
+    transit: { perMinute: 300, detour: 1.4, overhead: 8 },
+    car: { perMinute: 400, detour: 1.4, overhead: 5 },
+  };
+
+  function travelEstimate(mode, a, b) {
+    const speed = SPEEDS[mode];
+    const metres = distanceMetres(a, b) * speed.detour;
+    let minutes = metres / speed.perMinute;
+    if (minutes >= 1) minutes += speed.overhead;
+    return { minutes: Math.round(minutes), metres: Math.round(metres) };
+  }
+
+  // Every stay with a position, in all the phone's trips: { stay, trip }.
+  function stays(snapshot) {
+    const found = [];
+    for (const trip of snapshot?.trips || []) {
+      for (const stay of trip.stays || []) {
+        if (stay.lat !== null && stay.lat !== undefined && stay.lon !== null && stay.lon !== undefined) {
+          found.push({ stay, trip });
+        }
+      }
+    }
+    return found;
+  }
+
+  // How far a spot is from the nearest stay, and how long getting there takes each way. The
+  // nearest is the right one: it's in the same city as the spot. null without any stay.
+  function fromStay(snapshot, point) {
+    let best = null;
+    for (const entry of stays(snapshot)) {
+      const metres = distanceMetres(entry.stay, point);
+      if (!best || metres < best.metres) best = { ...entry, metres };
+    }
+    if (!best) return null;
+    return {
+      stay: best.stay,
+      trip: best.trip,
+      walk: travelEstimate("walk", best.stay, point),
+      transit: travelEstimate("transit", best.stay, point),
+      car: travelEstimate("car", best.stay, point),
+    };
+  }
+
   const api = {
+    fromStay,
+    stays,
+    travelEstimate,
     applyLocal,
     chooseDay,
     compassPoint,

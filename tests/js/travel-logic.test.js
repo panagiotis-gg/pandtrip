@@ -156,3 +156,41 @@ test("near me lists places to visit within reach, must-sees first", () => {
   const found = logic.nearby(data, { lat: 38.7105, lon: -9.1365 }, 1500, 8).map((e) => e.place.id);
   assert.deepEqual(found, [2, 1]);
 });
+
+const withStays = () => ({
+  trips: [
+    {
+      id: 1,
+      stays: [
+        { stop_id: 1, city: "Lisbon", name: "Alfama flat", lat: 38.7117, lon: -9.1300 },
+        { stop_id: 2, city: "Porto", name: "", lat: 41.1456, lon: -8.6108 },
+        { stop_id: 3, city: "Sintra", name: "", lat: null, lon: null },
+      ],
+    },
+  ],
+});
+
+test("times from the stay use the nearest one, in the same city", () => {
+  const nearBelem = { lat: 38.6975, lon: -9.2063 };
+  const found = logic.fromStay(withStays(), nearBelem);
+
+  assert.equal(found.stay.name, "Alfama flat");
+  // About 6.8 km in a straight line: longer on foot, faster by car.
+  assert.ok(found.walk.metres > 8000 && found.walk.metres < 9500);
+  assert.ok(found.walk.minutes > found.transit.minutes);
+  assert.ok(found.transit.minutes > found.car.minutes);
+});
+
+test("the estimates match the server's", () => {
+  // routing.estimate("walk", ...) for 1 km straight: 1300 m, 17 min.
+  const a = { lat: 0, lon: 0 };
+  const b = { lat: 0.008993, lon: 0 };
+  assert.deepEqual(logic.travelEstimate("walk", a, b), { minutes: 17, metres: 1300 });
+  assert.deepEqual(logic.travelEstimate("car", a, b), { minutes: 8, metres: 1400 });
+  assert.deepEqual(logic.travelEstimate("transit", a, a), { minutes: 0, metres: 0 });
+});
+
+test("no stay with a position means no times", () => {
+  assert.equal(logic.fromStay({ trips: [{ id: 1, stays: [{ lat: null, lon: null }] }] }, { lat: 1, lon: 1 }), null);
+  assert.equal(logic.fromStay(null, { lat: 1, lon: 1 }), null);
+});

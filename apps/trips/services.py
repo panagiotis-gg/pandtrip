@@ -299,3 +299,46 @@ def set_share_places(actor, trip, *, on):
     membership.share_places = on
     membership.save(update_fields=["share_places"])
     return membership
+
+
+STAY_FIELDS = ["stay_name", "stay_lat", "stay_lon"]
+
+
+@transaction.atomic
+def set_stay(actor, stop, *, name, lat, lon):
+    """Where the group sleeps in this city. Any editor can set it; it's the same for everyone."""
+    _require_editor(actor, stop.trip)
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise TripError(_("That position isn't on the map."))
+    stop = TripCity.objects.select_for_update().get(pk=stop.pk)
+    before = snapshot(stop, STAY_FIELDS)
+    stop.stay_name = name.strip()[:200]
+    stop.stay_lat, stop.stay_lon = lat, lon
+    stop.save(update_fields=STAY_FIELDS)
+    record(
+        actor=actor,
+        entity=stop,
+        trip_id=stop.trip_id,
+        action=ChangeLog.Action.UPDATE,
+        before=before,
+        after=snapshot(stop, STAY_FIELDS),
+    )
+    return stop
+
+
+@transaction.atomic
+def clear_stay(actor, stop):
+    _require_editor(actor, stop.trip)
+    stop = TripCity.objects.select_for_update().get(pk=stop.pk)
+    before = snapshot(stop, STAY_FIELDS)
+    stop.stay_name, stop.stay_lat, stop.stay_lon = "", None, None
+    stop.save(update_fields=STAY_FIELDS)
+    record(
+        actor=actor,
+        entity=stop,
+        trip_id=stop.trip_id,
+        action=ChangeLog.Action.UPDATE,
+        before=before,
+        after=snapshot(stop, STAY_FIELDS),
+    )
+    return stop

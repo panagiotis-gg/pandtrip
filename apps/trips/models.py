@@ -67,6 +67,10 @@ class TripCity(models.Model):
     ends_on = models.DateField(_("until"))
     # When the person said they'd downloaded this city in Google Maps, for offline directions.
     offline_map_at = models.DateTimeField(null=True, blank=True)
+    # Where the group sleeps in this city: the hotel or apartment distances on the map start from.
+    stay_name = models.CharField(_("where you stay"), max_length=200, blank=True)
+    stay_lat = models.FloatField(null=True, blank=True)
+    stay_lon = models.FloatField(null=True, blank=True)
     version = models.PositiveIntegerField(default=1)
 
     class Meta:
@@ -76,10 +80,19 @@ class TripCity(models.Model):
                 condition=models.Q(ends_on__gte=models.F("starts_on")),
                 name="trip_city_ends_after_it_starts",
             ),
+            models.CheckConstraint(
+                condition=(models.Q(stay_lat__isnull=True) & models.Q(stay_lon__isnull=True))
+                | models.Q(stay_lat__range=(-90, 90), stay_lon__range=(-180, 180)),
+                name="trip_city_stay_valid",
+            ),
         ]
 
     def __str__(self):
         return f"{self.city} in {self.trip}"
+
+    @property
+    def has_stay(self):
+        return self.stay_lat is not None and self.stay_lon is not None
 
 
 class TripMember(models.Model):

@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -13,8 +13,9 @@ from django.utils.translation import get_language, ngettext
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
+from apps.core import throttle
 from apps.core.text import search_key
-from apps.places import ratings, wiki
+from apps.places import maplinks, ratings, wiki
 from apps.places import services as place_services
 from apps.places.models import SavedPlace
 from apps.places.selectors import saved_places_for
@@ -810,3 +811,66 @@ def shared_place_save(request, pk, saved_pk):
     mine, _created = place_services.save_copy(request.user, saved)
     messages.success(request, _("Saved to your places."))
     return redirect("places:detail", pk=mine.pk)
+
+
+# Where the group stays in each city
+
+
+LINK_READS_PER_MINUTE = 10
+
+
+def _stay_point(request):
+    """The stay's position: numbers from the map, or a Google Maps link or typed numbers."""
+    if request.POST.get("lat") and request.POST.get("lon"):
+        try:
+            return float(request.POST["lat"]), float(request.POST["lon"])
+        except ValueError as error:
+            raise place_services.PlaceError(_("That position isn't on the map.")) from error
+    text = request.POST.get("location", "")[:2000].strip()
+    if not text:
+        raise place_services.PlaceError(_("Paste a Google Maps link, or the numbers of the spot."))
+    if maplinks.find_link(text):
+        key = f"link:{request.user.pk}"
+        if not throttle.allow(key, limit=LINK_READS_PER_MINUTE, window_seconds=60):
+            busy = _("Too many tries in a short time. Please wait a minute.")
+            raise place_services.PlaceError(busy)
+        try:
+            found = maplinks.position(text)
+        except maplinks.Unavailable as error:
+            raise place_services.PlaceError(
+                _("That link couldn't be opened just now. Try again, or copy the numbers instead.")
+            ) from error
+        if found:
+            return found
+    return place_services.parse_coordinates(text)
+
+
+@login_required
+@require_POST
+def stop_stay(request, pk, stop_pk):
+    """Set or clear where the group stays in a city, from the map or from the city's page."""
+    trip = _editable_trip(request.user, pk)
+    stop = get_object_or_404(selectors.stops_of(trip), pk=stop_pk)
+    from_map = request.POST.get("via") == "map"
+    try:
+        if request.POST.get("clear") == "1":
+            services.clear_stay(request.user, stop)
+            done = _("Stay removed.")
+        else:
+            renaming = stop.has_stay and not (
+                request.POST.get("location", "").strip() or request.POST.get("lat")
+            )
+            lat, lon = (stop.stay_lat, stop.stay_lon) if renaming else _stay_point(request)
+            services.set_stay(
+                request.user, stop, name=request.POST.get("name", ""), lat=lat, lon=lon
+            )
+            done = _("Stay saved for %(city)s.") % {"city": stop.city.display_name}
+    except (place_services.PlaceError, services.TripError) as error:
+        if from_map:
+            return JsonResponse({"error": str(error)})
+        messages.error(request, str(error))
+        return redirect("trips:stop_edit", pk=trip.pk, stop_pk=stop.pk)
+    if from_map:
+        return JsonResponse({"ok": True, "stop_id": stop.pk, "message": done})
+    messages.success(request, done)
+    return redirect("trips:stop_edit", pk=trip.pk, stop_pk=stop.pk)

@@ -42,6 +42,7 @@
           <span class="text-break">
             <span class="app-row-title">{{ stop.city.display_name }}{% if stop.city.country %}, {{ stop.city.country }}{% endif %}</span>
             <span class="small text-body-secondary">{{ stop.starts_on|date:"j M" }} – {{ stop.ends_on|date:"j M Y" }}</span>
+            {% if stop.has_stay %}<span class="small d-block"><span aria-hidden="true">⌂</span> {{ stop.stay_name|default:_("Your stay") }}</span>{% elif membership.can_edit %}<span class="small d-block text-primary">{% translate "Add where you stay" %}</span>{% endif %}
           </span>
       {% if membership.can_edit %}</a>{% else %}</div>{% endif %}
     {% endfor %}
