@@ -2069,3 +2069,106 @@ body.has-sheet {
   height: 1.1rem;
   border-width: 2px;
 }
+
+/* The panda: the app's icon, shown while something loads and when a swipe is about to act. */
+.app-panda {
+  display: inline-block;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  vertical-align: middle;
+  background: #1b2f4a url("../icons/icon-192.png") center / cover no-repeat;
+  border-radius: 24%;
+  box-shadow: 0 6px 18px rgb(27 47 74 / 25%);
+}
+
+.app-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.app-loading .app-panda,
+.app-loader .app-panda {
+  animation: app-panda-bob 1.1s ease-in-out infinite;
+}
+
+@keyframes app-panda-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+
+  50% {
+    transform: translateY(-8px) rotate(-4deg);
+  }
+}
+
+/* Over the whole screen while the next page is on its way; shown only after a short wait. */
+.app-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  visibility: hidden;
+  background: rgb(244 243 239 / 55%);
+  opacity: 0;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+
+.app-loader .app-panda {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+html.is-loading .app-loader {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+/* Swiping a row far enough: the panda pops up beside what will happen. It comes first, so a long
+   label on the left-hand swipe stays in view. */
+.app-swipe-under {
+  gap: 0.6rem;
+}
+
+.app-swipe-under::before {
+  display: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  content: "";
+  background: #1b2f4a url("../icons/icon-192.png") center / cover no-repeat;
+  border-radius: 24%;
+}
+
+.app-swipe.is-right .app-swipe-under {
+  justify-content: flex-start;
+}
+
+.app-swipe.is-armed .app-swipe-under::before {
+  display: block;
+  animation: app-panda-pop 0.25s ease-out;
+}
+
+@keyframes app-panda-pop {
+  from {
+    transform: scale(0.3);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-loading .app-panda,
+  .app-loader .app-panda,
+  .app-swipe-under::before {
+    animation: none !important;
+  }
+}

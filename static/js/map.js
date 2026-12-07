@@ -600,7 +600,7 @@
       show(cards.get(place.id));
       return holder;
     }
-    holder.append(el("p", { class: "app-sheet-text", text: t.loading }));
+    holder.append(el("p", { class: "app-sheet-text app-loading" }, el("span", { class: "app-panda", "aria-hidden": "true" }), t.loading));
     fetch(`${place.url}card/`, { credentials: "same-origin" })
       .then((response) => (response.ok ? response.text() : ""))
       .then((html) => {

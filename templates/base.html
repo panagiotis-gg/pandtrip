@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#f4f3ef">
   <meta name="color-scheme" content="light">
   <link rel="manifest" href="{% url 'manifest' %}">
-  <link rel="icon" href="{% static 'icons/icon-192.png' %}">
+  <link rel="icon" href="{% static 'icons/favicon-64.png' %}">
   <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -40,5 +40,6 @@
     {% block content %}{% endblock %}
   </main>
   {% if user.is_authenticated %}{% include "_tabs.html" %}{% endif %}
+  <div class="app-loader" aria-hidden="true"><span class="app-panda"></span></div>
 </body>
 </html>

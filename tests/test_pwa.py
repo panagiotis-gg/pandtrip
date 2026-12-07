@@ -175,3 +175,14 @@ def test_the_offline_cache_is_named_after_the_files_it_keeps(client, db):
 
     assert re.search(r'const CACHE = "static-[0-9a-f]{12}";', script)
     assert '"/static/js/today.js",' in script
+
+
+def test_the_panda_loader_is_on_every_page_and_cached_offline(owner_client):
+    from apps.core.views import OFFLINE_FILES
+
+    page = owner_client.get(reverse("trips:list")).content.decode()
+
+    assert 'class="app-loader"' in page
+    assert "icons/favicon-64.png" in page
+    # The loader draws the icon from the stylesheet, so the icon must be kept for offline use.
+    assert "icons/icon-192.png" in OFFLINE_FILES

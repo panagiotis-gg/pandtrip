@@ -630,7 +630,11 @@
     ]);
     const content = [statusBar(snapshot, waiting.length), conflictList(conflicts)];
     if (!snapshot) {
-      content.push(el("p", { class: "app-empty", text: navigator.onLine ? t.loading : t.never_synced }));
+      content.push(
+        navigator.onLine
+          ? el("p", { class: "app-empty app-loading" }, el("span", { class: "app-panda", "aria-hidden": "true" }), t.loading)
+          : el("p", { class: "app-empty", text: t.never_synced }),
+      );
     } else {
       chosen = chosen || logic.chooseDay(snapshot, localDate());
       const trip = chosen && snapshot.trips.find((entry) => entry.id === chosen.tripId);

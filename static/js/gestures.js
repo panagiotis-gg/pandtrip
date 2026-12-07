@@ -62,6 +62,7 @@
     const form = selector && document.querySelector(selector);
     if (!form) return false;
     if (form.tagName === "A") {
+      window.appLoader?.show();
       window.location.assign(form.href);
       return true;
     }
@@ -129,6 +130,7 @@
         if (target) {
           pager.style.transform = `translateX(${dx > 0 ? 40 : -40}%)`;
           pager.style.opacity = "0";
+          window.appLoader?.show();
           window.location.assign(target);
           return;
         }

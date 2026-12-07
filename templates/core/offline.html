@@ -12,6 +12,7 @@
 </head>
 <body>
   <main class="container app-main">
+    <p class="mt-3"><span class="app-panda" aria-hidden="true"></span></p>
     <h1 class="h4">{% translate "You're offline" %}</h1>
     <p class="text-body-secondary">{% translate "This page needs a connection. Your plan, saved places and pins are on the Today screen." %}</p>
     <a class="btn btn-primary w-100 mb-2" href="{% url 'travel:today' %}">{% translate "Open Today" %}</a>

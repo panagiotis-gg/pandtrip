@@ -6,6 +6,6 @@
   {# No trip data here: today.js draws it from the phone's copy, online or offline. #}
   {{ text|json_script:"today-text" }}
   <div id="today-alert" class="alert alert-warning" role="alert" hidden></div>
-  <div id="today" aria-live="polite"><p class="app-empty">{% translate "Getting your trips…" %}</p></div>
+  <div id="today" aria-live="polite"><p class="app-empty app-loading"><span class="app-panda" aria-hidden="true"></span>{% translate "Getting your trips…" %}</p></div>
   <noscript><p class="app-empty">{% translate "The travel day needs scripts turned on." %}</p></noscript>
 {% endblock %}

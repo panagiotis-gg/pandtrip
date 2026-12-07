@@ -51,3 +51,47 @@ document.addEventListener("change", (event) => {
   const form = event.target.closest("form[data-autosubmit]");
   if (form) form.requestSubmit();
 });
+
+// The panda shows while the next page or a tapped action is on its way. It waits a moment first,
+// so quick answers don't flash it, and leaves when the page is back (also from the back button).
+const appLoader = (() => {
+  const LOADER_DELAY_MS = 300;
+  let timer = null;
+  const show = (stillWanted = () => true) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (stillWanted()) document.documentElement.classList.add("is-loading");
+    }, LOADER_DELAY_MS);
+  };
+  const hide = () => {
+    clearTimeout(timer);
+    document.documentElement.classList.remove("is-loading");
+  };
+  return { show, hide };
+})();
+window.appLoader = appLoader;
+window.addEventListener("pageshow", appLoader.hide);
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[href]");
+  if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (link.target || link.hasAttribute("download") || link.hasAttribute("data-sheet-open")) return;
+  const url = new URL(link.href, window.location.href);
+  if (url.origin !== window.location.origin) return;
+  // A link to a part of the same page doesn't load anything.
+  if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+  appLoader.show(() => !event.defaultPrevented);
+});
+
+document.addEventListener("submit", (event) => {
+  const form = event.target;
+  if (form.target) return;
+  appLoader.show(() => !event.defaultPrevented);
+});
+
+// Actions that update part of the page (htmx) and were started by a tap.
+document.body.addEventListener("htmx:beforeRequest", (event) => {
+  const kind = event.detail.requestConfig?.triggeringEvent?.type;
+  if (kind === "click" || kind === "submit") appLoader.show();
+});
+document.body.addEventListener("htmx:afterRequest", appLoader.hide);
