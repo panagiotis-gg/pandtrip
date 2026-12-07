@@ -16,6 +16,16 @@ def trips_for(user):
     )
 
 
+def with_dates(trip):
+    """A trip with its first and last day, read without checking who asks: only for the page a
+    shared invitation link opens, which shows just the name, dates and owner."""
+    return (
+        Trip.objects.filter(pk=trip.pk)
+        .annotate(starts_on=Min("stops__starts_on"), ends_on=Max("stops__ends_on"))
+        .get()
+    )
+
+
 def trip_for(user, pk):
     """One of the user's trips, or 404, so other people's trips look like they don't exist."""
     return get_object_or_404(trips_for(user), pk=pk)

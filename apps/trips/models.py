@@ -52,6 +52,9 @@ class Trip(models.Model):
     # can't overwrite a newer change without noticing.
     version = models.PositiveIntegerField(default=1)
     deleted_at = models.DateTimeField(null=True, blank=True)
+    # The secret part of the link the owner shares to let people join. Making a new one makes the
+    # old link stop working.
+    invite_token = models.CharField(max_length=43, unique=True, null=True, blank=True)
 
     def __str__(self):
         return self.name

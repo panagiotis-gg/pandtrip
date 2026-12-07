@@ -103,16 +103,43 @@
     </section>
   {% endif %}
 
-  <h2 class="h6">{% translate "People" %}</h2>
+  <h2 class="h6" id="people">{% translate "People" %}</h2>
   <div class="app-group">
     {% for member in members %}
       <div class="app-link-row">
-        <span class="text-break">{{ member.user.display_name }}{% if member.user == user %} ({% translate "you" %}){% endif %}</span>
-        <span class="small text-body-secondary">{{ member.get_role_display }}</span>
+        <span class="text-break">{{ member.user.display_name }}{% if member.user == user %} ({% translate "you" %}){% endif %}
+          <span class="small text-body-secondary d-block">{{ member.get_role_display }}</span>
+        </span>
+        {% if membership.is_owner and not member.is_owner %}
+          <form method="post" action="{% url 'trips:member_remove' trip.pk member.pk %}"
+                data-confirm="{% blocktranslate with name=member.user.display_name %}Remove {{ name }} from the trip? They won't see it any more.{% endblocktranslate %}">
+            {% csrf_token %}
+            <button class="app-pill app-pill-danger" type="submit" aria-label="{% blocktranslate with name=member.user.display_name %}Remove {{ name }} from the trip{% endblocktranslate %}">{% translate "Remove" %}</button>
+          </form>
+        {% endif %}
       </div>
     {% endfor %}
   </div>
-  <p class="small text-body-secondary px-1">{% translate "Inviting companions comes in a later version." %}</p>
+  {% if invite_url %}
+    <section class="app-card mb-3">
+      <h3 class="h6 mt-0">{% translate "Invite people" %}</h3>
+      <p class="small mb-2">{% translate "Send this link to people who have an account. When they open it and join, they can see and change the whole trip." %}</p>
+      <input class="form-control form-control-sm mb-2" type="text" readonly value="{{ invite_url }}" aria-label="{% translate 'Invitation link' %}" id="invite-link">
+      <div class="d-flex gap-2 mb-2">
+        <button class="btn btn-primary btn-sm flex-fill" type="button" data-share-url="{{ invite_url }}" data-share-title="{{ trip.name }}" data-copied="{% translate 'Link copied' %}">{% translate "Share link" %}</button>
+      </div>
+      <form method="post" action="{% url 'trips:invite_renew' trip.pk %}" data-confirm="{% translate 'Make a new link? The old one will stop working, but people who already joined stay on the trip.' %}">
+        {% csrf_token %}
+        <button class="btn btn-link btn-sm px-0" type="submit">{% translate "Make a new link" %}</button>
+      </form>
+    </section>
+  {% endif %}
+  {% if not membership.is_owner %}
+    <form class="mb-3" method="post" action="{% url 'trips:leave' trip.pk %}" data-confirm="{% translate 'Leave this trip? You will need a new invitation to come back.' %}">
+      {% csrf_token %}
+      <button class="btn btn-outline-danger btn-sm w-100" type="submit">{% translate "Leave trip" %}</button>
+    </form>
+  {% endif %}
 
   {% if membership.can_edit or membership.is_owner %}
     <div class="app-group">

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Join a trip" %}{% endblock %}
+{% block content %}
+  <header class="app-title-bar">
+    <h1 class="app-title">{% translate "Join a trip" %}</h1>
+  </header>
+  <section class="app-card mb-3">
+    <p class="app-eyebrow mb-1">{% blocktranslate with name=owner.display_name %}{{ name }} invited you to{% endblocktranslate %}</p>
+    <h2 class="h4 text-break mb-1">{{ trip.name }}</h2>
+    {% if trip.starts_on %}<p class="text-body-secondary mb-1">{{ trip.starts_on|date:"j M Y" }} – {{ trip.ends_on|date:"j M Y" }}</p>{% endif %}
+    <p class="small text-body-secondary mb-0">{% blocktranslate count count=people %}{{ count }} person on the trip{% plural %}{{ count }} people on the trip{% endblocktranslate %}</p>
+  </section>
+  <p class="small text-body-secondary">{% translate "Once you join, you can see the whole plan and change it, like everyone else on the trip." %}</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn btn-primary w-100 mb-2" type="submit">{% translate "Join the trip" %}</button>
+    <a class="btn btn-outline-secondary w-100" href="{% url 'trips:list' %}">{% translate "Not now" %}</a>
+  </form>
+{% endblock %}

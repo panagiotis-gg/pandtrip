@@ -1629,3 +1629,100 @@ msgstr "Ένα μέρος, πτήση, τρένο, πλοίο ή λεωφορε�
 
 msgid "Another stop on this trip"
 msgstr "Άλλη στάση σε αυτό το ταξίδι"
+
+msgid "Join a trip"
+msgstr "Συμμετοχή σε ταξίδι"
+
+msgid "%(name)s invited you to"
+msgstr "Ο/Η %(name)s σας προσκάλεσε στο"
+
+msgid ""
+"Once you join, you can see the whole plan and change it, like everyone else "
+"on the trip."
+msgstr ""
+"Μόλις μπείτε, βλέπετε όλο το πρόγραμμα και μπορείτε να το αλλάζετε, όπως "
+"όλοι στο ταξίδι."
+
+msgid "Join the trip"
+msgstr "Συμμετοχή στο ταξίδι"
+
+msgid "Not now"
+msgstr "Όχι τώρα"
+
+msgid "This link doesn't work"
+msgstr "Ο σύνδεσμος δεν λειτουργεί"
+
+msgid "This invitation link doesn't work any more. Ask for a new one."
+msgstr "Αυτός ο σύνδεσμος πρόσκλησης δεν λειτουργεί πια. Ζητήστε έναν νέο."
+
+msgid "Your trips"
+msgstr "Τα ταξίδια σας"
+
+msgid "Remove %(name)s from the trip? They won't see it any more."
+msgstr "Αφαίρεση του/της %(name)s από το ταξίδι; Δεν θα το βλέπει πια."
+
+msgid "Remove %(name)s from the trip"
+msgstr "Αφαίρεση του/της %(name)s από το ταξίδι"
+
+msgid "Invite people"
+msgstr "Πρόσκληση ατόμων"
+
+msgid ""
+"Send this link to people who have an account. When they open it and join, "
+"they can see and change the whole trip."
+msgstr ""
+"Στείλτε αυτόν τον σύνδεσμο σε άτομα που έχουν λογαριασμό. Όταν τον ανοίξουν "
+"και μπουν, θα βλέπουν και θα αλλάζουν όλο το ταξίδι."
+
+msgid "Invitation link"
+msgstr "Σύνδεσμος πρόσκλησης"
+
+msgid "Link copied"
+msgstr "Ο σύνδεσμος αντιγράφηκε"
+
+msgid "Share link"
+msgstr "Κοινοποίηση συνδέσμου"
+
+msgid ""
+"Make a new link? The old one will stop working, but people who already "
+"joined stay on the trip."
+msgstr ""
+"Νέος σύνδεσμος; Ο παλιός θα σταματήσει να λειτουργεί, αλλά όσοι έχουν ήδη "
+"μπει μένουν στο ταξίδι."
+
+msgid "Make a new link"
+msgstr "Νέος σύνδεσμος"
+
+msgid "Leave this trip? You will need a new invitation to come back."
+msgstr ""
+"Αποχώρηση από το ταξίδι; Θα χρειαστείτε νέα πρόσκληση για να επιστρέψετε."
+
+msgid "Leave trip"
+msgstr "Αποχώρηση από το ταξίδι"
+
+msgid "You joined the trip."
+msgstr "Μπήκατε στο ταξίδι."
+
+msgid "New link made. The old one doesn't work any more."
+msgstr "Φτιάχτηκε νέος σύνδεσμος. Ο παλιός δεν λειτουργεί πια."
+
+msgid "%(name)s was removed from the trip."
+msgstr "Ο/Η %(name)s αφαιρέθηκε από το ταξίδι."
+
+msgid "You left the trip."
+msgstr "Αποχωρήσατε από το ταξίδι."
+
+msgid "That person isn't part of this trip any more."
+msgstr "Αυτό το άτομο δεν είναι πια στο ταξίδι."
+
+msgid "The trip's owner can't be removed."
+msgstr "Ο κάτοχος του ταξιδιού δεν μπορεί να αφαιρεθεί."
+
+msgid "The owner can't leave the trip. Delete it instead."
+msgstr ""
+"Ο κάτοχος δεν μπορεί να αποχωρήσει από το ταξίδι. Μπορείτε να το διαγράψετε."
+
+msgid "%(count)s person on the trip"
+msgid_plural "%(count)s people on the trip"
+msgstr[0] "%(count)s άτομο στο ταξίδι"
+msgstr[1] "%(count)s άτομα στο ταξίδι"

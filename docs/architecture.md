@@ -88,7 +88,7 @@ supports moving around a city.
 1. **Collect, at any time.** Import from Google Takeout and review uncertain matches, or save places
    by hand or from highlights. Every place starts as `want`.
 2. **Create a trip.** Name, cities and dates. The app downloads those cities' data, reminds the user to
-   download them in Google Maps, offers the morning summary, and later invites companions.
+   download them in Google Maps, offers the morning summary, and lets the owner invite companions with a link.
 3. **Plan each day.** Unscheduled saved places near the route are highlighted. Places are dragged into
    time slots. Each leg gets a mode and preference, with time, distance and cost where known. Closed
    places, tight transfers and overlaps are flagged.
@@ -163,7 +163,8 @@ City               id, name_el, name_en, country, transit_data_available
 Trip               id, name, created_by, nearby_summary_on, version
 TripCity           trip, city, starts_on, ends_on, offline_downloaded_at
 TripMember         trip, user, role(owner|editor|viewer), joined_at, left_at
-TripInvitation     trip, invited_by, email, token_hash, status, expires_at   -- R2
+Trip.invite_token  one shared link per trip; opening it signed in and tapping Join makes an editor;
+                   the owner can make a new link (the old one stops) or remove people
 Day                trip, date
 ItineraryItem      id, day, place, starts_at, ends_at, status(planned|done|skipped|moved),
                    client_id UNIQUE NULL, version

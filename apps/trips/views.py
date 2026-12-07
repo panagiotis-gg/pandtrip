@@ -77,12 +77,18 @@ def trip_new(request):
 @login_required
 def trip_detail(request, pk):
     trip = selectors.trip_for(request.user, pk)
+    membership = selectors.membership_of(request.user, trip)
+    invite_url = None
+    if membership.is_owner:
+        token = services.invite_token(request.user, trip)
+        invite_url = request.build_absolute_uri(reverse("trips:join", args=[token]))
     return render(
         request,
         "trips/detail.html",
         {
             "trip": trip,
-            "membership": selectors.membership_of(request.user, trip),
+            "membership": membership,
+            "invite_url": invite_url,
             "stops": selectors.stops_of(trip),
             "members": selectors.active_members(trip),
             "days": _plan_overview(trip),
@@ -617,3 +623,77 @@ def morning_summary(request, pk):
     services.set_morning_summary(request.user, trip, on=on)
     messages.success(request, _("Morning summary on.") if on else _("Morning summary off."))
     return redirect("trips:detail", pk=trip.pk)
+
+
+# Inviting people
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def trip_join(request, token):
+    """Where the shared link leads. Someone signed out signs in first and comes back here."""
+    trip = services.trip_for_invite(token)
+    if trip is None:
+        return render(request, "trips/join_invalid.html", status=404)
+    if selectors.membership_of(request.user, trip):
+        return redirect("trips:detail", pk=trip.pk)
+    if request.method == "POST":
+        try:
+            trip, joined = services.join_trip(request.user, token)
+        except services.TripError:
+            return render(request, "trips/join_invalid.html", status=404)
+        if joined:
+            messages.success(request, _("You joined the trip."))
+        return redirect("trips:detail", pk=trip.pk)
+    return render(
+        request,
+        "trips/join.html",
+        {
+            "trip": selectors.with_dates(trip),
+            "owner": trip.created_by,
+            "people": selectors.active_members(trip).count(),
+        },
+    )
+
+
+@login_required
+@require_POST
+def invite_renew(request, pk):
+    trip = selectors.trip_for(request.user, pk)
+    try:
+        services.renew_invite_token(request.user, trip)
+    except services.TripError as error:
+        raise PermissionDenied(str(error)) from error
+    messages.success(request, _("New link made. The old one doesn't work any more."))
+    return redirect(reverse("trips:detail", args=[trip.pk]) + "#people")
+
+
+@login_required
+@require_POST
+def member_remove(request, pk, member_pk):
+    trip = selectors.trip_for(request.user, pk)
+    if not selectors.membership_of(request.user, trip).is_owner:
+        raise PermissionDenied
+    try:
+        member = services.remove_member(request.user, trip, member_pk)
+    except services.TripError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(
+            request,
+            _("%(name)s was removed from the trip.") % {"name": member.user.display_name},
+        )
+    return redirect(reverse("trips:detail", args=[trip.pk]) + "#people")
+
+
+@login_required
+@require_POST
+def trip_leave(request, pk):
+    trip = selectors.trip_for(request.user, pk)
+    try:
+        services.leave_trip(request.user, trip)
+    except services.TripError as error:
+        messages.error(request, str(error))
+        return redirect("trips:detail", pk=trip.pk)
+    messages.success(request, _("You left the trip."))
+    return redirect("trips:list")

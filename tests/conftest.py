@@ -59,7 +59,7 @@ def trip(make_trip):
 
 @pytest.fixture
 def add_member(trip):
-    """Adds someone to the trip directly. Invitations arrive in release 2."""
+    """Adds someone to the trip directly, without the invitation link."""
 
     def add(person, role):
         return TripMember.objects.create(trip=trip, user=person, role=role)

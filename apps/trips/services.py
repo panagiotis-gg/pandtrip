@@ -1,7 +1,9 @@
 """Every change to a trip goes through here: permission, version check, and change history in one
 transaction."""
 
-from django.db import transaction
+import secrets
+
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -194,3 +196,98 @@ def set_morning_summary(actor, trip, *, on):
     membership.morning_summary = on
     membership.save(update_fields=["morning_summary"])
     return membership
+
+
+# Inviting people. The owner shares a link; anyone with an account who opens it and taps Join
+# becomes an editor of the trip, and keeps that until they leave or the owner removes them.
+
+MEMBER_FIELDS = ["user", "role"]
+
+
+def _new_token():
+    return secrets.token_urlsafe(32)
+
+
+@transaction.atomic
+def invite_token(actor, trip):
+    """The trip's current invitation link, made the first time the owner asks for it."""
+    _require_owner(actor, trip)
+    trip = Trip.objects.select_for_update().get(pk=trip.pk)
+    if not trip.invite_token:
+        trip.invite_token = _new_token()
+        trip.save(update_fields=["invite_token"])
+    return trip.invite_token
+
+
+@transaction.atomic
+def renew_invite_token(actor, trip):
+    """A new link; the old one stops working, for when it reached the wrong people."""
+    _require_owner(actor, trip)
+    trip = Trip.objects.select_for_update().get(pk=trip.pk)
+    trip.invite_token = _new_token()
+    trip.save(update_fields=["invite_token"])
+    return trip.invite_token
+
+
+def trip_for_invite(token):
+    """The trip a link leads to, or None when the link is wrong, replaced, or the trip deleted."""
+    if not token:
+        return None
+    return Trip.objects.filter(invite_token=token, deleted_at__isnull=True).first()
+
+
+@transaction.atomic
+def join_trip(user, token):
+    """Returns the trip and whether the person just joined (False when already part of it)."""
+    trip = trip_for_invite(token)
+    if trip is None:
+        raise TripError(_("This invitation link doesn't work any more. Ask for a new one."))
+    if trip.members.filter(user=user, left_at__isnull=True).exists():
+        return trip, False
+    try:
+        with transaction.atomic():
+            member = TripMember.objects.create(trip=trip, user=user, role=TripMember.Role.EDITOR)
+    except IntegrityError:
+        # The same person tapped Join twice at once.
+        return trip, False
+    record(
+        actor=user,
+        entity=member,
+        trip_id=trip.pk,
+        action=ChangeLog.Action.CREATE,
+        after=snapshot(member, MEMBER_FIELDS),
+    )
+    return trip, True
+
+
+def _end_membership(actor, member):
+    member.left_at = timezone.now()
+    member.morning_summary = False
+    member.save(update_fields=["left_at", "morning_summary"])
+    record(
+        actor=actor,
+        entity=member,
+        trip_id=member.trip_id,
+        action=ChangeLog.Action.DELETE,
+        before=snapshot(member, MEMBER_FIELDS),
+    )
+
+
+@transaction.atomic
+def remove_member(actor, trip, member_pk):
+    _require_owner(actor, trip)
+    member = trip.members.filter(pk=member_pk, left_at__isnull=True).first()
+    if member is None:
+        raise TripError(_("That person isn't part of this trip any more."))
+    if member.is_owner:
+        raise TripError(_("The trip's owner can't be removed."))
+    _end_membership(actor, member)
+    return member
+
+
+@transaction.atomic
+def leave_trip(actor, trip):
+    member = _membership(actor, trip)
+    if member.is_owner:
+        raise TripError(_("The owner can't leave the trip. Delete it instead."))
+    _end_membership(actor, member)

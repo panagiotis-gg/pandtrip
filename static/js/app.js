@@ -95,3 +95,28 @@ document.body.addEventListener("htmx:beforeRequest", (event) => {
   if (kind === "click" || kind === "submit") appLoader.show();
 });
 document.body.addEventListener("htmx:afterRequest", appLoader.hide);
+
+// Share a link with the phone's share sheet, or copy it where there is none.
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-share-url]");
+  if (!button) return;
+  const url = button.dataset.shareUrl;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: button.dataset.shareTitle || document.title, url });
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    // No clipboard either: select the link so it can be copied by hand.
+    document.getElementById("invite-link")?.select();
+    return;
+  }
+  const label = button.textContent;
+  button.textContent = button.dataset.copied;
+  setTimeout(() => (button.textContent = label), 2000);
+});
