@@ -136,8 +136,8 @@ def _wait_for_turn():
         _last_request = time.monotonic()
 
 
-def _fetch(params, language):
-    url = f"{settings.NOMINATIM_URL}/search?{urllib.parse.urlencode(params)}"
+def _fetch(params, language, endpoint="search"):
+    url = f"{settings.NOMINATIM_URL}/{endpoint}?{urllib.parse.urlencode(params)}"
     # Only web addresses, so a mistyped setting can never make this read a local file.
     if not url.startswith(("https://", "http://")):
         raise SearchUnavailable("NOMINATIM_URL must be an http or https address")
@@ -206,3 +206,46 @@ def search(query, *, near="", language="en", around=None, view=None):
         except KeyError, TypeError, ValueError:
             logger.warning("Skipped a search result that couldn't be read")
     return results
+
+
+def _reverse_raw(lat, lon, language):
+    lat, lon = round(float(lat), 5), round(float(lon), 5)
+    key = f"osm-reverse:{language}:{lat}:{lon}"
+    cached = cache.get(key)
+    if cached is None:
+        cached = _fetch(
+            {
+                "lat": lat,
+                "lon": lon,
+                "format": "jsonv2",
+                "zoom": 18,
+                "addressdetails": 1,
+                "extratags": 1,
+                "namedetails": 1,
+            },
+            language,
+            endpoint="reverse",
+        )
+        cache.set(key, cached, CACHE_SECONDS)
+    return cached if isinstance(cached, dict) and not cached.get("error") else {}
+
+
+def reverse(lat, lon, *, language="en"):
+    """The named place at a spot on the map, such as the café a finger is held on, or None when
+    the spot is only a street or a building with no name. Raises SearchUnavailable."""
+    item = _reverse_raw(lat, lon, language)
+    if not item.get("name"):
+        return None
+    try:
+        return parse(item)
+    except KeyError, TypeError, ValueError:
+        return None
+
+
+def address_at(lat, lon, *, language="en"):
+    """(street address, city, country) at a spot, or blanks when the map can't say."""
+    try:
+        address = _reverse_raw(lat, lon, language).get("address") or {}
+    except SearchUnavailable:
+        address = {}
+    return _street_address(address), _locality(address), address.get("country", "")

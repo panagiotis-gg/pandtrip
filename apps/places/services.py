@@ -114,13 +114,15 @@ def save_sight(user, sight, *, locality):
 
 
 @transaction.atomic
-def add_own_place(user, *, name, category, locality, country, address, note):
+def add_own_place(user, *, name, category, locality, country, address, note, lat=None, lon=None):
     place = Place.objects.create(
         name=name.strip(),
         category=category,
         locality=locality.strip(),
         country=country.strip(),
         address=address.strip(),
+        lat=lat,
+        lon=lon,
         source=Place.Source.OWN,
     )
     saved, _created = _save(user, place, category=category)

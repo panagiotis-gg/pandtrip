@@ -10,7 +10,7 @@
     <button class="btn btn-primary w-100" type="submit">{% if item %}{% translate "Save" %}{% else %}{% translate "Add" %}{% endif %}</button>
   </form>
   {% if item %}
-    <form method="post" action="{% url 'trips:item_remove' trip.pk item.pk %}">
+    <form method="post" action="{% url 'trips:item_remove' trip.pk item.pk %}" data-confirm="{% blocktranslate with name=item.display_name %}Remove {{ name }} from the plan?{% endblocktranslate %}">
       {% csrf_token %}
       <input type="hidden" name="version" value="{{ item.version }}">
       <button class="btn btn-outline-danger w-100" type="submit">{% translate "Remove from the plan" %}</button>

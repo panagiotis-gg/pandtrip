@@ -1,0 +1,4 @@
+{% load i18n %}<form method="post" action="{% url 'trips:item_remove' trip.pk item.pk %}" class="d-inline" data-confirm="{% blocktranslate with name=item.display_name %}Remove {{ name }} from the plan?{% endblocktranslate %}">
+  {% csrf_token %}<input type="hidden" name="version" value="{{ item.version }}">
+  <button class="{% if pill %}app-pill app-pill-danger{% else %}btn btn-sm btn-outline-danger{% endif %}" type="submit" aria-label="{% blocktranslate with name=item.display_name %}Remove {{ name }} from the plan{% endblocktranslate %}">{% translate "Remove" %}</button>
+</form>

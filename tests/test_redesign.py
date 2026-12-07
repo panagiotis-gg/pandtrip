@@ -344,3 +344,116 @@ def test_the_list_shows_nothing_of_another_person_s_places(client, other_user, g
 
     assert f"rating-{pasteis.pk}" not in content
     assert google.call_count == 0
+
+
+# Removing from a day
+
+
+def test_each_stop_and_journey_on_a_day_can_be_removed(owner_client, user, trip, pasteis):
+    stop = itinerary.add_item(
+        user, trip, date=DAY, starts_at=time(9, 0), ends_at=time(10, 0), saved_place=pasteis
+    )
+    journey = flight(user, trip, starts_at=time(18, 0), ends_at=time(20, 0))
+
+    page = owner_client.get(reverse("trips:day", args=[trip.pk, DAY.isoformat()])).content.decode()
+
+    for item in (stop, journey):
+        assert reverse("trips:item_remove", args=[trip.pk, item.pk]) in page
+    assert 'data-confirm="Remove ' in page
+
+    owner_client.post(
+        reverse("trips:item_remove", args=[trip.pk, stop.pk]), {"version": stop.version}
+    )
+    assert list(ItineraryItem.objects.all()) == [journey]
+    pasteis.refresh_from_db()
+    assert pasteis.status == "want"
+
+
+def test_a_viewer_is_not_offered_remove(client, other_user, user, trip, pasteis, add_member):
+    from apps.trips.models import TripMember
+
+    stop = itinerary.add_item(
+        user, trip, date=DAY, starts_at=time(9, 0), ends_at=time(10, 0), saved_place=pasteis
+    )
+    add_member(other_user, TripMember.Role.VIEWER)
+    client.force_login(other_user)
+
+    page = client.get(reverse("trips:day", args=[trip.pk, DAY.isoformat()])).content.decode()
+
+    assert reverse("trips:item_remove", args=[trip.pk, stop.pk]) not in page
+
+
+# Saving a spot on the map as a place to visit
+
+REVERSE_CAFE = {**PASTEIS, "name": "Pastéis de Belém"}
+
+
+def test_the_map_suggests_the_name_of_what_is_at_a_spot(owner_client):
+    with mock.patch("apps.places.osm._fetch", return_value=REVERSE_CAFE) as fetch:
+        data = owner_client.get(
+            reverse("places:whats_here"), {"lat": "38.6975", "lon": "-9.2032"}
+        ).json()
+
+    assert data["name"] == found(PASTEIS).name
+    assert fetch.call_args.kwargs["endpoint"] == "reverse"
+
+
+def test_a_spot_with_no_named_place_suggests_nothing(owner_client):
+    with mock.patch("apps.places.osm._fetch", return_value={"address": {"road": "Rua X"}}):
+        data = owner_client.get(reverse("places:whats_here"), {"lat": "1", "lon": "2"}).json()
+
+    assert data == {"name": ""}
+
+
+def test_keeping_the_suggested_name_saves_the_map_s_place(owner_client, user):
+    with mock.patch("apps.places.osm._fetch", return_value=REVERSE_CAFE):
+        data = owner_client.post(
+            reverse("places:map_add"),
+            {
+                "lat": "38.6975",
+                "lon": "-9.2032",
+                "name": found(PASTEIS).name,
+                "category": "eat",
+                "use_map": "1",
+            },
+        ).json()
+
+    saved = place_services.SavedPlace.objects.get(pk=data["id"])
+    assert (saved.user, saved.status, saved.place.source) == (user, "want", "osm")
+
+
+def test_a_spot_saved_under_its_own_name_keeps_its_position(owner_client, user):
+    answer = {"address": {"road": "Rua X", "city": "Lisboa", "country": "Portugal"}}
+    with mock.patch("apps.places.osm._fetch", return_value=answer):
+        data = owner_client.post(
+            reverse("places:map_add"),
+            {"lat": "38.70", "lon": "-9.14", "name": "Miradouro", "category": "see"},
+        ).json()
+
+    saved = place_services.SavedPlace.objects.get(pk=data["id"])
+    place = saved.place
+    assert (place.name, place.lat, place.lon, place.locality, place.source) == (
+        "Miradouro",
+        38.7,
+        -9.14,
+        "Lisboa",
+        "own",
+    )
+    assert (saved.status, saved.category) == ("want", "see")
+    assert saved.user == user
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"lat": "38.7", "lon": "-9.1", "name": ""},
+        {"lat": "95", "lon": "-9.1", "name": "X"},
+        {"lat": "x", "lon": "-9.1", "name": "X"},
+    ],
+)
+def test_a_spot_without_a_name_or_position_is_not_saved(owner_client, user, data):
+    with mock.patch("apps.places.osm._fetch", return_value={}):
+        answer = owner_client.post(reverse("places:map_add"), data).json()
+
+    assert "error" in answer
+    assert not place_services.SavedPlace.objects.filter(user=user).exists()

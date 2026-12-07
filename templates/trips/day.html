@@ -47,7 +47,7 @@
           <li class="app-transport app-transport-{{ item.kind }}{% if item.status == 'done' %} is-done{% elif item.status == 'skipped' %} is-skipped{% endif %}" id="item-{{ item.pk }}">
             <div class="app-transport-head">
               <span class="app-eyebrow">{{ item.get_kind_display }}{% if item.reference %} · {{ item.reference }}{% endif %}</span>
-              {% if membership.can_edit %}<a class="app-pill" href="{% url 'trips:item_edit' trip.pk item.pk %}">{% translate "Edit" %}</a>{% endif %}
+              {% if membership.can_edit %}<span class="d-flex gap-1"><a class="app-pill" href="{% url 'trips:item_edit' trip.pk item.pk %}">{% translate "Edit" %}</a>{% include "trips/_remove_item.html" with pill=True %}</span>{% endif %}
             </div>
             <p class="app-transport-route">{{ item.origin }} → {{ item.destination }}</p>
             <ol class="app-steps-chain">
@@ -95,6 +95,8 @@
                             <button class="btn btn-sm btn-outline-secondary" type="submit">{% translate "Put back" %}</button>
                           </form>
                         {% endif %}
+                        <a class="btn btn-sm btn-outline-secondary" href="{% url 'trips:item_edit' trip.pk item.pk %}">{% translate "Edit" %}</a>
+                        {% include "trips/_remove_item.html" %}
                       </div>
                     </details>
                   {% endif %}

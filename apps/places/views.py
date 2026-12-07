@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import get_language
@@ -412,6 +412,80 @@ def map_save(request):
             {"error": error or _("That place couldn't be found again. Please search again.")}
         )
     saved, _created = services.save_from_osm(request.user, found)
+    return JsonResponse({"id": saved.pk, "url": reverse("places:detail", args=[saved.pk])})
+
+
+def _point(data):
+    try:
+        lat, lon = float(data.get("lat", "")), float(data.get("lon", ""))
+    except ValueError:
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    return round(lat, 6), round(lon, 6)
+
+
+@login_required
+def whats_here(request):
+    """The named place at a spot held on the map, to suggest a name when saving it."""
+    point = _point(request.GET)
+    if point is None:
+        raise Http404
+    if not _within_limit(request, "search"):
+        return JsonResponse({"name": ""})
+    try:
+        found = osm.reverse(*point, language=get_language())
+    except osm.SearchUnavailable:
+        return JsonResponse({"name": ""})
+    if found is None:
+        return JsonResponse({"name": ""})
+    return JsonResponse(
+        {
+            "name": (found.name_el if get_language() == "el" else found.name_en) or found.name,
+            "category": found.category,
+            "locality": found.locality,
+        }
+    )
+
+
+@login_required
+@require_POST
+def map_add(request):
+    """Save a spot held on the map as a place to visit. When the map knows a named place there and
+    its name was kept, that place is saved, with its hours, photo and description; otherwise the
+    spot is saved by hand under the name given."""
+    point = _point(request.POST)
+    name = request.POST.get("name", "").strip()[:200]
+    category = request.POST.get("category", "")
+    if category not in Category.values:
+        category = Category.OTHER
+    if point is None or not name:
+        return JsonResponse({"error": _("Give the place a name.")})
+    found = None
+    if request.POST.get("use_map") == "1":
+        try:
+            found = osm.reverse(*point, language=get_language())
+        except osm.SearchUnavailable:
+            found = None
+    shown = found and ((found.name_el if get_language() == "el" else found.name_en) or found.name)
+    if found is not None and shown == name:
+        saved, _created = services.save_from_osm(request.user, found)
+        if saved.category != category:
+            saved.category = category
+            saved.save(update_fields=["category"])
+    else:
+        address, locality, country = osm.address_at(*point, language=get_language())
+        saved = services.add_own_place(
+            request.user,
+            name=name,
+            category=category,
+            locality=locality,
+            country=country,
+            address=address,
+            note="",
+            lat=point[0],
+            lon=point[1],
+        )
     return JsonResponse({"id": saved.pk, "url": reverse("places:detail", args=[saved.pk])})
 
 

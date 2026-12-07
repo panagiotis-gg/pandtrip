@@ -29,6 +29,7 @@
   let meMarker = null;
   let draftMarker = null; // where a new pin would go, until a kind is chosen
   let found = null; // a place found on OpenStreetMap, shown but not saved
+  let adding = null; // a spot being saved as a place to visit: { lat, lng, name, category, ... }
   let foundMarker = null;
   let osmResults = null; // { query, view, results, error } from the last map search
   const markers = new Map();
@@ -149,11 +150,12 @@
       foundMarker.remove();
       foundMarker = null;
     }
-    if (draft) {
+    const spot = draft || adding;
+    if (spot) {
       if (!draftMarker) {
-        draftMarker = L.marker(draft, { icon: icon("other", true), interactive: false, keyboard: false }).addTo(map);
+        draftMarker = L.marker(spot, { icon: icon("other", true), interactive: false, keyboard: false }).addTo(map);
       } else {
-        draftMarker.setLatLng(draft);
+        draftMarker.setLatLng(spot);
       }
       draftMarker.setZIndexOffset(2000);
     } else if (draftMarker) {
@@ -185,6 +187,7 @@
     window.appListen?.stop();
     selected = target;
     found = null;
+    adding = null;
     draft = null;
     moving = false;
     renaming = false;
@@ -310,10 +313,121 @@
           ),
         ),
       ),
+      el(
+        "button",
+        { type: "button", class: "app-kind app-kind-wide", onclick: () => startAdding(draft, "") },
+        el("span", { class: "app-marker app-marker-place-see", "aria-hidden": "true" }),
+        el("span", { text: t.place_to_visit }),
+      ),
       button(t.cancel, () => {
         draft = null;
         draw();
       }, "link"),
+    ];
+  }
+
+  // Saving a spot as a place to visit. The map is asked what's there, to suggest its name; if the
+  // name is kept, the map's own place is saved, with its hours, photo and description.
+  function startAdding(point, name) {
+    draft = null;
+    selected = null;
+    found = null;
+    moving = false;
+    adding = { lat: point.lat, lng: point.lng, name, suggested: "", category: "other", looking: navigator.onLine && !name };
+    draw();
+    if (!adding.looking) return;
+    const asked = adding;
+    fetch(`${t.whats_here_url}?${new URLSearchParams({ lat: point.lat, lon: point.lng })}`, { credentials: "same-origin" })
+      .then((response) => (response.ok ? response.json() : {}))
+      .catch(() => ({}))
+      .then((data) => {
+        if (adding !== asked) return;
+        adding.looking = false;
+        adding.redraw = true;
+        if (data.name && !adding.name) {
+          adding.name = data.name;
+          adding.suggested = data.name;
+          if (data.category) adding.category = data.category;
+        }
+        drawSheet();
+      });
+  }
+
+  function sheetAdding() {
+    const input = el("input", { class: "form-control", id: "place-name", maxlength: "200", autocomplete: "off", required: true });
+    input.value = adding.name;
+    input.addEventListener("input", () => {
+      adding.name = input.value;
+    });
+    const note = el("p", { class: "small mt-2 mb-0", role: "status", text: adding.looking ? t.finding : "" });
+    const chips = el(
+      "div",
+      { class: "app-chips mt-2", role: "group", "aria-label": t.category },
+      t.categories.map(([value, label]) =>
+        el("button", {
+          type: "button",
+          class: `app-chip${adding.category === value ? " is-on" : ""}`,
+          "aria-pressed": adding.category === value ? "true" : "false",
+          text: label,
+          onclick: (event) => {
+            adding.category = value;
+            for (const chip of chips.children) {
+              const on = chip === event.currentTarget;
+              chip.classList.toggle("is-on", on);
+              chip.setAttribute("aria-pressed", on ? "true" : "false");
+            }
+          },
+        }),
+      ),
+    );
+    return [
+      el("p", { class: "app-sheet-title", text: t.save_as_place }),
+      el(
+        "form",
+        {
+          class: "app-pin-edit",
+          onsubmit: async (event) => {
+            event.preventDefault();
+            const name = input.value.trim();
+            if (!name) {
+              input.focus();
+              return;
+            }
+            const saveButton = event.target.querySelector('button[type="submit"]');
+            saveButton.disabled = true;
+            note.className = "small text-body-secondary mt-2 mb-0";
+            note.textContent = t.saving;
+            try {
+              const data = await post(t.map_add_url, {
+                lat: adding.lat,
+                lon: adding.lng,
+                name,
+                category: adding.category,
+                use_map: adding.suggested && name === adding.suggested ? "1" : "0",
+              });
+              if (data.error) throw new Error(data.error);
+              await sync.syncNow();
+              if (filter === "pins" || filter === "visited") filter = "all";
+              pick({ type: "place", id: data.id });
+            } catch (error) {
+              saveButton.disabled = false;
+              note.className = "small text-danger mt-2 mb-0";
+              note.textContent = error.message || t.search_failed;
+            }
+          },
+        },
+        el("label", { class: "form-label small", for: "place-name", text: t.place_name }),
+        input,
+        chips,
+        el("div", { class: "app-sheet-actions mt-2" },
+          el("button", { type: "submit", class: "btn btn-primary", text: t.save_place }),
+          button(t.cancel, () => {
+            adding = null;
+            draw();
+          }),
+        ),
+        note,
+      ),
     ];
   }
 
@@ -387,6 +501,7 @@
           moving = false;
           draw();
         }),
+        button(t.save_as_place, () => startAdding(L.latLng(pin.lat, pin.lon), pin.label || "")),
         button(t.remove, async () => {
           if (!window.confirm(t.remove_confirm)) return;
           selected = null;
@@ -501,6 +616,7 @@
     const pin = selected?.type === "pin" && (snapshot?.pins || []).find((p) => p.client_id === selected.id);
     const place = selected?.type === "place" && (snapshot?.places || []).find((p) => p.id === selected.id);
     if (!snapshot) parts = [el("p", { class: "app-sheet-text", text: t.never_synced })];
+    else if (adding) parts = sheetAdding();
     else if (draft) parts = sheetDraft();
     else if (found) parts = sheetFound(found);
     else if (pin) parts = sheetPin(pin);
@@ -508,8 +624,11 @@
     else parts = sheetIdle();
     const open = Boolean(parts && parts.length);
     // Keep the open card in place while the phone's copy refreshes underneath it.
-    const showing = place && !draft && !found ? `place:${place.id}` : "";
-    if (open && showing && sheet.dataset.showing === showing) return;
+    // While a name is being typed, a refresh of the phone's copy mustn't redraw the form under it.
+    if (adding && sheet.dataset.showing === "adding" && !adding.redraw) return;
+    if (adding) adding.redraw = false;
+    const showing = adding ? "adding" : place && !draft && !found ? `place:${place.id}` : "";
+    if (open && showing.startsWith("place:") && sheet.dataset.showing === showing) return;
     sheet.dataset.showing = showing;
     sheet.hidden = !open;
     document.body.classList.toggle("app-map-sheet-open", open);
@@ -560,6 +679,8 @@
       map.setView(point, Math.max(map.getZoom(), 16));
       selected = null;
       moving = false;
+      adding = null;
+      found = null;
       draft = point;
       draw();
     } catch (error) {
@@ -648,6 +769,7 @@
     }
     selected = null;
     draft = null;
+    adding = null;
     moving = false;
     found = result;
     map.setView([result.lat, result.lon], Math.max(map.getZoom(), 16), { animate: false });
@@ -686,6 +808,8 @@
 
   // Touch and hold (or right-click) an empty spot to add a pin there.
   map.on("contextmenu", (event) => {
+    adding = null;
+    found = null;
     selected = null;
     moving = false;
     draft = event.latlng;
@@ -701,6 +825,7 @@
       movePin(selected.id, event.latlng);
       return;
     }
+    if (adding) return; // a half-typed name isn't thrown away by a stray tap
     if (selected || draft || found) {
       selected = null;
       draft = null;

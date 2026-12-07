@@ -11,6 +11,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.places.models import Category
+
 from . import snapshot, sync
 from .models import PushSubscription
 
@@ -219,6 +221,13 @@ def map_text():
         "saving": _("Saving…"),
         "map_search_url": reverse("places:map_search"),
         "map_save_url": reverse("places:map_save"),
+        "map_add_url": reverse("places:map_add"),
+        "whats_here_url": reverse("places:whats_here"),
+        "place_to_visit": _("Place to visit"),
+        "save_as_place": _("Save as a place to visit"),
+        "place_name": _("Name"),
+        "category": _("Category"),
+        "categories": [[value, str(label)] for value, label in Category.choices],
         "link_url": reverse("places:link_position"),
     }
 

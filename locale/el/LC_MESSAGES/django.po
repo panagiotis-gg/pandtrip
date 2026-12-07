@@ -1605,3 +1605,21 @@ msgstr "Η αναζήτηση δεν είναι διαθέσιμη τώρα. Δ�
 
 msgid "Saving…"
 msgstr "Αποθήκευση…"
+
+msgid "Place to visit"
+msgstr "Μέρος για επίσκεψη"
+
+msgid "Save as a place to visit"
+msgstr "Αποθήκευση ως μέρος για επίσκεψη"
+
+msgid "Category"
+msgstr "Κατηγορία"
+
+msgid "Give the place a name."
+msgstr "Δώσε ένα όνομα στο μέρος."
+
+msgid "Remove %(name)s from the plan?"
+msgstr "Να αφαιρεθεί το %(name)s από το πλάνο;"
+
+msgid "Remove %(name)s from the plan"
+msgstr "Αφαίρεση του %(name)s από το πλάνο"
