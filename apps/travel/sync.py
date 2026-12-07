@@ -170,10 +170,38 @@ def _apply(user, op):
         return "applied", _saved_state(saved)
     if kind == "pin_add":
         return "applied", pin_data(_add_pin(user, op))
+    if kind == "pin_update":
+        return "applied", pin_data(_update_pin(user, op))
     if kind == "pin_remove":
         LocationPin.objects.filter(user=user, client_id=_uuid(op.get("client_id"))).delete()
         return "applied", {}
     raise Rejected(_("This change couldn't be read."))
+
+
+def _coordinates(op):
+    try:
+        lat, lon = float(op.get("lat")), float(op.get("lon"))
+    except (TypeError, ValueError) as error:
+        raise Rejected(_("This change couldn't be read.")) from error
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise Rejected(_("This change couldn't be read."))
+    return lat, lon
+
+
+def _update_pin(user, op):
+    """Move, rename or change the kind of a pin. Pins are personal, so the latest change wins."""
+    pin = LocationPin.objects.filter(user=user, client_id=_uuid(op.get("client_id"))).first()
+    if pin is None:
+        raise Rejected(_("That pin is no longer there."))
+    if "lat" in op or "lon" in op:
+        pin.lat, pin.lon = _coordinates(op)
+        pin.accuracy = None
+    if "label" in op:
+        pin.label = _text(op.get("label") or "", 100)
+    if op.get("kind_of_pin") in LocationPin.Kind.values:
+        pin.kind = op["kind_of_pin"]
+    pin.save()
+    return pin
 
 
 def _add_pin(user, op):
@@ -183,12 +211,7 @@ def _add_pin(user, op):
         if existing.user_id != user.pk:
             raise Rejected(_("This change couldn't be read."))
         return existing
-    try:
-        lat, lon = float(op.get("lat")), float(op.get("lon"))
-    except (TypeError, ValueError) as error:
-        raise Rejected(_("This change couldn't be read.")) from error
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-        raise Rejected(_("This change couldn't be read."))
+    lat, lon = _coordinates(op)
     kind = op.get("kind_of_pin") if op.get("kind_of_pin") in LocationPin.Kind.values else "other"
     trip_id = op.get("trip_id")
     trip = None

@@ -4,6 +4,8 @@
 const CACHE = "static-{{ cache_version }}";
 const OFFLINE_URL = "{% url 'offline' %}";
 const TODAY_URL = "{% url 'travel:today' %}";
+// Pages whose HTML holds no one's data, kept so they open without a connection.
+const SHELL_URLS = [TODAY_URL, "{% url 'map' %}"];
 const PRECACHE = [
   OFFLINE_URL,{% for file in offline_files %}
   "{{ file }}",{% endfor %}
@@ -29,19 +31,19 @@ self.addEventListener("activate", (event) => {
 
 // The Today page from the network when possible, kept for next time; the kept one without a
 // connection. A redirect (to log in) is never kept, so the kept page is always the real one.
-function todayPage(event) {
+function shellPage(event, path) {
   return Promise.resolve(event.preloadResponse)
     .then((preloaded) => preloaded || fetch(event.request))
     .then((response) => {
       if (response.ok && !response.redirected) {
         const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(TODAY_URL, copy));
+        caches.open(CACHE).then((cache) => cache.put(path, copy));
         return response;
       }
       if (response.status >= 500) throw new Error("server down");
       return response;
     })
-    .catch(() => caches.match(TODAY_URL).then((kept) => kept || caches.match(OFFLINE_URL)));
+    .catch(() => caches.match(path).then((kept) => kept || caches.match(OFFLINE_URL)));
 }
 
 self.addEventListener("fetch", (event) => {
@@ -50,8 +52,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (request.mode === "navigate") {
-    if (url.origin === self.location.origin && url.pathname === TODAY_URL) {
-      event.respondWith(todayPage(event));
+    if (url.origin === self.location.origin && SHELL_URLS.includes(url.pathname)) {
+      event.respondWith(shellPage(event, url.pathname));
       return;
     }
     // A server error counts too, because the app being down looks the same to whoever needs it.

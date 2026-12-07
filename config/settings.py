@@ -136,6 +136,10 @@ WIKIMEDIA_USER_AGENT = env.str("WIKIMEDIA_USER_AGENT", default=NOMINATIM_USER_AG
 # Optional real routes for walking, cycling and driving. A free key comes from
 # openrouteservice.org; without one, travel times are estimates from distance.
 ORS_API_KEY = env.str("ORS_API_KEY", default="")
+# Optional Google ratings for saved places, from Google's Places API. Each rating looked up is one
+# billable request; Google gives 1,000 a month free, so the whole app stops at this many a day.
+GOOGLE_PLACES_API_KEY = env.str("GOOGLE_PLACES_API_KEY", default="")
+GOOGLE_RATINGS_PER_DAY = env.int("GOOGLE_RATINGS_PER_DAY", default=30)
 
 # Morning summaries by web push. Generate the keys once with `manage.py vapid_keys`. The subject is
 # a way to reach whoever runs the app, as push services ask: "mailto:you@example.com" or a URL.

@@ -1239,3 +1239,290 @@ msgid ""
 msgstr ""
 "Στο Google Maps, πατήστε παρατεταμένα το σημείο και αντιγράψτε τους αριθμούς"
 " που εμφανίζονται. Λειτουργεί και ένας σύνδεσμος Google Maps."
+
+msgid "%(count)s on the map"
+msgstr "%(count)s στον χάρτη"
+
+msgid "%(minutes)s min before"
+msgstr "%(minutes)s λεπ. πριν"
+
+msgid "(estimate)"
+msgstr "(εκτίμηση)"
+
+msgid "A3 4126"
+msgstr "A3 4126"
+
+msgid "Add how long it takes to get there, to see when to leave"
+msgstr "Πρόσθεσε πόση ώρα θέλεις για να φτάσεις, για να δεις πότε να φύγεις"
+
+msgid "Add to %(day)s"
+msgstr "Προσθήκη στην %(day)s"
+
+msgid "Add to a day of %(trip)s"
+msgstr "Βάλ’ το σε μια μέρα του ταξιδιού %(trip)s"
+
+msgid "Added to %(day)s at %(time)s."
+msgstr "Προστέθηκε στην %(day)s, στις %(time)s."
+
+msgid "All"
+msgstr "Όλα"
+
+msgid "Arrives"
+msgstr "Άφιξη"
+
+msgid "At the airport"
+msgstr "Στο αεροδρόμιο"
+
+msgid "At the port"
+msgstr "Στο λιμάνι"
+
+msgid "At the station"
+msgstr "Στον σταθμό"
+
+msgid "Athens"
+msgstr "Αθήνα"
+
+msgid "Choose a flight, train, ferry or coach."
+msgstr "Διάλεξε πτήση, τρένο, πλοίο ή λεωφορείο."
+
+msgid "Close"
+msgstr "Κλείσιμο"
+
+msgid "Coach"
+msgstr "Λεωφορείο"
+
+msgid "Days"
+msgstr "Μέρες"
+
+msgid "Departs"
+msgstr "Αναχώρηση"
+
+msgid "Departure, arrival, and how early to be at the airport"
+msgstr "Αναχώρηση, άφιξη και πόσο νωρίτερα να είσαι στο αεροδρόμιο"
+
+msgid "Departure, arrival, and how early to be there"
+msgstr "Αναχώρηση, άφιξη και πόσο νωρίτερα να είσαι εκεί"
+
+msgid "Drag the pin to the right spot, or tap the map there."
+msgstr "Σύρε την πινέζα στο σωστό σημείο ή πάτησε εκεί στον χάρτη."
+
+msgid "Edit"
+msgstr "Επεξεργασία"
+
+msgid "Ferry"
+msgstr "Πλοίο"
+
+msgid "Flight"
+msgstr "Πτήση"
+
+msgid "Flight, train or ferry"
+msgstr "Πτήση, τρένο ή πλοίο"
+
+msgid "From your previous stop or hotel. The app then says when to leave."
+msgstr ""
+"Από την προηγούμενη στάση ή το ξενοδοχείο. Η εφαρμογή σού λέει τότε πότε να "
+"φύγεις."
+
+msgid ""
+"Google ratings are paused until tomorrow, to stay within the free allowance."
+msgstr ""
+"Οι βαθμολογίες Google σταματούν ως αύριο, για να μείνουμε στο δωρεάν όριο."
+
+msgid "Google rating…"
+msgstr "Βαθμολογία Google…"
+
+msgid "It goes at the day's next free time; you can move it there."
+msgstr ""
+"Μπαίνει στην επόμενη ελεύθερη ώρα της μέρας· μπορείς να το μετακινήσεις "
+"εκεί."
+
+msgid "Kind"
+msgstr "Είδος"
+
+msgid "Leave"
+msgstr "Φεύγεις"
+
+msgid "Leave empty for the usual: 2 hours for flights, 20 minutes for trains."
+msgstr "Άφησέ το κενό για το σύνηθες: 2 ώρες για πτήσεις, 20 λεπτά για τρένα."
+
+msgid "Leave empty for the usual: 30 minutes after a flight."
+msgstr "Άφησέ το κενό για το σύνηθες: 30 λεπτά μετά από πτήση."
+
+msgid "Leave in %(time)s"
+msgstr "Φύγε σε %(time)s"
+
+msgid "Leave now"
+msgstr "Φύγε τώρα"
+
+msgid "Lisbon"
+msgstr "Λισαβόνα"
+
+msgid ""
+"Local time where it arrives. Earlier than it leaves means the next day."
+msgstr ""
+"Τοπική ώρα στον προορισμό. Αν είναι νωρίτερα από την αναχώρηση, σημαίνει την"
+" επόμενη μέρα."
+
+msgid "Map"
+msgstr "Χάρτης"
+
+msgid "Map of your places and pins"
+msgstr "Χάρτης με τα μέρη και τις πινέζες σου"
+
+msgid "More"
+msgstr "Περισσότερα"
+
+msgid "Move"
+msgstr "Μετακίνηση"
+
+msgid "My pins"
+msgstr "Οι πινέζες μου"
+
+msgid "Name"
+msgstr "Όνομα"
+
+msgid "Nearest first, at the next free time"
+msgstr "Τα πιο κοντινά πρώτα, στην επόμενη ελεύθερη ώρα"
+
+msgid "New pin here"
+msgstr "Νέα πινέζα εδώ"
+
+msgid "Next"
+msgstr "Επόμενο"
+
+msgid "No Google rating"
+msgstr "Χωρίς βαθμολογία Google"
+
+msgid "Now"
+msgstr "Τώρα"
+
+msgid "One of my places, or something else"
+msgstr "Ένα από τα μέρη μου ή κάτι άλλο"
+
+msgid "Open"
+msgstr "Άνοιγμα"
+
+msgid "Open the app once with a connection to see your places here."
+msgstr "Άνοιξε την εφαρμογή μία φορά με σύνδεση για να δεις εδώ τα μέρη σου."
+
+msgid "Parking"
+msgstr "Πάρκινγκ"
+
+msgid "Remove this pin?"
+msgstr "Να αφαιρεθεί αυτή η πινέζα;"
+
+msgid "Route"
+msgstr "Διαδρομή"
+
+msgid "Seat, terminal, booking code…"
+msgstr "Θέση, τέρμιναλ, κωδικός κράτησης…"
+
+msgid "Show Google ratings"
+msgstr "Βαθμολογίες Google"
+
+msgid ""
+"Swipe a stop right when done, left to skip it. Swipe the day sideways for "
+"the next one."
+msgstr ""
+"Σύρε μια στάση δεξιά όταν τελειώσει, αριστερά για να την παραλείψεις. Σύρε "
+"τη μέρα στο πλάι για την επόμενη."
+
+msgid "Swipe right to plan it, left if you're not going."
+msgstr "Σύρε δεξιά για να το βάλεις στο πλάνο, αριστερά αν δεν θα πας."
+
+msgid "Swipe right when done"
+msgstr "Σύρε δεξιά όταν τελειώσει"
+
+msgid "Tap a pin for details. Touch and hold an empty spot to add a pin."
+msgstr ""
+"Πάτησε μια πινέζα για λεπτομέρειες. Κράτα πατημένο ένα κενό σημείο για νέα "
+"πινέζα."
+
+msgid "That pin is no longer there."
+msgstr "Αυτή η πινέζα δεν υπάρχει πια."
+
+msgid ""
+"The map needs a connection. Your pins and places are still listed here."
+msgstr ""
+"Ο χάρτης θέλει σύνδεση. Οι πινέζες και τα μέρη σου φαίνονται ακόμη εδώ."
+
+msgid "The map needs scripts turned on."
+msgstr "Ο χάρτης χρειάζεται ενεργά scripts."
+
+msgid "The phone couldn't tell where it is."
+msgstr "Το τηλέφωνο δεν μπόρεσε να βρει πού είναι."
+
+msgid ""
+"The plan then shows when to be there and when to leave, and warns when a "
+"stop runs too close."
+msgstr ""
+"Το πλάνο δείχνει τότε πότε να είσαι εκεί και πότε να φύγεις, και "
+"προειδοποιεί όταν μια στάση πέφτει πολύ κοντά."
+
+msgid "To make it, leave %(name)s by %(time)s."
+msgstr "Για να προλάβεις, φύγε από %(name)s έως τις %(time)s."
+
+msgid "Train"
+msgstr "Τρένο"
+
+msgid "Trip"
+msgstr "Ταξίδι"
+
+msgid "Undo"
+msgstr "Αναίρεση"
+
+msgid "Where I am"
+msgstr "Πού είμαι"
+
+msgid "You are here"
+msgstr "Είσαι εδώ"
+
+msgid "You'll be out of %(name)s around %(time)s."
+msgstr "Θα βγεις από %(name)s γύρω στις %(time)s."
+
+msgid "Your day"
+msgstr "Η μέρα σου"
+
+msgid "Your pin"
+msgstr "Η πινέζα σου"
+
+msgid "arrives at"
+msgstr "φτάνει στις"
+
+msgid "be there early, minutes"
+msgstr "να είσαι νωρίτερα, λεπτά"
+
+msgid "day %(day)s of %(days)s"
+msgstr "μέρα %(day)s από %(days)s"
+
+msgid "h"
+msgstr "ώ"
+
+msgid "leaves at"
+msgstr "φεύγει στις"
+
+msgid "minutes to get out after arriving"
+msgstr "λεπτά για να βγεις μετά την άφιξη"
+
+msgid "minutes to get there"
+msgstr "λεπτά για να φτάσεις"
+
+msgid "next day"
+msgstr "επόμενη μέρα"
+
+msgid "number"
+msgstr "αριθμός"
+
+msgid "out around %(time)s"
+msgstr "έξω γύρω στις %(time)s"
+
+msgid "to"
+msgstr "προς"
+
+msgid "what"
+msgstr "τι"
+
+msgid "Ratings from Google. %(left)s more lookup today."
+msgid_plural "Ratings from Google. %(left)s more lookups today."
+msgstr[0] "Βαθμολογίες από Google. Απομένει %(left)s αναζήτηση σήμερα."
+msgstr[1] "Βαθμολογίες από Google. Απομένουν %(left)s αναζητήσεις σήμερα."

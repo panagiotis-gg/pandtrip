@@ -27,6 +27,19 @@
     for (const child of children.flat()) if (child) node.append(child);
     return node;
   };
+  const personIcon = () => {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", "app-avatar-icon");
+    for (const d of ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21a8 8 0 0 1 16 0"]) {
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", d);
+      svg.append(path);
+    }
+    return svg;
+  };
   const link = (href, text) => el("a", { href, rel: "noopener", target: "_blank", text });
   const fill = (template, values) =>
     template.replace(/%\((\w+)\)s/g, (_match, name) => (name in values ? values[name] : ""));
@@ -180,13 +193,43 @@
     );
   }
 
+  const toggleDone = (item) =>
+    sync.record({ kind: "item_done", item_id: item.id, version: item.version, done: item.status !== "done", name: item.name });
+  const skipItem = (item) => sync.record({ kind: "item_skip", item_id: item.id, version: item.version, name: item.name });
+
+  // A flight, train, ferry or coach, with when to leave and be there.
+  function transportRow(item) {
+    const tr = item.transport;
+    const at = { flight: t.at_airport, ferry: t.at_port }[tr.kind] || t.at_station;
+    const steps = [
+      tr.leave_at ? [tr.leave_at, t.leave, `${tr.access_mode_label} · ${tr.access_minutes} ${t.minutes}`] : null,
+      [tr.at_terminal, at, fill(t.before, { minutes: tr.buffer_minutes })],
+      [item.starts_at, t.departs, tr.origin],
+      [item.ends_at, tr.next_day ? `${t.arrives} (${t.arrives_next_day})` : t.arrives, `${tr.destination} · ${fill(t.out_around, { time: tr.out_at })}`],
+    ].filter(Boolean);
+    return el(
+      "li",
+      { class: `app-transport app-transport-${tr.kind}${item.status !== "planned" ? " is-done" : ""}`, id: `item-${item.id}` },
+      el("div", { class: "app-transport-head" }, el("span", { class: "app-eyebrow", text: [tr.kind_label, tr.reference].filter(Boolean).join(" · ") })),
+      el("p", { class: "app-transport-route", text: `${tr.origin} → ${tr.destination}` }),
+      el(
+        "ol",
+        { class: "app-steps-chain" },
+        steps.map(([time, title, line]) => el("li", {}, el("time", { text: time }), el("span", {}, el("strong", { text: title }), line))),
+      ),
+      item.note ? el("p", { class: "small mb-0 mt-2", text: item.note }) : null,
+      item.warnings.map((warning) => el("span", { class: "app-warning", role: "note", text: `⚠ ${warning}` })),
+    );
+  }
+
   function itemRow(item, first) {
+    if (item.transport) return transportRow(item);
     const done = item.status === "done";
     const skipped = item.status === "skipped";
     const place = item.place;
-    return el(
-      "li",
-      { class: `app-plan-item${done ? " is-done" : ""}${skipped ? " is-skipped" : ""}`, id: `item-${item.id}` },
+    const front = el(
+      "div",
+      { class: "app-swipe-front" },
       el("div", { class: "app-plan-time" }, item.starts_at, el("span", { text: item.ends_at })),
       el(
         "div",
@@ -209,12 +252,87 @@
               class: done ? "is-on" : "",
               "aria-label": fill(done ? t.undo_done : t.mark_done, { name: item.name }),
               text: done ? "✓" : "",
-              onclick: () =>
-                sync.record({ kind: "item_done", item_id: item.id, version: item.version, done: !done, name: item.name }),
+              onclick: () => toggleDone(item),
             }),
           )
         : null,
     );
+    const swipe = el(
+      "div",
+      { class: "app-swipe" },
+      el("div", { class: "app-swipe-under", "aria-hidden": "true" }, el("span", { text: done ? t.undo : t.done }), el("span", { text: t.skip })),
+      front,
+    );
+    if (item.can_edit && !skipped && window.appGestures) {
+      window.appGestures.bindSwipe(swipe, {
+        right: () => toggleDone(item),
+        left: done ? null : () => skipItem(item),
+      });
+    }
+    return el("li", { class: `app-stop${done ? " is-done" : ""}${skipped ? " is-skipped" : ""}`, id: `item-${item.id}` }, swipe);
+  }
+
+  // Minutes from now until a clock time today; negative when it has passed.
+  const minutesUntil = (hhmm) => {
+    const [h, m] = hhmm.split(":").map(Number);
+    const now = new Date();
+    return h * 60 + m - (now.getHours() * 60 + now.getMinutes());
+  };
+  const duration = (minutes) => {
+    if (minutes < 60) return `${minutes}′`;
+    const hours = Math.floor(minutes / 60);
+    return minutes % 60 ? `${hours} ${t.hours_short} ${minutes % 60}′` : `${hours} ${t.hours_short}`;
+  };
+
+  // The next thing to do today, big, with when to set off. Swipe it right when done.
+  function nextCard(day) {
+    if (day.date !== localDate()) return null;
+    const item = day.items.find(
+      (entry) => entry.status === "planned" && (entry.transport?.next_day || minutesUntil(entry.ends_at) >= 0),
+    );
+    if (!item) return null;
+    const tr = item.transport;
+    const setOff = tr
+      ? tr.leave_at || tr.at_terminal
+      : item.leg && item.leg.minutes !== null
+        ? logic.shiftClock(item.starts_at, -item.leg.minutes)
+        : item.starts_at;
+    const until = minutesUntil(setOff);
+    const started = minutesUntil(item.starts_at) <= 0;
+    const badge = started && !tr ? t.under_way : until <= 0 ? t.leave_now : fill(t.leave_in, { time: duration(until) });
+    const line = tr
+      ? `${tr.origin} → ${tr.destination} · ${item.starts_at}`
+      : [item.place && item.place.locality, item.leg && item.leg.minutes !== null ? `${item.leg.mode_label} ${item.leg.minutes}′` : null]
+          .filter(Boolean)
+          .join(" · ");
+    const directions = tr ? null : item.place && item.place.directions_url;
+    const front = el(
+      "div",
+      { class: "app-swipe-front" },
+      el(
+        "div",
+        { class: "app-next-top" },
+        el("span", { class: "app-eyebrow", text: `${t.next} · ${item.starts_at}` }),
+        el("span", { class: "app-next-count", text: badge }),
+      ),
+      el("p", { class: "app-next-name", text: item.name }),
+      line ? el("p", { class: "app-next-line", text: line }) : null,
+      el(
+        "div",
+        { class: "app-next-actions" },
+        directions ? el("a", { class: "btn btn-primary", href: directions, rel: "noopener", target: "_blank", text: t.directions }) : null,
+        item.can_edit ? el("button", { class: "btn btn-outline-light", type: "button", text: t.done, onclick: () => toggleDone(item) }) : null,
+      ),
+      item.can_edit ? el("p", { class: "app-next-hint", text: t.swipe_done }) : null,
+    );
+    const card = el(
+      "section",
+      { class: "app-next app-swipe", "aria-label": t.next },
+      el("div", { class: "app-swipe-under", "aria-hidden": "true" }, el("span", { text: t.done }), el("span")),
+      front,
+    );
+    if (item.can_edit && window.appGestures) window.appGestures.bindSwipe(card, { right: () => toggleDone(item) });
+    return card;
   }
 
   // Saved places close to where the person stands: the reminder that works offline too.
@@ -281,30 +399,49 @@
       rows.push(itemRow(item, first));
       first = false;
     }
-    return el(
+    const section = el(
       "section",
-      {},
-      el("p", { class: "small text-body-secondary mb-1 text-center", text: trip.name }),
+      { class: "app-pager" },
       el(
         "div",
-        { class: "app-day-nav" },
-        index > 0
-          ? el("button", { class: "btn btn-outline-secondary", type: "button", "aria-label": t.previous_day, text: "‹", onclick: go(-1) })
-          : el("span"),
+        { class: "app-title-bar" },
         el(
           "div",
-          { class: "text-center" },
-          el("h1", { class: "h4 mb-0", text: dayTitle(day.date) }),
-          el("p", { class: "small text-body-secondary mb-0", text: day.cities.join(" → ") }),
+          {},
+          el("p", { class: "app-eyebrow", text: `${dayTitle(day.date)} · ${fill(t.day_of, { day: index + 1, days: trip.days.length })}` }),
+          el("h1", { class: "app-title", text: day.cities.join(" → ") || trip.name }),
         ),
-        index < trip.days.length - 1
-          ? el("button", { class: "btn btn-outline-secondary", type: "button", "aria-label": t.next_day, text: "›", onclick: go(1) })
-          : el("span"),
+        el("a", { class: "app-avatar", href: t.profile_url, "aria-label": t.profile }, personIcon()),
       ),
+      el(
+        "div",
+        { class: "app-chips", role: "group", "aria-label": t.days },
+        index > 0 ? el("button", { class: "app-chip", type: "button", "aria-label": t.previous_day, text: "‹", onclick: go(-1) }) : null,
+        el("span", { class: "app-chip is-on", text: trip.name }),
+        index < trip.days.length - 1 ? el("button", { class: "app-chip", type: "button", "aria-label": t.next_day, text: "›", onclick: go(1) }) : null,
+      ),
+      nextCard(day),
       items.length
-        ? el("ol", { class: "app-group app-plan" }, rows)
+        ? [el("h2", { class: "h6", text: t.your_day }), el("ol", { class: "app-timeline" }, rows)]
         : el("p", { class: "app-empty", text: t.nothing_planned }),
     );
+    // Swipe the day sideways for the one before or after.
+    if (window.appGestures) {
+      window.appGestures.track(section, {
+        canStart: (event) => !event.target.closest(".app-swipe, select, input, textarea"),
+        onMove: (dx) => {
+          section.style.transition = "none";
+          section.style.transform = `translateX(${dx * 0.5}px)`;
+        },
+        onEnd: (dx) => {
+          section.style.transition = "";
+          section.style.transform = "";
+          if (dx < -100 && index < trip.days.length - 1) go(1)();
+          else if (dx > 100 && index > 0) go(-1)();
+        },
+      });
+    }
+    return section;
   }
 
   // Where the phone is. A precise fix first; indoors that often times out, so then an approximate

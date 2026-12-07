@@ -106,11 +106,15 @@ window.travelSync = (() => {
     event.preventDefault();
     await store.wipe();
     if ("caches" in window) {
-      // Only the kept Today page goes; the app's own files and the offline page hold nothing
-      // personal, and the offline page must stay for the next person.
+      // Only the kept Today and map pages go; the app's own files and the offline page hold
+      // nothing personal, and the offline page must stay for the next person.
       const names = await caches.keys();
+      const pages = [config.dataset.todayUrl, config.dataset.mapUrl].filter(Boolean);
       await Promise.all(
-        names.map(async (name) => (await caches.open(name)).delete(config.dataset.todayUrl)),
+        names.map(async (name) => {
+          const cache = await caches.open(name);
+          await Promise.all(pages.map((page) => cache.delete(page)));
+        }),
       );
     }
     form.dataset.wiped = "1";

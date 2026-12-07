@@ -26,7 +26,24 @@ ITEM_FIELDS = [
     "note",
     "status",
     "travel_mode",
+    "kind",
+    "reference",
+    "origin",
+    "destination",
+    "buffer_minutes",
+    "access_minutes",
+    "exit_minutes",
 ]
+TRANSPORT_FIELDS = (
+    "kind",
+    "reference",
+    "origin",
+    "destination",
+    "buffer_minutes",
+    "access_minutes",
+    "exit_minutes",
+    "travel_mode",
+)
 
 # Travel shorter than this isn't worth a warning, however tight the plan.
 NOTICEABLE_MINUTES = 5
@@ -89,6 +106,62 @@ def add_item(actor, trip, *, date, starts_at, ends_at, saved_place=None, title="
     if saved_place is not None:
         place_services.follow_plan(saved_place, event="scheduled")
     _record(actor, item, ChangeLog.Action.CREATE)
+    return item
+
+
+def transport_title(kind, reference, origin, destination):
+    """What a flight or train is called in the plan: "Athens → Lisbon · A3 4126"."""
+    route = " → ".join(part for part in (origin.strip(), destination.strip()) if part)
+    label = ItineraryItem.Kind(kind).label
+    return " · ".join(part for part in (route or str(label), reference.strip()) if part)[:200]
+
+
+def _check_transport(kind):
+    if kind not in ItineraryItem.Kind.values or kind == ItineraryItem.Kind.STOP:
+        raise TripError(_("Choose a flight, train, ferry or coach."))
+
+
+@transaction.atomic
+def add_transport(actor, trip, *, date, starts_at, ends_at, note="", **fields):
+    """A flight, train, ferry or coach on a day of the plan."""
+    _require_editor(actor, trip)
+    _check_day(trip, date)
+    _check_transport(fields["kind"])
+    values = {name: fields.get(name) for name in TRANSPORT_FIELDS if name in fields}
+    for name in ("reference", "origin", "destination"):
+        values[name] = (values.get(name) or "").strip()
+    item = ItineraryItem.objects.create(
+        trip=trip,
+        date=date,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        title=transport_title(
+            values["kind"], values["reference"], values["origin"], values["destination"]
+        ),
+        note=note.strip(),
+        added_by=actor,
+        **values,
+    )
+    _record(actor, item, ChangeLog.Action.CREATE)
+    return item
+
+
+@transaction.atomic
+def update_transport(actor, item, *, version, date, starts_at, ends_at, note="", **fields):
+    _require_editor(actor, item.trip)
+    _check_day(item.trip, date)
+    _check_transport(fields["kind"])
+    item = _locked(ItineraryItem, item.pk, version)
+    before = snapshot(item, ITEM_FIELDS)
+    for name in TRANSPORT_FIELDS:
+        if name in fields:
+            value = fields[name]
+            setattr(item, name, value.strip() if isinstance(value, str) else value)
+    item.title = transport_title(item.kind, item.reference, item.origin, item.destination)
+    item.date, item.starts_at, item.ends_at, item.note = date, starts_at, ends_at, note.strip()
+    item.version += 1
+    item.save()
+    _record(actor, item, ChangeLog.Action.UPDATE, before)
     return item
 
 
@@ -312,6 +385,26 @@ def day_warnings(items):
         if message := _hours_warning(item):
             warnings[item.pk].append(message)
     for previous, item in zip(planned, planned[1:], strict=False):
+        if item.is_transport:
+            # What matters is setting off in time, not the departure itself.
+            if _minutes_between(previous.ends_at, item.leave_at) < 0:
+                warnings[item.pk].append(
+                    _("To make it, leave %(name)s by %(time)s.")
+                    % {"name": previous.display_name, "time": item.leave_at.strftime("%H:%M")}
+                )
+            continue
+        if previous.is_transport:
+            if previous.arrives_next_day:
+                continue
+            if _minutes_between(previous.out_at, item.starts_at) < 0:
+                warnings[item.pk].append(
+                    _("You'll be out of %(name)s around %(time)s.")
+                    % {
+                        "name": previous.destination or previous.display_name,
+                        "time": previous.out_at.strftime("%H:%M"),
+                    }
+                )
+            continue
         gap = _minutes_between(previous.ends_at, item.starts_at)
         if gap < 0:
             warnings[item.pk].append(

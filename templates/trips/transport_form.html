@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if item %}{{ item.display_name }}{% else %}{% translate "Flight, train or ferry" %}{% endif %}{% endblock %}
+{% block content %}
+  <p class="mb-2"><a href="{% url 'trips:day' trip.pk day.isoformat %}">‹ {{ day|date:"l j E" }}</a></p>
+  <h1 class="h4 text-break">{% if item %}{{ item.display_name }}{% else %}{% translate "Flight, train or ferry" %}{% endif %}</h1>
+  <p class="small text-body-secondary px-1">{% translate "The plan then shows when to be there and when to leave, and warns when a stop runs too close." %}</p>
+  <form method="post" class="mb-3">
+    {% include "_form.html" %}
+    <button class="btn btn-primary w-100" type="submit">{% if item %}{% translate "Save" %}{% else %}{% translate "Add" %}{% endif %}</button>
+  </form>
+  {% if item %}
+    <form method="post" action="{% url 'trips:item_remove' trip.pk item.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="version" value="{{ item.version }}">
+      <button class="btn btn-outline-danger w-100" type="submit">{% translate "Remove from the plan" %}</button>
+    </form>
+  {% endif %}
+{% endblock %}

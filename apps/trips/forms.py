@@ -2,6 +2,9 @@ from django import forms
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
+from .models import ItineraryItem
+from .routing import Mode
+
 
 class DateInput(forms.DateInput):
     """The phone's own date picker. It always sends dates as year-month-day."""
@@ -115,6 +118,72 @@ class EditItemForm(forms.Form):
         ]
         if has_place:
             del self.fields["title"]
+
+    def clean_date(self):
+        return self.days[self.cleaned_data["date"]]
+
+
+class TransportForm(forms.Form):
+    """A flight, train, ferry or coach, and how early to set off for it."""
+
+    kind = forms.ChoiceField(
+        label=_("what"),
+        choices=[(k, label) for k, label in ItineraryItem.Kind.choices if k != "stop"],
+    )
+    reference = forms.CharField(
+        label=_("number"),
+        max_length=40,
+        required=False,
+        widget=forms.TextInput(attrs={"placeholder": _("A3 4126"), "autocapitalize": "characters"}),
+    )
+    origin = forms.CharField(
+        label=_("from"), max_length=100, widget=forms.TextInput(attrs={"placeholder": _("Athens")})
+    )
+    destination = forms.CharField(
+        label=_("to"), max_length=100, widget=forms.TextInput(attrs={"placeholder": _("Lisbon")})
+    )
+    date = forms.TypedChoiceField(label=_("day"), coerce=lambda value: value)
+    starts_at = forms.TimeField(label=_("leaves at"), widget=TimeInput())
+    ends_at = forms.TimeField(
+        label=_("arrives at"),
+        widget=TimeInput(),
+        help_text=_("Local time where it arrives. Earlier than it leaves means the next day."),
+    )
+    buffer_minutes = forms.IntegerField(
+        label=_("be there early, minutes"),
+        min_value=0,
+        max_value=600,
+        required=False,
+        help_text=_("Leave empty for the usual: 2 hours for flights, 20 minutes for trains."),
+    )
+    travel_mode = forms.ChoiceField(label=_("getting there"), choices=Mode.choices)
+    access_minutes = forms.IntegerField(
+        label=_("minutes to get there"),
+        min_value=0,
+        max_value=600,
+        required=False,
+        help_text=_("From your previous stop or hotel. The app then says when to leave."),
+    )
+    exit_minutes = forms.IntegerField(
+        label=_("minutes to get out after arriving"),
+        min_value=0,
+        max_value=600,
+        required=False,
+        help_text=_("Leave empty for the usual: 30 minutes after a flight."),
+    )
+    note = forms.CharField(
+        label=_("note"),
+        widget=forms.Textarea(attrs={"rows": 2, "placeholder": _("Seat, terminal, booking code…")}),
+        required=False,
+    )
+    version = forms.IntegerField(widget=forms.HiddenInput, required=False)
+
+    def __init__(self, *args, days, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.days = {day.isoformat(): day for day in days}
+        self.fields["date"].choices = [
+            (key, date_format(day, "D j M")) for key, day in self.days.items()
+        ]
 
     def clean_date(self):
         return self.days[self.cleaned_data["date"]]

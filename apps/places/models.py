@@ -51,6 +51,9 @@ class Place(models.Model):
     descriptions = models.JSONField(default=dict, blank=True)
     # When those were last looked up, so a place without any isn't asked about every time.
     info_checked_at = models.DateTimeField(null=True, blank=True)
+    # Google's id for the same place, which Google's terms allow keeping; its ratings may not be
+    # kept, so they're asked for each time they're shown.
+    google_place_id = models.CharField(max_length=300, blank=True)
     osm_type = models.CharField(max_length=10, blank=True)
     osm_id = models.BigIntegerField(null=True, blank=True)
     refreshed_at = models.DateTimeField(null=True, blank=True)
@@ -171,3 +174,13 @@ class SavedPlace(models.Model):
     @property
     def is_open(self):
         return self.status in self.OPEN_STATUSES
+
+
+class GoogleUsage(models.Model):
+    """Billable Google requests the app made on a day, to stay inside the free allowance."""
+
+    day = models.DateField(unique=True)
+    count = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return f"{self.day}: {self.count}"

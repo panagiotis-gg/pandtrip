@@ -5,6 +5,7 @@ current and upcoming trips with their plans, the person's saved places still to 
 visited, and their pins. Logging out wipes it from the phone.
 """
 
+from django.urls import reverse
 from django.utils import timezone, translation
 
 from apps.places.models import SavedPlace
@@ -32,6 +33,26 @@ def _place(place):
         "opening_hours": place.opening_hours,
         "directions_url": place.directions_url,
         "open_url": place.open_url,
+    }
+
+
+def _transport(item):
+    """For a flight, train, ferry or coach: when to leave, be there and be out again."""
+    if not item.is_transport:
+        return None
+    return {
+        "kind": item.kind,
+        "kind_label": item.get_kind_display(),
+        "reference": item.reference,
+        "origin": item.origin,
+        "destination": item.destination,
+        "leave_at": _time(item.leave_at) if item.access_minutes else None,
+        "access_minutes": item.access_minutes,
+        "access_mode_label": item.get_travel_mode_display(),
+        "at_terminal": _time(item.at_terminal),
+        "buffer_minutes": item.buffer,
+        "out_at": _time(item.out_at),
+        "next_day": item.arrives_next_day,
     }
 
 
@@ -70,6 +91,7 @@ def _items(trip, day, items, can_edit):
                 "status": item.status,
                 "saved_place_id": item.saved_place_id,
                 "place": _place(item.place),
+                "transport": _transport(item),
                 "leg": leg,
                 "warnings": warnings.get(item.pk, []),
                 "can_edit": can_edit,
@@ -109,7 +131,9 @@ def _saved(saved):
         "status": saved.status,
         "status_label": saved.get_status_display(),
         "name": place.display_name,
+        "category": saved.category,
         "category_label": saved.get_category_display(),
+        "url": reverse("places:detail", args=[saved.pk]),
         "locality": place.locality,
         "lat": place.lat,
         "lon": place.lon,

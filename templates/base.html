@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'vendor/htmx/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
+  <script src="{% static 'js/gestures.js' %}" defer></script>
   {% if user.is_authenticated %}
     <script src="{% static 'js/travel-logic.js' %}" defer></script>
     <script src="{% static 'js/travel-store.js' %}" defer></script>
@@ -26,9 +27,9 @@
   {% endif %}
   {% block extra_head %}{% endblock %}
 </head>
-<body{% if user.is_authenticated %} class="app-body" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% endif %}>
-  {% if user.is_authenticated %}<div id="travel-config" hidden data-snapshot-url="{% url 'travel:snapshot' %}" data-sync-url="{% url 'travel:sync' %}" data-today-url="{% url 'travel:today' %}"></div>{% endif %}
-  <main class="container py-3 app-main">
+<body class="{% if user.is_authenticated %}app-body {% endif %}{% block body_class %}{% endblock %}"{% if user.is_authenticated %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% endif %}>
+  {% if user.is_authenticated %}<div id="travel-config" hidden data-snapshot-url="{% url 'travel:snapshot' %}" data-sync-url="{% url 'travel:sync' %}" data-today-url="{% url 'travel:today' %}" data-map-url="{% url 'map' %}"></div>{% endif %}
+  <main class="container app-main">
     {% if messages %}
       <div class="app-toasts">
         {% for message in messages %}

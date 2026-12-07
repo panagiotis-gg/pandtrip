@@ -11,12 +11,28 @@
     </figure>
   {% endif %}
   <h1 class="h4 text-break mb-1">{{ place.display_name }}</h1>
-  <p class="text-body-secondary mb-3">{{ saved.get_category_display }}{% if place.locality %} · {{ place.locality }}{% endif %}{% if place.country %}, {{ place.country }}{% endif %}</p>
+  <p class="text-body-secondary mb-1">{{ saved.get_category_display }}{% if place.locality %} · {{ place.locality }}{% endif %}{% if place.country %}, {{ place.country }}{% endif %}</p>
+  {% if ratings_on %}<p class="mb-3" id="place-rating" hx-get="{% url 'places:rating' saved.pk %}" hx-trigger="load" hx-swap="innerHTML"><span class="app-rating-source small">{% translate "Google rating…" %}</span></p>{% else %}<div class="mb-3"></div>{% endif %}
 
   <div class="d-flex gap-2 mb-3">
     <a class="btn btn-primary flex-fill" href="{{ place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions" %}</a>
     <a class="btn btn-outline-primary flex-fill" href="{{ place.open_url }}" rel="noopener" target="_blank">{% translate "Open in Google Maps" %}</a>
   </div>
+
+  {% if plan %}
+    <section id="plan" aria-labelledby="plan-title" class="mb-3">
+      <h2 class="h6" id="plan-title">{% blocktranslate with trip=plan.trip.name %}Add to a day of {{ trip }}{% endblocktranslate %}</h2>
+      <form method="post" action="{% url 'trips:add_place' %}" class="app-daystrip" aria-describedby="plan-help">
+        {% csrf_token %}
+        <input type="hidden" name="trip" value="{{ plan.trip.pk }}">
+        <input type="hidden" name="saved_place" value="{{ saved.pk }}">
+        {% for day, cities in plan.days %}
+          <button type="submit" name="day" value="{{ day.isoformat }}" class="app-day-button" aria-label="{{ day|date:'l j F' }}{% for city in cities %}, {{ city.display_name }}{% endfor %}"><span>{{ day|date:"D" }}</span><strong>{{ day|date:"j" }}</strong></button>
+        {% endfor %}
+      </form>
+      <p class="small text-body-secondary px-1" id="plan-help">{% translate "It goes at the day's next free time; you can move it there." %}</p>
+    </section>
+  {% endif %}
 
   {% if description %}
     <section class="app-card mb-3" aria-labelledby="about-title">

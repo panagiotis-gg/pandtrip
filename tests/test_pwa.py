@@ -57,9 +57,11 @@ def test_service_worker_is_served_from_the_root_and_not_cached_by_the_browser(cl
 def test_service_worker_stores_only_static_files_and_two_empty_pages(client, db):
     script = client.get("/sw.js").content.decode()
 
-    # The writes to the cache: the fixed list on install, the Today page, and static files.
+    # The writes to the cache: the fixed list on install, the empty shell pages (Today and
+    # the map), and static files.
     writes = re.findall(r"cache\.(?:add|addAll|put)\(([^,)]*)", script)
-    assert writes == ["PRECACHE", "TODAY_URL", "request"]
+    assert writes == ["PRECACHE", "path", "request"]
+    assert 'SHELL_URLS = [TODAY_URL, "/map/"]' in script
     precached = script[script.index("const PRECACHE") : script.index("];")]
     assert all(
         "/static/" in line or "OFFLINE_URL" in line

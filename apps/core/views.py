@@ -49,10 +49,14 @@ OFFLINE_FILES = (
     "css/app.css",
     "js/theme.js",
     "js/app.js",
+    "js/gestures.js",
     "js/travel-logic.js",
     "js/travel-store.js",
     "js/travel-sync.js",
     "js/today.js",
+    "js/map.js",
+    "vendor/leaflet/leaflet.js",
+    "vendor/leaflet/leaflet.css",
     "icons/icon-192.png",
 )
 

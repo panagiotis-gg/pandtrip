@@ -1,0 +1,2 @@
+{% load i18n %}{% for saved, rating in found %}<span id="rating-{{ saved.pk }}" class="app-row-rating" hx-swap-oob="true">{% include "places/_rating.html" with failed=False %}</span>{% endfor %}
+<p id="ratings-status" class="small text-body-secondary px-1" role="status">{% if stopped %}{% translate "Google ratings are paused until tomorrow, to stay within the free allowance." %}{% else %}{% blocktranslate count left=left %}Ratings from Google. {{ left }} more lookup today.{% plural %}Ratings from Google. {{ left }} more lookups today.{% endblocktranslate %}{% endif %}</p>

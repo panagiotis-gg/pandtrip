@@ -27,6 +27,10 @@ services:
       # Optional: real walking, cycling and driving times. Free key from openrouteservice.org.
       - key: ORS_API_KEY
         sync: false
+      # Optional: Google ratings. A Places API key restricted to the Places API (New); the app
+      # stops at GOOGLE_RATINGS_PER_DAY lookups a day to stay inside Google's free allowance.
+      - key: GOOGLE_PLACES_API_KEY
+        sync: false
       # Optional: morning summaries. Generate keys with `manage.py vapid_keys`; the subject is
       # "mailto:" plus a way to reach you. The GitHub job morning.yml sends them.
       - key: VAPID_PUBLIC_KEY

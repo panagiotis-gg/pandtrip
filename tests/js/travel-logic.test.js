@@ -61,6 +61,14 @@ test("pins appear and disappear at once, without repeats", () => {
   assert.equal(data.pins.length, 0);
 });
 
+test("a pin moved or renamed on the map changes at once", () => {
+  let data = logic.applyLocal(snapshot(), { kind: "pin_add", client_id: "a", kind_of_pin: "other", lat: 1, lon: 2, accuracy: 40 });
+  data = logic.applyLocal(data, { kind: "pin_update", client_id: "a", lat: 3, lon: 4 });
+  data = logic.applyLocal(data, { kind: "pin_update", client_id: "a", label: "Garage", kind_of_pin: "car" });
+  assert.deepEqual([data.pins[0].lat, data.pins[0].lon, data.pins[0].accuracy], [3, 4, null]);
+  assert.deepEqual([data.pins[0].label, data.pins[0].kind], ["Garage", "car"]);
+});
+
 test("keeping mine resends the change on top of the newer version", () => {
   const op = { op_id: "old", kind: "item_note", item_id: 10, version: 1, note: "Mine" };
   assert.deepEqual(logic.retryOnTop(op, { version: 3 }, "new"), { ...op, op_id: "new", version: 3 });

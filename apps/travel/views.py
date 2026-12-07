@@ -4,6 +4,7 @@ from urllib.parse import urlparse
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils.formats import get_format
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
@@ -44,8 +45,31 @@ def sync_view(request):
 
 
 def screen_text():
-    """Every piece of text the travel-day script shows, in the current language."""
+    """Every piece of text the travel-day script shows, in the current language. The page is kept
+    on the phone for offline use, so nothing here is about the person."""
     return {
+        "profile_url": reverse("accounts:profile"),
+        "profile": _("Profile"),
+        "days": _("Days"),
+        "day_of": _("day %(day)s of %(days)s"),
+        "your_day": _("Your day"),
+        "next": _("Next"),
+        "leave_in": _("Leave in %(time)s"),
+        "leave_now": _("Leave now"),
+        "under_way": _("Now"),
+        "hours_short": _("h"),
+        "swipe_done": _("Swipe right when done"),
+        "done": _("Done"),
+        "undo": _("Undo"),
+        "leave": _("Leave"),
+        "at_airport": _("At the airport"),
+        "at_port": _("At the port"),
+        "at_station": _("At the station"),
+        "before": _("%(minutes)s min before"),
+        "departs": _("Departs"),
+        "arrives": _("Arrives"),
+        "arrives_next_day": _("next day"),
+        "out_around": _("out around %(time)s"),
         "language": get_language(),
         "decimal_separator": get_format("DECIMAL_SEPARATOR"),
         "offline": _("You're offline. You're seeing what's saved on this phone."),
@@ -87,7 +111,7 @@ def screen_text():
         ),
         "pins_title": _("Pins"),
         "pin_hotel": _("Hotel"),
-        "pin_car": _("Car"),
+        "pin_car": _("Parking"),
         "pin_other": _("Pin"),
         "pin_here": _("%(what)s is here"),
         "pinned_at": _("Saved at %(time)s"),
@@ -140,6 +164,52 @@ def today(request):
     from the phone's own copy, so it looks the same with or without a connection, and the page
     can be kept by the service worker without keeping anyone's plans in it."""
     return render(request, "travel/today.html", {"text": screen_text()})
+
+
+def map_text():
+    return {
+        "language": get_language(),
+        "all": _("All"),
+        "my_pins": _("My pins"),
+        "to_visit": _("To visit"),
+        "visited": _("Visited"),
+        "hotel": _("Hotel"),
+        "car": _("Parking"),
+        "other": _("Pin"),
+        "my_pin": _("Your pin"),
+        "new_pin": _("New pin here"),
+        "hint": _("Tap a pin for details. Touch and hold an empty spot to add a pin."),
+        "count": _("%(count)s on the map"),
+        "directions": _("Directions"),
+        "open": _("Open"),
+        "move": _("Move"),
+        "moving": _("Drag the pin to the right spot, or tap the map there."),
+        "done": _("Done"),
+        "name": _("Name"),
+        "save": _("Save"),
+        "kind": _("Kind"),
+        "remove": _("Remove"),
+        "remove_confirm": _("Remove this pin?"),
+        "cancel": _("Cancel"),
+        "close": _("Close"),
+        "me": _("Where I am"),
+        "you_are_here": _("You are here"),
+        "offline": _("The map needs a connection. Your pins and places are still listed here."),
+        "no_location": _("The phone couldn't tell where it is."),
+        "location_denied": _(
+            "Location is blocked for this app. On iPhone: Settings → Privacy & Security → "
+            "Location Services → Safari Websites → While Using the App."
+        ),
+        "never_synced": _("Open the app once with a connection to see your places here."),
+    }
+
+
+@login_required
+@require_GET
+def travel_map(request):
+    """Saved places and pins on a map. Like Today, the page holds no data: its script reads the
+    phone's own copy. Only the map pictures need a connection."""
+    return render(request, "travel/map.html", {"text": map_text()})
 
 
 # The server sends notifications to whatever address the phone's browser gives, so only the push

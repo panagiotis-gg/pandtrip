@@ -104,6 +104,17 @@
         saved_at: op.saved_at,
         trip_id: op.trip_id,
       });
+    } else if (op.kind === "pin_update") {
+      const pin = (snapshot.pins || []).find((entry) => entry.client_id === op.client_id);
+      if (pin) {
+        if ("lat" in op) {
+          pin.lat = op.lat;
+          pin.lon = op.lon;
+          pin.accuracy = null;
+        }
+        if ("label" in op) pin.label = op.label;
+        if (op.kind_of_pin) pin.kind = op.kind_of_pin;
+      }
     } else if (op.kind === "pin_remove") {
       snapshot.pins = (snapshot.pins || []).filter((pin) => pin.client_id !== op.client_id);
     }

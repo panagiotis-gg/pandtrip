@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
 <body>
-  <main class="container py-3 app-main">
+  <main class="container app-main">
     <h1 class="h4">{% translate "You're offline" %}</h1>
     <p class="text-body-secondary">{% translate "This page needs a connection. Your plan, saved places and pins are on the Today screen." %}</p>
     <a class="btn btn-primary w-100 mb-2" href="{% url 'travel:today' %}">{% translate "Open Today" %}</a>

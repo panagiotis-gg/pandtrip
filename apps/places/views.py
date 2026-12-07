@@ -9,7 +9,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from apps.core import throttle
 from apps.trips.selectors import default_city
 
-from . import nearby, osm, selectors, services, wiki
+from . import nearby, osm, ratings, selectors, services, wiki
 from .forms import (
     DetailsForm,
     OwnPlaceForm,
@@ -49,6 +49,7 @@ def place_list(request):
             "no_city": selectors.NO_CITY,
             "counts": selectors.counts_by_status(request.user),
             "categories": Category.choices,
+            "ratings_on": ratings.enabled(),
         },
     )
 
@@ -143,6 +144,19 @@ def place_add(request):
     return render(request, "places/add.html", {"form": form})
 
 
+def _plan_choices(user):
+    """The next trip this person can plan, with its days, for "add to a day"."""
+    from apps.trips import itinerary
+    from apps.trips import selectors as trip_selectors
+
+    current, _past = trip_selectors.split_by_date(list(trip_selectors.trips_for(user)))
+    for trip in current:
+        if trip_selectors.membership_of(user, trip).can_edit:
+            days = itinerary.trip_days(trip)
+            return {"trip": trip, "days": [(day, cities) for day, cities in days.items()]}
+    return None
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def place_detail(request, pk):
@@ -182,6 +196,8 @@ def place_detail(request, pk):
             "description_url": source_url,
             "description_language": text_language,
             "can_set_position": services.can_set_position(saved),
+            "ratings_on": ratings.enabled(),
+            "plan": _plan_choices(request.user),
             "position_form": PositionForm(
                 initial={
                     "coordinates": f"{place.lat}, {place.lon}" if place.has_location else "",
@@ -256,6 +272,48 @@ def place_locate(request, pk):
     )
 
 
+RATINGS_AT_ONCE = 20
+
+
+def _rating_or_none(place):
+    try:
+        return ratings.for_place(place), False
+    except ratings.Unavailable:
+        return None, True
+
+
+@login_required
+def place_rating(request, pk):
+    """A place's Google rating, loaded after its page so the page never waits for Google."""
+    saved = selectors.saved_place_for(request.user, pk)
+    rating, failed = None, not ratings.enabled()
+    if not failed and _within_limit(request, "rating"):
+        rating, failed = _rating_or_none(saved.place)
+    return render(
+        request, "places/_rating.html", {"rating": rating, "failed": failed, "saved": saved}
+    )
+
+
+@login_required
+def place_ratings(request):
+    """Google ratings for the places shown in the list, each swapped into its own row."""
+    ids = [int(value) for value in request.GET.getlist("id") if value.isdigit()][:RATINGS_AT_ONCE]
+    found = []
+    stopped = not ratings.enabled() or not _within_limit(request, "rating")
+    for saved in (
+        selectors.saved_places_for(request.user).filter(pk__in=ids).select_related("place")
+    ):
+        if stopped:
+            break
+        rating, stopped = _rating_or_none(saved.place)
+        found.append((saved, rating))
+    return render(
+        request,
+        "places/_ratings.html",
+        {"found": found, "stopped": stopped, "left": ratings.left_today()},
+    )
+
+
 @login_required
 def place_nearby(request, pk):
     """Notable sights around a saved place, loaded after the page so it never waits for them."""
@@ -312,6 +370,8 @@ def place_status(request, pk):
             messages.error(request, str(error))
         else:
             messages.success(request, saved.get_status_display())
+    if request.POST.get("back") == "list":
+        return redirect("places:list")
     return redirect("places:detail", pk=pk)
 
 

@@ -4,8 +4,10 @@ CONTENT_SECURITY_POLICY = "; ".join(
         "script-src 'self'",
         # The small style block htmx adds.
         "style-src 'self' 'unsafe-inline'",
-        # Bootstrap draws its dropdown arrows with data: images. Place photos come from Wikimedia.
-        "img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org",
+        # Bootstrap draws its dropdown arrows with data: images. Place photos come from Wikimedia,
+        # map tiles from OpenStreetMap.
+        "img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org"
+        " https://tile.openstreetmap.org",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",

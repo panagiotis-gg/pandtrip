@@ -8,7 +8,7 @@ class LocationPin(models.Model):
 
     class Kind(models.TextChoices):
         HOTEL = "hotel", _("Hotel")
-        CAR = "car", _("Car")
+        CAR = "car", _("Parking")
         OTHER = "other", _("Pin")
 
     user = models.ForeignKey(

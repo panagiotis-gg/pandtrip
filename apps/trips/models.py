@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -127,6 +128,17 @@ class TripMember(models.Model):
 class ItineraryItem(models.Model):
     """One planned stop on one day: a saved place, or something without a place, like lunch."""
 
+    class Kind(models.TextChoices):
+        STOP = "stop", _("Stop")
+        FLIGHT = "flight", _("Flight")
+        TRAIN = "train", _("Train")
+        FERRY = "ferry", _("Ferry")
+        BUS = "bus", _("Coach")
+
+    # How early to be there, and how long getting out takes, unless the person says otherwise.
+    BUFFER_MINUTES = {"flight": 120, "train": 20, "ferry": 30, "bus": 15}
+    EXIT_MINUTES = {"flight": 30, "train": 5, "ferry": 15, "bus": 5}
+
     class Status(models.TextChoices):
         PLANNED = "planned", _("Planned")
         DONE = "done", _("Done")
@@ -166,6 +178,16 @@ class ItineraryItem(models.Model):
     leg_minutes = models.PositiveIntegerField(null=True, blank=True)
     leg_metres = models.PositiveIntegerField(null=True, blank=True)
     leg_source = models.CharField(max_length=10, blank=True)
+    # A flight, train, ferry or coach: starts_at is when it leaves and ends_at when it arrives
+    # (earlier than starts_at when it arrives the next day). Getting to the terminal uses
+    # travel_mode and takes access_minutes; the person wants to be there buffer_minutes early.
+    kind = models.CharField(max_length=10, choices=Kind, default=Kind.STOP)
+    reference = models.CharField(_("number"), max_length=40, blank=True)
+    origin = models.CharField(_("from"), max_length=100, blank=True)
+    destination = models.CharField(_("to"), max_length=100, blank=True)
+    buffer_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
+    access_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
+    exit_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
     # Chosen by the phone for edits made offline (M6), so a retried send can't add a stop twice.
     client_id = models.UUIDField(null=True, blank=True, unique=True)
     version = models.PositiveIntegerField(default=1)
@@ -186,3 +208,42 @@ class ItineraryItem(models.Model):
     @property
     def display_name(self):
         return self.title or (self.place.display_name if self.place else "")
+
+    @property
+    def is_transport(self):
+        return self.kind != self.Kind.STOP
+
+    @property
+    def buffer(self):
+        if self.buffer_minutes is not None:
+            return self.buffer_minutes
+        return self.BUFFER_MINUTES.get(self.kind, 0)
+
+    @property
+    def exit(self):
+        if self.exit_minutes is not None:
+            return self.exit_minutes
+        return self.EXIT_MINUTES.get(self.kind, 0)
+
+    def _shifted(self, value, minutes):
+        moment = datetime.combine(self.date, value) + timedelta(minutes=minutes)
+        return moment.time()
+
+    @property
+    def at_terminal(self):
+        """When to be at the airport, station or port."""
+        return self._shifted(self.starts_at, -self.buffer)
+
+    @property
+    def leave_at(self):
+        """When to set off for it: the buffer, plus the time getting there."""
+        return self._shifted(self.starts_at, -(self.buffer + (self.access_minutes or 0)))
+
+    @property
+    def out_at(self):
+        """Roughly when the person is out of the arrival airport or station."""
+        return self._shifted(self.ends_at, self.exit)
+
+    @property
+    def arrives_next_day(self):
+        return self.is_transport and self.ends_at < self.starts_at

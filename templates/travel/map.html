@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Map" %}{% endblock %}
+{% block body_class %}app-map-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}"><script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script><script src="{% static 'js/map.js' %}" defer></script>{% endblock %}
+{% block content %}
+  {# No data here: map.js draws places and pins from the phone's own copy. #}
+  {{ text|json_script:"map-text" }}
+  <h1 class="visually-hidden">{% translate "Map" %}</h1>
+  <div id="map" class="app-map" role="application" aria-label="{% translate 'Map of your places and pins' %}"></div>
+  <div class="app-map-top">
+    <div class="app-chips" id="map-filters" role="group" aria-label="{% translate 'Show' %}"></div>
+  </div>
+  <button type="button" class="app-map-me" id="map-me" aria-label="{% translate 'Where I am' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7.5 3 3 7.5z" fill="currentColor"/></svg>
+  </button>
+  <section class="app-map-sheet" id="map-sheet" aria-live="polite" aria-label="{% translate 'Details' %}"></section>
+  <noscript><p class="app-empty">{% translate "The map needs scripts turned on." %}</p></noscript>
+{% endblock %}

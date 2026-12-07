@@ -8,7 +8,14 @@ html {
 
 /* Colours are checked for at least 4.5:1 contrast against the surfaces they sit on. */
 :root {
-  --app-page: #f2f2f7;
+  --app-page: #f4f3ef;
+  --app-ink: #15171a;
+  --app-done: #15803d;
+  --app-skip: #b45309;
+  --app-ride: #c2410c;
+  --app-chip: #ffffff;
+  --app-chip-on: #15171a;
+  --app-on-chip-on: #ffffff;
   --app-surface: #ffffff;
   --app-separator: rgb(60 60 67 / 14%);
   --app-accent: #1d4ed8;
@@ -19,7 +26,7 @@ html {
   --app-muted: #4b5563;
   --app-tabs: rgb(255 255 255 / 85%);
   --app-shadow: 0 1px 2px rgb(0 0 0 / 5%), 0 6px 18px rgb(0 0 0 / 5%);
-  --app-radius: 1rem;
+  --app-radius: 1.1rem;
   --bs-body-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --bs-body-bg: var(--app-surface);
   --bs-primary: var(--app-accent);
@@ -32,6 +39,13 @@ html {
 /* theme.js sets this from the phone's setting before the page draws. */
 [data-bs-theme="dark"] {
   --app-page: #000000;
+  --app-ink: #f5f5f7;
+  --app-done: #22c55e;
+  --app-skip: #f59e0b;
+  --app-ride: #fb923c;
+  --app-chip: #1c1c1e;
+  --app-chip-on: #f5f5f7;
+  --app-on-chip-on: #000000;
   --app-surface: #1c1c1e;
   --app-separator: rgb(235 235 245 / 16%);
   --app-accent: #93c5fd;
@@ -929,4 +943,924 @@ a.app-row-title,
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
+}
+
+
+/* ===== Redesign: headers, chips, timelines, gestures, sheets, map ===== */
+
+.app-main {
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.app-head {
+  margin-bottom: 0.75rem;
+}
+
+.app-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.app-subtitle,
+.app-eyebrow {
+  margin: 0.15rem 0 0;
+  color: var(--bs-secondary-color);
+}
+
+.app-eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.app-title-bar {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.app-avatar-icon {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.app-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  font-weight: 700;
+  color: var(--app-accent);
+  text-decoration: none;
+  background: var(--app-accent-soft);
+  border-radius: 50%;
+}
+
+/* Horizontal strips: day buttons and filter chips. They scroll sideways, never the page. */
+.app-daystrip,
+.app-chips {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.15rem 0 0.4rem;
+  margin: 0 -0.75rem 0.75rem;
+  padding-inline: 0.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-daystrip::-webkit-scrollbar,
+.app-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.app-daystrip a {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 3.2rem;
+  min-height: 3.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--bs-body-color);
+  text-decoration: none;
+  background: var(--app-surface);
+  border-radius: 0.95rem;
+}
+
+.app-daystrip .app-day-button {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 3.2rem;
+  min-height: 3.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--bs-body-color);
+  background: var(--app-surface);
+  border: 1px solid var(--app-separator);
+  border-radius: 0.95rem;
+}
+
+.app-daystrip strong {
+  font-size: 1.15rem;
+}
+
+.app-daystrip a.is-on {
+  color: var(--app-on-chip-on);
+  background: var(--app-chip-on);
+}
+
+.app-chip {
+  flex: none;
+  min-height: 2.5rem;
+  padding: 0 0.95rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--bs-body-color);
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--app-chip);
+  border: 1px solid var(--app-separator);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.app-chip.is-on,
+.app-chip[aria-current="page"] {
+  color: var(--app-on-chip-on);
+  background: var(--app-chip-on);
+  border-color: var(--app-chip-on);
+}
+
+/* The day as a timeline of cards. */
+.app-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.app-timeline > li {
+  scroll-margin-top: 7rem;
+}
+
+.app-timeline .app-leg {
+  padding: 0.35rem 0.5rem 0.35rem 2.2rem;
+  margin: 0 0 0 1.4rem;
+  background: none;
+  border-top: 0;
+  border-left: 2px dashed var(--app-separator);
+  color: var(--bs-secondary-color);
+}
+
+.app-timeline .app-leg a {
+  font-weight: 600;
+}
+
+.app-stop,
+.app-transport {
+  margin: 0.25rem 0;
+}
+
+.app-row-sub {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--bs-secondary-color);
+}
+
+/* Swipeable rows: the front slides to show what letting go will do. */
+.app-swipe {
+  position: relative;
+  overflow: hidden;
+  background: var(--app-surface);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
+}
+
+.app-swipe-under {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.1rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.app-swipe.is-right .app-swipe-under,
+.app-swipe.is-left .app-swipe-under {
+  display: flex;
+}
+
+.app-swipe.is-right .app-swipe-under {
+  background: var(--app-done);
+}
+
+.app-swipe.is-left .app-swipe-under {
+  justify-content: flex-end;
+  background: var(--app-skip);
+}
+
+.app-swipe.is-right .app-swipe-under span:last-child,
+.app-swipe.is-left .app-swipe-under span:first-child {
+  display: none;
+}
+
+.app-swipe.is-armed .app-swipe-under span {
+  transform: scale(1.12);
+}
+
+.app-swipe-front {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.8rem 0.9rem;
+  background: var(--app-surface);
+  transition: transform 0.22s ease;
+}
+
+.app-swipe.is-swipeable .app-swipe-front {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app-stop.is-done .app-row-title {
+  color: var(--bs-secondary-color);
+  text-decoration: line-through;
+}
+
+.app-stop.is-skipped .app-plan-time {
+  color: var(--bs-secondary-color);
+  text-decoration: line-through;
+}
+
+.app-more summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--app-accent);
+  cursor: pointer;
+}
+
+.app-hint {
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+  color: var(--bs-secondary-color);
+  text-align: center;
+}
+
+.app-pager {
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+/* Flights, trains, ferries and coaches. */
+.app-transport {
+  --tint: var(--app-accent);
+  padding: 1rem;
+  background: var(--app-accent-soft);
+  border-radius: var(--app-radius);
+}
+
+.app-transport-train,
+.app-transport-bus {
+  --tint: #0f766e;
+  background: rgb(15 118 110 / 11%);
+}
+
+.app-transport-ferry {
+  --tint: #0369a1;
+  background: rgb(3 105 161 / 11%);
+}
+
+[data-bs-theme="dark"] .app-transport-train,
+[data-bs-theme="dark"] .app-transport-bus {
+  --tint: #5eead4;
+}
+
+[data-bs-theme="dark"] .app-transport-ferry {
+  --tint: #7dd3fc;
+}
+
+.app-transport.is-done,
+.app-transport.is-skipped {
+  opacity: 0.6;
+}
+
+.app-transport-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.app-transport .app-eyebrow {
+  color: var(--tint);
+}
+
+.app-transport-route {
+  margin: 0.2rem 0 0.75rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.app-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--tint, var(--app-accent));
+  text-decoration: none;
+  background: var(--app-surface);
+  border-radius: 0.7rem;
+}
+
+.app-steps-chain {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.app-steps-chain li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+  gap: 0.9rem;
+  padding-bottom: 0.7rem;
+}
+
+.app-steps-chain li::before {
+  position: absolute;
+  top: 0.35rem;
+  left: 3.55rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  content: "";
+  background: var(--tint);
+  border-radius: 50%;
+}
+
+.app-steps-chain li:not(:last-child)::after {
+  position: absolute;
+  top: 1.1rem;
+  bottom: 0;
+  left: 3.84rem;
+  width: 2px;
+  content: "";
+  background: var(--tint);
+  opacity: 0.45;
+}
+
+.app-steps-chain time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--tint);
+}
+
+.app-steps-chain span {
+  padding-left: 0.5rem;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.app-steps-chain strong {
+  display: block;
+  font-size: 1rem;
+}
+
+/* Floating add button and bottom sheets. */
+.app-fab {
+  position: fixed;
+  right: max(1rem, calc((100vw - 32rem) / 2 + 1rem));
+  bottom: calc(5.4rem + env(safe-area-inset-bottom));
+  z-index: 1031;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  color: var(--app-on-accent);
+  background: var(--app-accent);
+  border-radius: 50%;
+  box-shadow: 0 8px 20px rgb(29 78 216 / 35%);
+}
+
+.app-fab svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.app-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  display: none;
+}
+
+.app-sheet.is-open,
+.app-sheet:target {
+  display: block;
+}
+
+.app-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 40%);
+}
+
+.app-sheet-panel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-width: 32rem;
+  max-height: 85dvh;
+  padding: 0.6rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  overflow-y: auto;
+  background: var(--app-surface);
+  border-radius: 1.5rem 1.5rem 0 0;
+  transition: transform 0.22s ease;
+  animation: app-sheet-in 0.22s ease;
+}
+
+@keyframes app-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.app-sheet-grip {
+  display: block;
+  width: 2.5rem;
+  height: 0.3rem;
+  margin: 0 auto 0.75rem;
+  background: var(--app-separator);
+  border-radius: 1rem;
+}
+
+.app-sheet-title {
+  margin: 0 0 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.app-sheet-text {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--bs-secondary-color);
+}
+
+.app-choice-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 3.6rem;
+  padding: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+  color: var(--bs-body-color);
+  text-decoration: none;
+  background: var(--app-page);
+  border-radius: 0.9rem;
+}
+
+.app-choice-row span {
+  font-size: 0.88rem;
+  color: var(--bs-secondary-color);
+}
+
+body.has-sheet {
+  overflow: hidden;
+}
+
+/* The map screen: full height between the top of the screen and the tab bar. */
+.app-map-page .app-main {
+  max-width: none;
+  padding: 0;
+}
+
+.app-map {
+  position: fixed;
+  inset: 0 0 calc(3.9rem + env(safe-area-inset-bottom));
+  z-index: 0;
+  background: #e8e6df;
+}
+
+.app-map-top {
+  position: fixed;
+  top: calc(0.75rem + env(safe-area-inset-top));
+  right: 0;
+  left: 0;
+  z-index: 500;
+  padding: 0 0.75rem;
+}
+
+.app-map-top .app-chips {
+  margin: 0;
+}
+
+.app-map-top .app-chip {
+  box-shadow: 0 1px 6px rgb(0 0 0 / 15%);
+}
+
+.app-map-me {
+  position: fixed;
+  right: 0.9rem;
+  bottom: calc(13rem + env(safe-area-inset-bottom));
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  color: var(--app-accent);
+  background: var(--app-surface);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+}
+
+.app-map-me svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.app-map-sheet {
+  position: fixed;
+  right: 0;
+  bottom: calc(3.9rem + env(safe-area-inset-bottom));
+  left: 0;
+  z-index: 500;
+  max-width: 32rem;
+  max-height: 55dvh;
+  padding: 0.6rem 1rem 1rem;
+  margin: 0 auto;
+  overflow-y: auto;
+  background: var(--app-surface);
+  border-radius: 1.5rem 1.5rem 0 0;
+  box-shadow: 0 -4px 20px rgb(0 0 0 / 12%);
+}
+
+.app-sheet-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.app-sheet-head .app-sheet-title {
+  margin: 0;
+}
+
+.app-sheet-close {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.app-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.app-sheet-actions .btn {
+  flex: 1 1 auto;
+}
+
+.app-sheet-note {
+  padding: 0.6rem 0.75rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--app-accent);
+  background: var(--app-accent-soft);
+  border-radius: 0.75rem;
+}
+
+.app-kind-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.app-kind {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 4.5rem;
+  font-weight: 600;
+  color: var(--bs-body-color);
+  background: var(--app-page);
+  border: 0;
+  border-radius: 0.9rem;
+}
+
+.app-marker {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: #334155;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+}
+
+.leaflet-marker-icon .app-marker {
+  width: 34px;
+  height: 34px;
+}
+
+.app-marker-hotel,
+.app-marker-car,
+.app-marker-other {
+  border-radius: 0.6rem;
+}
+
+.app-marker-hotel {
+  background: #6d28d9;
+}
+
+.app-marker-car {
+  background: #0f766e;
+}
+
+.app-marker-place-eat,
+.app-marker-place-shop {
+  width: 1.35rem;
+  height: 1.35rem;
+  background: #c2410c;
+}
+
+.app-marker-place-see,
+.app-marker-place-museum {
+  width: 1.35rem;
+  height: 1.35rem;
+  background: #1d4ed8;
+}
+
+.app-marker-place-nature {
+  width: 1.35rem;
+  height: 1.35rem;
+  background: #15803d;
+}
+
+.app-marker-place-other {
+  width: 1.35rem;
+  height: 1.35rem;
+  background: #475569;
+}
+
+.leaflet-marker-icon .app-marker[class*="app-marker-place-"] {
+  width: 22px;
+  height: 22px;
+  margin: 6px;
+}
+
+.app-marker.is-chosen {
+  outline: 3px solid var(--app-accent);
+  outline-offset: 2px;
+  transform: scale(1.2);
+}
+
+.leaflet-container {
+  font-family: inherit;
+}
+
+.leaflet-control-attribution {
+  font-size: 0.7rem;
+}
+
+/* The Today screen's "next" card. */
+.app-next {
+  margin-bottom: 1rem;
+  overflow: hidden;
+  color: #ffffff;
+  background: var(--app-done);
+  border-radius: 1.4rem;
+}
+
+.app-next .app-swipe-front {
+  display: block;
+  padding: 1.1rem;
+  color: #ffffff;
+  background: #15171a;
+}
+
+[data-bs-theme="dark"] .app-next .app-swipe-front {
+  background: #1c1c1e;
+}
+
+.app-next-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+}
+
+.app-next-top .app-eyebrow {
+  color: #a7c1ff;
+}
+
+.app-next-count {
+  padding: 0.25rem 0.65rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #2a2e35;
+  border-radius: 999px;
+}
+
+.app-next-name {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.app-next-line {
+  margin: 0.2rem 0 0;
+  font-size: 0.95rem;
+  color: #c9cdd4;
+}
+
+.app-next-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.app-next-actions > * {
+  flex: 1;
+}
+
+.app-next-actions .btn-outline-light {
+  color: #ffffff;
+  border-color: #4a505a;
+}
+
+.app-next-hint {
+  margin: 0.6rem 0 0;
+  font-size: 0.78rem;
+  color: #a1a7b0;
+  text-align: center;
+}
+
+/* Google ratings. */
+.app-rating {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.app-rating strong {
+  color: var(--bs-body-color);
+}
+
+.app-rating-stars {
+  color: #b77900;
+  letter-spacing: 0.05em;
+}
+
+[data-bs-theme="dark"] .app-rating-stars {
+  color: #fbbf24;
+}
+
+.app-rating-source {
+  color: var(--bs-secondary-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-swipe-front,
+  .app-pager,
+  .app-sheet-panel {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Places list: search, chips, swipeable rows with room for a rating. */
+.app-head-actions {
+  display: inline-flex;
+  flex: none;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.app-round-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--app-on-accent);
+  text-decoration: none;
+  background: var(--app-accent);
+  border-radius: 50%;
+}
+
+.app-searchbar {
+  margin-bottom: 0.75rem;
+}
+
+.app-searchbar input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  font-size: 1rem;
+  color: var(--bs-body-color);
+  background: var(--app-chip);
+  border: 1px solid var(--app-separator);
+  border-radius: 0.8rem;
+}
+
+.app-place-list {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0;
+  margin: 0 0 1rem;
+  list-style: none;
+}
+
+.app-place-swipe .app-swipe-front {
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-place-swipe .app-place-row::after {
+  content: none;
+}
+
+.app-row-rating:empty {
+  display: none;
+}
+
+.app-row-rating {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.85rem;
+}
+
+.app-ratings-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+
+.app-ratings-bar p {
+  margin: 0;
+}
+
+.app-chip .app-count {
+  margin-left: 0.3rem;
+}
+
+.app-swipe.is-swipeable .app-swipe-front,
+.app-swipe.is-swipeable .app-swipe-front img {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
 }

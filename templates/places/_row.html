@@ -1,8 +1,18 @@
 {% load i18n lookup %}
-<a class="app-link-row app-place-row" href="{% url 'places:detail' saved.pk %}">
-  {% if saved.place.image_url %}<img class="app-thumb" src="{{ saved.place.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="app-thumb app-thumb-icon" aria-hidden="true">{{ saved.category|category_icon }}</span>{% endif %}
-  <span class="text-break flex-fill">
-    <span class="app-row-title">{% if saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ saved.place.display_name }}</span>
-    <span class="small text-body-secondary">{{ saved.get_category_display }}{% if saved.place.locality %} · {{ saved.place.locality }}{% endif %}{% if saved.status == "scheduled" %} · {% translate "Scheduled" %}{% endif %}{% if not saved.place.has_location %} · {% translate "no position" %}{% endif %}</span>
-  </span>
-</a>
+<div class="app-swipe app-place-swipe"{% if saved.status == "want" or saved.status == "scheduled" %} data-swipe-right="#plan-{{ saved.pk }}" data-swipe-left="#dismiss-{{ saved.pk }}"{% endif %}>
+  <div class="app-swipe-under" aria-hidden="true"><span>{% translate "Plan" %}</span><span>{% translate "Not going" %}</span></div>
+  <a class="app-swipe-front app-place-row" draggable="false" href="{% url 'places:detail' saved.pk %}">
+    {% if saved.place.image_url %}<img class="app-thumb" draggable="false" src="{{ saved.place.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="app-thumb app-thumb-icon" aria-hidden="true">{{ saved.category|category_icon }}</span>{% endif %}
+    <span class="text-break">
+      <span class="app-row-title">{% if saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ saved.place.display_name }}</span>
+      <span class="app-row-sub">{{ saved.get_category_display }}{% if saved.place.locality %} · {{ saved.place.locality }}{% endif %}{% if saved.status == "scheduled" %} · {% translate "Scheduled" %}{% endif %}{% if not saved.place.has_location %} · {% translate "no position" %}{% endif %}</span>
+      <span id="rating-{{ saved.pk }}" class="app-row-rating"></span>
+    </span>
+  </a>
+  {% if saved.status == "want" or saved.status == "scheduled" %}
+    <a id="plan-{{ saved.pk }}" hidden tabindex="-1" href="{% url 'places:detail' saved.pk %}#plan"></a>
+    <form id="dismiss-{{ saved.pk }}" hidden method="post" action="{% url 'places:status' saved.pk %}">
+      {% csrf_token %}<input type="hidden" name="status" value="dismissed"><input type="hidden" name="version" value="{{ saved.version }}"><input type="hidden" name="back" value="list">
+    </form>
+  {% endif %}
+</div>

@@ -433,6 +433,36 @@ Their page now has a **Position** section:
 - Moving a place, or replacing it, clears the travel times cached on stops to and from it, so they
   are worked out again. The places list marks places with no position.
 
+### Added after M8: phone layout, map, gestures, flights and Google ratings
+
+- **Phone layout.** The page no longer adds its own top and bottom padding on top of the safe
+  areas, so nothing sits under the iPhone's notch or home bar. Screens share one look: a large
+  title with a round "+" and the profile icon, chips that scroll sideways, cards on a warm grey
+  page. The tab bar is Today, Trip (`/trips/current/`, the trip under way or next), Map, Places.
+- **Gestures** (`static/js/gestures.js`). `.app-swipe` rows swipe right or left to submit a hidden
+  form or follow a hidden link named in `data-swipe-right` / `data-swipe-left`; without scripts the
+  same forms are buttons in a "More" menu. `data-swipe-prev` / `data-swipe-next` move between days.
+  Bottom sheets open with `data-sheet-open` and fall back to `:target`. On a day of the plan a stop
+  swipes right for done and left to skip; on the places list right opens the place on its
+  "add to a day" buttons (`trips:add_place`, the day's next free time) and left marks it not going.
+- **Map** (`/map/`, `static/js/map.js`, Leaflet with OpenStreetMap tiles). An empty shell page, kept
+  offline like Today, that draws pins and places from the phone's snapshot. Touch and hold makes a
+  pin (hotel, parking or other); a pin's sheet moves it (drag, or tap the new spot), renames it,
+  changes its kind or removes it. Edits are the `pin_update` sync change, so they work offline.
+  Tiles need a connection; without one the sheet still lists the pins.
+- **Flights, trains, ferries and coaches** are plan items of another `kind`, with a number, from
+  and to, and three durations: how early to be there (`buffer_minutes`, 2 h before a flight by
+  default), how long to get there (`access_minutes`) and how long to get out after arriving
+  (`exit_minutes`). The item works out when to leave, when to be at the terminal and when you're out
+  again, warns when the stop before runs into leaving, and the next stop is checked against the time
+  you're out. Arrival earlier than departure means the next day.
+- **Google ratings** (`apps/places/ratings.py`). Google's terms allow keeping a place's id but not
+  its rating, so only `Place.google_place_id` is stored and ratings are fetched each time: on a
+  place's page after it loads, and on the list for up to 20 places when asked. The first lookup is
+  a Text Search near the place's position; later ones use the id. Each costs one request from
+  Google's 1,000 free a month, and `GoogleUsage` stops the whole app at `GOOGLE_RATINGS_PER_DAY`
+  (30) a day. With no `GOOGLE_PLACES_API_KEY` ratings are simply not shown.
+
 ## Risks
 
 | Risk | Effect | Mitigation |

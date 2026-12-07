@@ -35,6 +35,8 @@ Both plans can change, so check them now and then.
      uses it for place search, photos and descriptions.
    - `ORS_API_KEY` (optional): a free key from openrouteservice.org gives real walking, cycling and
      driving times instead of estimates. Leave it empty to start.
+   - `GOOGLE_PLACES_API_KEY` (optional): shows Google ratings on your places, see below. Leave it
+     empty to start.
    - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (optional): for morning summaries, see
      below. Leave them empty to start.
 4. Click **Apply** and wait for the deploy to finish. The first one takes several minutes.
@@ -116,6 +118,24 @@ Remove-Item Env:DATABASE_URL
 4. On the iPhone, open the app from the Home Screen, open a trip, and turn on **Πρωινή σύνοψη**.
 
 Changing the keys later means everyone has to switch the summary on again.
+
+## Optional: Google ratings
+
+Google gives 1,000 rating lookups a month free; after that it charges about $20 per 1,000. The app
+stops itself at 30 a day (`GOOGLE_RATINGS_PER_DAY`), which stays inside the free amount. To be safe
+even if that number is raised by mistake, also cap it at Google:
+
+1. At <https://console.cloud.google.com>, create a project and add a billing account (Google asks
+   for one even for the free amount).
+2. Under **APIs & Services**, enable **Places API (New)**.
+3. Under **Credentials**, create an API key. Edit it: under **API restrictions** choose **Restrict
+   key** and tick only **Places API (New)**.
+4. Under **APIs & Services → Places API (New) → Quotas**, set the requests per day to 30.
+5. Optionally, under **Billing → Budgets & alerts**, add a budget of 1 with an email alert.
+6. In Render, under the service's **Environment**, set `GOOGLE_PLACES_API_KEY` to the key and save.
+   Render redeploys by itself.
+
+Ratings then appear on each place's page, and the places list has a **Google ratings** button.
 
 ## Everyday tasks
 

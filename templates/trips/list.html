@@ -2,10 +2,13 @@
 {% load i18n %}
 {% block title %}{% translate "Trips" %}{% endblock %}
 {% block content %}
-  <div class="app-title-row">
-    <h1 class="h4">{% translate "Trips" %}</h1>
-    <a class="btn btn-primary" href="{% url 'trips:new' %}">{% translate "New trip" %}</a>
-  </div>
+  <header class="app-title-bar">
+    <h1 class="app-title">{% translate "Trips" %}</h1>
+    <span class="app-head-actions">
+      <a class="app-round-button" href="{% url 'trips:new' %}" aria-label="{% translate 'New trip' %}"><span aria-hidden="true">+</span></a>
+      {% include "_avatar.html" %}
+    </span>
+  </header>
   {% if not current and not past %}
     <p class="app-empty">{% translate "No trips yet. Create one to start planning." %}</p>
   {% endif %}

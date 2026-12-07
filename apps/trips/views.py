@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import get_language, ngettext
 from django.utils.translation import gettext as _
@@ -23,8 +24,10 @@ from .forms import (
     NewTripForm,
     RenameTripForm,
     StopForm,
+    TransportForm,
     VersionForm,
 )
+from .models import ItineraryItem
 
 
 def _editable_trip(user, pk):
@@ -40,6 +43,19 @@ def _editable_trip(user, pk):
 def trip_list(request):
     current, past = selectors.split_by_date(list(selectors.trips_for(request.user)))
     return render(request, "trips/list.html", {"current": current, "past": past})
+
+
+@login_required
+def trip_current(request):
+    """The Trip tab: today's page of a trip under way, the next trip, or the list of trips."""
+    current, _past = selectors.split_by_date(list(selectors.trips_for(request.user)))
+    if not current:
+        return redirect("trips:list")
+    trip = current[0]
+    today = timezone.localdate()
+    if trip.starts_on <= today <= trip.ends_on:
+        return redirect("trips:day", pk=trip.pk, day=today.isoformat())
+    return redirect("trips:detail", pk=trip.pk)
 
 
 @login_required
@@ -312,6 +328,13 @@ def day_detail(request, pk, day):
             "form": form,
             "previous_day": day_list[index - 1] if index else None,
             "next_day": day_list[index + 1] if index + 1 < len(day_list) else None,
+            "day_strip": [
+                {"date": other, "cities": days[other], "current": other == day}
+                for other in day_list
+            ],
+            "transport_kinds": [
+                (value, label) for value, label in ItineraryItem.Kind.choices if value != "stop"
+            ],
         },
     )
 
@@ -321,10 +344,113 @@ def _editable_item(user, pk, item_pk):
     return trip, get_object_or_404(trip.items.select_related("place"), pk=item_pk)
 
 
+def _transport_initial(item):
+    return {
+        name: getattr(item, name)
+        for name in (
+            "kind",
+            "reference",
+            "origin",
+            "destination",
+            "starts_at",
+            "ends_at",
+            "buffer_minutes",
+            "access_minutes",
+            "exit_minutes",
+            "travel_mode",
+            "note",
+        )
+    } | {"date": item.date.isoformat()}
+
+
+@login_required
+@require_POST
+def add_place(request):
+    """Put a saved place on a day of a trip, at the day's next free time. Used from the place's
+    own page, so it returns there."""
+    trip_id, saved_id = request.POST.get("trip", ""), request.POST.get("saved_place", "")
+    if not (trip_id.isdigit() and saved_id.isdigit()):
+        raise Http404
+    trip = _editable_trip(request.user, int(trip_id))
+    day, _days = _day_or_404(trip, request.POST.get("day", ""))
+    saved = get_object_or_404(saved_places_for(request.user), pk=int(saved_id))
+    items = list(trip.items.filter(date=day).exclude(status="skipped"))
+    starts_at = _next_start(items)
+    ends_at = (
+        datetime.combine(day, starts_at) + timedelta(minutes=itinerary.default_minutes(saved))
+    ).time()
+    if ends_at < starts_at:
+        ends_at = time(23, 59)
+    try:
+        itinerary.add_item(
+            request.user, trip, date=day, starts_at=starts_at, ends_at=ends_at, saved_place=saved
+        )
+    except services.TripError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(
+            request,
+            _("Added to %(day)s at %(time)s.")
+            % {"day": date_format(day, "l j"), "time": starts_at.strftime("%H:%M")},
+        )
+    return redirect("places:detail", pk=saved.pk)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def transport_add(request, pk, day):
+    """Add a flight, train, ferry or coach to a day."""
+    trip = _editable_trip(request.user, pk)
+    day, days = _day_or_404(trip, day)
+    form = TransportForm(
+        request.POST or None,
+        days=days,
+        initial={
+            "date": day.isoformat(),
+            "kind": request.GET.get("kind", "flight"),
+            "travel_mode": routing.Mode.RIDE,
+        },
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            data = {k: v for k, v in form.cleaned_data.items() if k != "version"}
+            item = itinerary.add_transport(request.user, trip, **data)
+        except services.TripError as error:
+            form.add_error(None, str(error))
+        else:
+            messages.success(request, _("Added to the plan."))
+            return redirect(
+                f"{reverse('trips:day', args=[trip.pk, item.date.isoformat()])}#item-{item.pk}"
+            )
+    return render(request, "trips/transport_form.html", {"trip": trip, "day": day, "form": form})
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def item_edit(request, pk, item_pk):
     trip, item = _editable_item(request.user, pk, item_pk)
+    if item.is_transport:
+        form = TransportForm(
+            request.POST or None,
+            days=itinerary.trip_days(trip),
+            initial=_transport_initial(item) | {"version": item.version},
+        )
+        if request.method == "POST" and form.is_valid():
+            try:
+                data = dict(form.cleaned_data)
+                itinerary.update_transport(
+                    request.user, item, version=data.pop("version") or 0, **data
+                )
+            except services.TripError as error:
+                form.add_error(None, str(error))
+            else:
+                messages.success(request, _("Saved."))
+                return redirect("trips:day", pk=trip.pk, day=form.cleaned_data["date"].isoformat())
+        return render(
+            request,
+            "trips/transport_form.html",
+            {"trip": trip, "day": item.date, "item": item, "form": form},
+        )
     form = EditItemForm(
         request.POST or None,
         days=itinerary.trip_days(trip),
