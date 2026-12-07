@@ -3,7 +3,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.utils.translation import get_language
+from django.utils.http import urlencode
+from django.utils.translation import get_language, ngettext
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
@@ -599,3 +600,23 @@ def place_remove(request, pk):
             messages.success(request, _("Removed from your places."))
             return redirect("places:list")
     return render(request, "places/remove.html", {"saved": saved, "form": form})
+
+
+LIST_FILTERS = ("status", "category", "city", "q")
+
+
+@login_required
+@require_POST
+def remove_many(request):
+    """Remove the places chosen on the list, then show the same list again."""
+    ids = [value for value in request.POST.getlist("ids") if value.isdigit()]
+    removed = services.remove_many(request.user, [int(value) for value in ids])
+    if removed:
+        messages.success(
+            request,
+            ngettext("%(count)s place removed.", "%(count)s places removed.", removed)
+            % {"count": removed},
+        )
+    kept = {name: request.POST[name] for name in LIST_FILTERS if request.POST.get(name)}
+    back = reverse("places:list")
+    return redirect(f"{back}?{urlencode(kept)}" if kept else back)

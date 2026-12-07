@@ -382,3 +382,23 @@ def remove(user, saved, *, version):
         before=snapshot(saved, SAVED_FIELDS),
     )
     saved.delete()
+
+
+MAX_REMOVED_AT_ONCE = 500
+
+
+@transaction.atomic
+def remove_many(user, ids):
+    """Remove several of the person's places at once. Ids that aren't theirs are ignored, and
+    planned stops keep their place on the day, as when removing one. Returns how many went."""
+    wanted = list(ids)[:MAX_REMOVED_AT_ONCE]
+    chosen = list(SavedPlace.objects.select_for_update().filter(user=user, pk__in=wanted))
+    for saved in chosen:
+        record(
+            actor=user,
+            entity=saved,
+            action=ChangeLog.Action.DELETE,
+            before=snapshot(saved, SAVED_FIELDS),
+        )
+    SavedPlace.objects.filter(pk__in=[saved.pk for saved in chosen]).delete()
+    return len(chosen)

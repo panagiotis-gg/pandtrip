@@ -2239,3 +2239,82 @@ html.is-loading .app-loader {
   text-align: start;
   border: 0;
 }
+
+/* Choosing several places on the list. Each row gets a tick box over its picture, and a bar sits
+   just above the tabs with how many are chosen and what to do with them. */
+.app-list-tools {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+
+.app-select-start {
+  flex: none;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-place-list li {
+  position: relative;
+}
+
+.app-select-box {
+  display: none;
+}
+
+.app-place-list.is-selecting .app-select-box {
+  position: absolute;
+  top: 50%;
+  left: 1.55rem;
+  z-index: 2;
+  display: block;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: 0;
+  accent-color: var(--app-accent);
+  transform: translateY(-50%);
+}
+
+.app-place-list.is-selecting .app-thumb {
+  opacity: 0.35;
+}
+
+.app-place-list.is-selecting li.is-chosen .app-swipe {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+
+.app-select-bar {
+  position: fixed;
+  right: 0.75rem;
+  bottom: calc(4.1rem + env(safe-area-inset-bottom));
+  left: 0.75rem;
+  z-index: 1031;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+  background: var(--app-surface);
+  border-radius: 1rem;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 18%);
+}
+
+.app-select-bar[hidden] {
+  display: none;
+}
+
+.app-select-count {
+  font-weight: 700;
+}
+
+.app-select-bar [data-select-all] {
+  justify-self: end;
+}
+
+/* Room under the last row, so the bar never hides it. */
+body.is-selecting .app-main {
+  padding-bottom: 10rem;
+}

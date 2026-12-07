@@ -80,7 +80,8 @@
     if (!front) return;
     row.classList.add("is-swipeable");
     track(front, {
-      canStart: (event) => !event.target.closest("select, input, textarea, summary"),
+      // Rows rest while several are being chosen on the list.
+      canStart: (event) => !row.closest(".is-selecting") && !event.target.closest("select, input, textarea, summary"),
       onMove: (dx) => {
         const allowed = (dx > 0 && right) || (dx < 0 && left) ? dx : dx / 4;
         front.style.transition = "none";
