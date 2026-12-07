@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import get_language
@@ -9,7 +10,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from apps.core import throttle
 from apps.trips.selectors import default_city
 
-from . import nearby, osm, ratings, selectors, services, wiki
+from . import maplinks, nearby, osm, ratings, selectors, services, wiki
 from .forms import (
     DetailsForm,
     OwnPlaceForm,
@@ -312,6 +313,50 @@ def place_ratings(request):
         "places/_ratings.html",
         {"found": found, "stopped": stopped, "left": ratings.left_today()},
     )
+
+
+@login_required
+def place_card(request, pk):
+    """Photo, rating and description of a place, for its sheet on the map."""
+    saved = selectors.saved_place_for(request.user, pk)
+    place = saved.place
+    wiki.enrich(place)
+    text, source_url, text_language = place.description()
+    return render(
+        request,
+        "places/_card.html",
+        {
+            "saved": saved,
+            "place": place,
+            "description": text,
+            "description_url": source_url,
+            "description_language": text_language,
+            "ratings_on": ratings.enabled(),
+        },
+    )
+
+
+@login_required
+@require_POST
+def link_position(request):
+    """Where a Google Maps link or pair of coordinates points, for a pin on the map."""
+    text = request.POST.get("text", "")[:2000]
+    if not _within_limit(request, "link"):
+        return JsonResponse({"error": _("Too many tries in a short time. Please wait a minute.")})
+    try:
+        found = maplinks.position(text) if maplinks.find_link(text) else None
+        lat, lon = found if found else services.parse_coordinates(text)
+    except maplinks.Unavailable:
+        return JsonResponse(
+            {
+                "error": _(
+                    "That link couldn't be opened just now. Try again, or copy the numbers instead."
+                )
+            }
+        )
+    except services.PlaceError as error:
+        return JsonResponse({"error": str(error)})
+    return JsonResponse({"lat": lat, "lon": lon})
 
 
 @login_required

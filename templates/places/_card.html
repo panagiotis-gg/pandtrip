@@ -1,0 +1,11 @@
+{% load i18n %}{% get_current_language as current_language %}
+{% if place.image_url %}<img class="app-card-photo" src="{{ place.image_url }}" alt="{% blocktranslate with name=place.display_name %}Photo of {{ name }}{% endblocktranslate %}" referrerpolicy="no-referrer">{% endif %}
+{% if ratings_on %}<p class="app-card-rating" hx-get="{% url 'places:rating' saved.pk %}" hx-trigger="load" hx-swap="innerHTML"><span class="app-rating-source small">{% translate "Google rating…" %}</span></p>{% endif %}
+{% if description %}
+  <p class="app-card-text" id="card-description-{{ saved.pk }}" lang="{{ description_language }}">{{ description }}</p>
+  {% if description_language != current_language %}<p class="small text-body-secondary mb-2">{% translate "Not available in your language yet." %}</p>{% endif %}
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+    <button class="btn btn-sm btn-outline-primary" type="button" data-listen="card-description-{{ saved.pk }}" data-listen-lang="{{ description_language }}" data-stop-label="{% translate 'Stop' %}" data-no-voice="{% translate 'This phone has no voice for this language.' %}" hidden>{% translate "Listen" %}</button>
+    {% if description_url %}<a class="small" href="{{ description_url }}" rel="noopener" target="_blank">{% translate "Read more on Wikipedia" %}</a>{% endif %}
+  </div>
+{% endif %}

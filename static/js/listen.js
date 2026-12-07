@@ -13,9 +13,10 @@
     );
   };
 
-  document.querySelectorAll("[data-listen]").forEach((button) => {
+  const bind = (button) => {
     const text = document.getElementById(button.dataset.listen);
-    if (!text) return;
+    if (!text || button.dataset.listenBound) return;
+    button.dataset.listenBound = "1";
     const lang = button.dataset.listenLang || document.documentElement.lang;
     const listenLabel = button.textContent;
     button.hidden = false;
@@ -45,7 +46,11 @@
       button.textContent = button.dataset.stopLabel;
       button.setAttribute("aria-pressed", "true");
     });
-  });
+  };
+  // Pages that add descriptions later (the map's sheet) call this for the new part.
+  const bindAll = (root = document) => root.querySelectorAll("[data-listen]").forEach(bind);
+  bindAll();
+  window.appListen = { bindAll, stop: () => speechSynthesis.cancel() };
 
   // Speech carries on after leaving the page unless stopped.
   window.addEventListener("pagehide", () => speechSynthesis.cancel());

@@ -234,7 +234,8 @@ def can_set_position(saved):
 
 
 def parse_coordinates(text):
-    """(lat, lon) from "37.9715, 23.7257", or from a Google Maps link that holds them."""
+    """(lat, lon) from "37.9715, 23.7257", or from a Google Maps link that holds them, even with
+    other text around it. Short links must already be expanded (see maplinks.expand)."""
     text = (text or "").strip()
     match = COORDINATES.match(text)
     if match:
@@ -242,10 +243,18 @@ def parse_coordinates(text):
     else:
         from apps.imports.takeout import coordinates_from_url
 
-        found = coordinates_from_url(text) if text.startswith(("http://", "https://")) else None
+        from .maplinks import find_link
+
+        link = find_link(text)
+        found = coordinates_from_url(link) if link else None
         if found is None:
             raise PlaceError(
                 _("Write the position as two numbers, such as 37.9715, 23.7257, or paste a link.")
+                if not link
+                else _(
+                    "That link doesn't say where the place is. In Google Maps, open the place and "
+                    "use Share → Copy link, or touch and hold the spot and copy the numbers."
+                )
             )
         lat, lon = found
     if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat, lon) == (0, 0):

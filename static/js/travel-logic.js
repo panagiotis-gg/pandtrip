@@ -173,6 +173,42 @@
       .trim();
   }
 
+  // "37.9715, 23.7257" typed or pasted: the point, or null.
+  function readCoordinates(text) {
+    const match = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(text || "");
+    if (!match) return null;
+    const lat = Number(match[1]);
+    const lon = Number(match[2]);
+    if (Math.abs(lat) > 90 || Math.abs(lon) > 180 || (lat === 0 && lon === 0)) return null;
+    return { lat, lon };
+  }
+
+  // Pins and saved places whose name (or city, or kind) holds every word typed, best first:
+  // names that start with the text, then names that hold it, then the rest.
+  function searchMap(snapshot, query, labels = {}, limit = 8) {
+    const words = plain(query).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const found = [];
+    const consider = (type, item, name, extra) => {
+      const haystack = plain([name, extra].join(" "));
+      if (!words.every((word) => haystack.includes(word))) return;
+      const title = plain(name);
+      const whole = plain(query);
+      const rank = title.startsWith(whole) ? 0 : title.includes(whole) ? 1 : 2;
+      found.push({ type, item, name, rank });
+    };
+    for (const pin of snapshot?.pins || []) {
+      const kind = labels[pin.kind] || "";
+      consider("pin", pin, pin.label || kind, kind);
+    }
+    for (const place of snapshot?.places || []) {
+      if (place.lat === null || place.lon === null) continue;
+      consider("place", place, place.name, [place.locality, place.category_label].join(" "));
+    }
+    found.sort((a, b) => a.rank - b.rank || (a.type === b.type ? 0 : a.type === "pin" ? -1 : 1) || a.name.localeCompare(b.name));
+    return found.slice(0, limit);
+  }
+
   // Saved places in the day's cities that are still to visit.
   function placesInCities(snapshot, cities) {
     const names = cities.map(plain).filter(Boolean);
@@ -194,7 +230,9 @@
     shiftClock,
     placesInCities,
     plain,
+    readCoordinates,
     retryOnTop,
+    searchMap,
   };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;

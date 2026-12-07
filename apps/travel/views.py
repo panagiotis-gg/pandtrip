@@ -201,6 +201,17 @@ def map_text():
             "Location Services → Safari Websites → While Using the App."
         ),
         "never_synced": _("Open the app once with a connection to see your places here."),
+        "go_here": _("Go to %(point)s"),
+        "open_link": _("Go to the place in this link"),
+        "search_map": _("Search the map for “%(text)s”"),
+        "no_results": _("Nothing of yours matches."),
+        "finding": _("Finding it…"),
+        "tip": _("Tip: touch and hold the map to drop a pin."),
+        "loading": _("Loading…"),
+        "paste": _("Or paste a Google Maps link or the numbers"),
+        "move_there": _("Move it there"),
+        "search_url": reverse("places:search"),
+        "link_url": reverse("places:link_position"),
     }
 
 

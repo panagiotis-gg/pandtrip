@@ -55,6 +55,7 @@ OFFLINE_FILES = (
     "js/travel-sync.js",
     "js/today.js",
     "js/map.js",
+    "js/listen.js",
     "vendor/leaflet/leaflet.js",
     "vendor/leaflet/leaflet.css",
     "icons/icon-192.png",

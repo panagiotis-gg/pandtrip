@@ -1526,3 +1526,64 @@ msgid "Ratings from Google. %(left)s more lookup today."
 msgid_plural "Ratings from Google. %(left)s more lookups today."
 msgstr[0] "Βαθμολογίες από Google. Απομένει %(left)s αναζήτηση σήμερα."
 msgstr[1] "Βαθμολογίες από Google. Απομένουν %(left)s αναζητήσεις σήμερα."
+
+msgid "Clear"
+msgstr "Καθαρισμός"
+
+msgid "Finding it…"
+msgstr "Αναζήτηση…"
+
+msgid "Go to %(point)s"
+msgstr "Μετάβαση στο %(point)s"
+
+msgid "Go to the place in this link"
+msgstr "Μετάβαση στο μέρος του συνδέσμου"
+
+msgid "Loading…"
+msgstr "Φόρτωση…"
+
+msgid "Move it there"
+msgstr "Μετακίνηση εκεί"
+
+msgid "Nothing of yours matches."
+msgstr "Κανένα από τα δικά σου δεν ταιριάζει."
+
+msgid "Or paste a Google Maps link or the numbers"
+msgstr "Ή επικόλλησε σύνδεσμο Google Maps ή τους αριθμούς"
+
+msgid "Search the map for “%(text)s”"
+msgstr "Αναζήτηση στον χάρτη για «%(text)s»"
+
+msgid "Search your places and pins"
+msgstr "Αναζήτηση στα μέρη και τις πινέζες σου"
+
+msgid "Search, or paste a Google Maps link"
+msgstr "Αναζήτηση ή σύνδεσμος Google Maps"
+
+msgid ""
+"That link couldn't be opened just now. Try again, or copy the numbers "
+"instead."
+msgstr ""
+"Ο σύνδεσμος δεν άνοιξε αυτή τη στιγμή. Δοκίμασε ξανά ή αντέγραψε τους "
+"αριθμούς."
+
+msgid "Tip: touch and hold the map to drop a pin."
+msgstr "Συμβουλή: κράτα πατημένο τον χάρτη για να βάλεις πινέζα."
+
+msgid "Too many tries in a short time. Please wait a minute."
+msgstr "Πολλές προσπάθειες σε λίγο χρόνο. Περίμενε ένα λεπτό."
+
+msgid ""
+"That link doesn't say where the place is. In Google Maps, open the place and"
+" use Share → Copy link, or touch and hold the spot and copy the numbers."
+msgstr ""
+"Ο σύνδεσμος δεν λέει πού είναι το μέρος. Στο Google Maps άνοιξε το μέρος και"
+" πάτησε Κοινοποίηση → Αντιγραφή συνδέσμου, ή κράτα πατημένο το σημείο και "
+"αντέγραψε τους αριθμούς."
+
+msgid ""
+"Paste a Google Maps link (Share → Copy link), or the numbers that appear "
+"when you touch and hold a spot in Google Maps."
+msgstr ""
+"Επικόλλησε σύνδεσμο Google Maps (Κοινοποίηση → Αντιγραφή συνδέσμου) ή τους "
+"αριθμούς που εμφανίζονται όταν κρατάς πατημένο ένα σημείο στο Google Maps."

@@ -69,6 +69,31 @@ test("a pin moved or renamed on the map changes at once", () => {
   assert.deepEqual([data.pins[0].label, data.pins[0].kind], ["Garage", "car"]);
 });
 
+test("map search finds pins and places by any words, names first", () => {
+  const data = {
+    pins: [{ client_id: "h", kind: "hotel", label: "", lat: 1, lon: 2 }],
+    places: [
+      { id: 1, name: "Museu de Marinha", locality: "Lisboa", category_label: "Museum", lat: 1, lon: 1 },
+      { id: 2, name: "Pastéis de Belém", locality: "Lisboa", category_label: "Food", lat: 1, lon: 1 },
+      { id: 3, name: "Belém Tower", locality: "Lisboa", category_label: "Sights", lat: 1, lon: 1 },
+      { id: 4, name: "Belém Kiosk", locality: "Lisboa", category_label: "Food", lat: null, lon: null },
+    ],
+  };
+  const names = (query) => logic.searchMap(data, query, { hotel: "Hotel" }).map((entry) => entry.name);
+  assert.deepEqual(names("hotel"), ["Hotel"]);
+  assert.deepEqual(names("BELEM"), ["Belém Tower", "Pastéis de Belém"]);
+  assert.deepEqual(names("lisboa food"), ["Pastéis de Belém"]);
+  assert.deepEqual(names(""), []);
+});
+
+test("typed coordinates are read, nonsense is not", () => {
+  assert.deepEqual(logic.readCoordinates("38.7139, -9.1334"), { lat: 38.7139, lon: -9.1334 });
+  assert.deepEqual(logic.readCoordinates("38.7 -9.1"), { lat: 38.7, lon: -9.1 });
+  assert.equal(logic.readCoordinates("95, 10"), null);
+  assert.equal(logic.readCoordinates("0, 0"), null);
+  assert.equal(logic.readCoordinates("Lisbon"), null);
+});
+
 test("keeping mine resends the change on top of the newer version", () => {
   const op = { op_id: "old", kind: "item_note", item_id: 10, version: 1, note: "Mine" };
   assert.deepEqual(logic.retryOnTop(op, { version: 3 }, "new"), { ...op, op_id: "new", version: 3 });

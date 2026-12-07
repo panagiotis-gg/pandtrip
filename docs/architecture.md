@@ -450,6 +450,16 @@ Their page now has a **Position** section:
   pin (hotel, parking or other); a pin's sheet moves it (drag, or tap the new spot), renames it,
   changes its kind or removes it. Edits are the `pin_update` sync change, so they work offline.
   Tiles need a connection; without one the sheet still lists the pins.
+  The map is kept quiet, like Google Maps: OpenStreetMap's tiles softened in CSS (CARTO's lighter
+  tiles now need a key), small markers, and no panel until something is chosen. A search bar finds
+  your pins and places as you type (`travelLogic.searchMap`, offline), goes to typed coordinates,
+  or to a pasted Google Maps link, and offers a search of the whole map on the Places screen. A
+  chosen place's sheet loads its photo, Google rating, Wikipedia text and Listen from
+  `places/<id>/card/`.
+- **Google Maps links.** A phone's Share link (`maps.app.goo.gl/…`) holds no coordinates, so
+  `apps/places/maplinks.py` follows it: only the short-link host is contacted, and only the address
+  it redirects to is read, never Google's pages. Long links are read as before. This works for a
+  place's position and, through `places/link-position/`, for pins on the map.
 - **Flights, trains, ferries and coaches** are plan items of another `kind`, with a number, from
   and to, and three durations: how early to be there (`buffer_minutes`, 2 h before a flight by
   default), how long to get there (`access_minutes`) and how long to get out after arriving

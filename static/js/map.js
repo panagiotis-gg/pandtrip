@@ -11,6 +11,11 @@
   const t = JSON.parse(document.getElementById("map-text").textContent);
   const sheet = document.getElementById("map-sheet");
   const filters = document.getElementById("map-filters");
+  const searchForm = document.getElementById("map-search");
+  const searchInput = document.getElementById("map-q");
+  const searchClear = document.getElementById("map-clear");
+  const results = document.getElementById("map-results");
+  const cards = new Map(); // place id -> the card's HTML from the server, once loaded
   const PIN_KINDS = ["hotel", "car", "other"];
   const GLYPH = { hotel: "H", car: "P", other: "★" };
 
@@ -22,6 +27,7 @@
   let renaming = false;
   let fitted = false;
   let meMarker = null;
+  let draftMarker = null; // where a new pin would go, until a kind is chosen
   const markers = new Map();
 
   const el = (tag, attrs = {}, ...children) => {
@@ -45,6 +51,7 @@
     [37.9755, 23.7348],
     13,
   );
+  // OpenStreetMap's free map, toned down in CSS (.app-map .leaflet-tile-pane) so places stand out.
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -56,8 +63,8 @@
     L.divIcon({
       className: "",
       html: `<span class="app-marker app-marker-${kind}${chosen ? " is-chosen" : ""}">${GLYPH[kind] || ""}</span>`,
-      iconSize: [34, 34],
-      iconAnchor: [17, 17],
+      iconSize: kind in GLYPH ? [30, 30] : [18, 18],
+      iconAnchor: kind in GLYPH ? [15, 15] : [9, 9],
     });
 
   const pinLabel = (pin) => pin.label || t[pin.kind] || t.other;
@@ -127,6 +134,17 @@
       const isMoving = moving && selected && selected.type === "pin" && selected.id === pin.client_id;
       put(key, [pin.lat, pin.lon], pin.kind, pinLabel(pin), () => pick({ type: "pin", id: pin.client_id }), isMoving);
     }
+    if (draft) {
+      if (!draftMarker) {
+        draftMarker = L.marker(draft, { icon: icon("other", true), interactive: false, keyboard: false }).addTo(map);
+      } else {
+        draftMarker.setLatLng(draft);
+      }
+      draftMarker.setZIndexOffset(2000);
+    } else if (draftMarker) {
+      draftMarker.remove();
+      draftMarker = null;
+    }
     for (const [key, marker] of markers) {
       if (!wanted.has(key)) {
         marker.remove();
@@ -149,11 +167,30 @@
   }
 
   function pick(target) {
+    window.appListen?.stop();
     selected = target;
     draft = null;
     moving = false;
     renaming = false;
-    draw();
+    draw().then(() => keepInView(target));
+  }
+
+  // The sheet covers the lower part of the map: move the chosen place into the part above it.
+  function keepInView(target) {
+    if (!target || sheet.hidden) return;
+    const item =
+      target.type === "pin"
+        ? (snapshot?.pins || []).find((p) => p.client_id === target.id)
+        : (snapshot?.places || []).find((p) => p.id === target.id);
+    if (!item) return;
+    const point = map.latLngToContainerPoint([item.lat, item.lon]);
+    const top = (document.querySelector(".app-map-top")?.getBoundingClientRect().bottom || 0) + 24;
+    // A place's sheet grows once its photo and text arrive, up to a little over half the screen.
+    const sheetTop = target.type === "place" ? Math.min(sheet.getBoundingClientRect().top, window.innerHeight * 0.42) : sheet.getBoundingClientRect().top;
+    const bottom = sheetTop - 24;
+    if (point.y >= top && point.y <= bottom && point.x > 20 && point.x < holder.clientWidth - 20) return;
+    const goal = L.point(holder.clientWidth / 2, Math.max(top, (top + bottom) / 2));
+    map.panBy(point.subtract(goal), { animate: true });
   }
 
   function movePin(clientId, latlng) {
@@ -164,12 +201,56 @@
     return el("button", { type: "button", class: `btn btn-${kind}`, text, onclick, ...extra });
   }
 
+  // Nothing chosen: the map alone, as in Google Maps. Only a missing connection is mentioned.
   function sheetIdle() {
-    const count = placesShown().length + pinsShown().length;
-    return [
-      el("p", { class: "app-sheet-title", text: fill(t.count, { count }) }),
-      el("p", { class: "app-sheet-text", text: navigator.onLine ? t.hint : t.offline }),
-    ];
+    if (navigator.onLine) return null;
+    return [el("p", { class: "app-sheet-text", text: t.offline })];
+  }
+
+  // Where a pasted link or typed numbers point: numbers are read here, links by the server, which
+  // can follow a phone's short link.
+  async function pointFrom(text) {
+    const typed = logic.readCoordinates(text);
+    if (typed) return { lat: typed.lat, lng: typed.lon };
+    const csrf = (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || "";
+    const response = await fetch(t.link_url, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "X-CSRFToken": decodeURIComponent(csrf) },
+      body: new URLSearchParams({ text }),
+      credentials: "same-origin",
+    });
+    if (!response.ok) throw new Error(t.no_location);
+    const data = await response.json();
+    if (data.error) throw new Error(data.error);
+    return { lat: data.lat, lng: data.lon };
+  }
+
+  function linkForm(label, onpoint) {
+    const input = el("input", { class: "form-control", id: "pin-link", inputmode: "url", autocomplete: "off", placeholder: "maps.app.goo.gl/…" });
+    const note = el("p", { class: "small text-danger mt-1 mb-0", role: "alert" });
+    return el(
+      "form",
+      {
+        class: "app-pin-edit",
+        onsubmit: async (event) => {
+          event.preventDefault();
+          if (!input.value.trim()) return;
+          note.textContent = t.finding;
+          note.className = "small text-body-secondary mt-1 mb-0";
+          try {
+            const point = await pointFrom(input.value.trim());
+            map.setView(point, Math.max(map.getZoom(), 16));
+            await onpoint(point);
+          } catch (error) {
+            note.className = "small text-danger mt-1 mb-0";
+            note.textContent = error.message;
+          }
+        },
+      },
+      el("label", { class: "form-label small", for: "pin-link", text: t.paste }),
+      el("div", { class: "d-flex gap-2" }, input, el("button", { type: "submit", class: "btn btn-outline-primary", text: label })),
+      note,
+    );
   }
 
   function sheetDraft() {
@@ -261,7 +342,15 @@
       setTimeout(() => input.focus(), 50);
       return parts;
     }
-    if (moving) parts.push(el("p", { class: "app-sheet-note", role: "status", text: t.moving }));
+    if (moving) {
+      parts.push(el("p", { class: "app-sheet-note", role: "status", text: t.moving }));
+      parts.push(
+        linkForm(t.move_there, async (point) => {
+          moving = false;
+          await movePin(pin.client_id, point);
+        }),
+      );
+    }
     parts.push(
       el(
         "div",
@@ -304,7 +393,32 @@
         el("a", { class: "btn btn-primary", href: place.directions_url, rel: "noopener", target: "_blank", text: t.directions }),
         place.url ? el("a", { class: "btn btn-secondary", href: place.url, text: t.open }) : null,
       ),
+      placeCard(place),
     ];
+  }
+
+  // Photo, rating, description and Listen, from the server: they need a connection anyway.
+  function placeCard(place) {
+    const holder = el("div", { class: "app-map-card" });
+    if (!place.url || !navigator.onLine) return holder;
+    const show = (html) => {
+      holder.innerHTML = html; // the app's own template, with everything escaped there
+      if (window.htmx) window.htmx.process(holder);
+      window.appListen?.bindAll(holder);
+    };
+    if (cards.has(place.id)) {
+      show(cards.get(place.id));
+      return holder;
+    }
+    holder.append(el("p", { class: "app-sheet-text", text: t.loading }));
+    fetch(`${place.url}card/`, { credentials: "same-origin" })
+      .then((response) => (response.ok ? response.text() : ""))
+      .then((html) => {
+        cards.set(place.id, html);
+        if (selected?.type === "place" && selected.id === place.id) show(html);
+      })
+      .catch(() => holder.replaceChildren());
+    return holder;
   }
 
   function drawSheet() {
@@ -316,7 +430,13 @@
     else if (pin) parts = sheetPin(pin);
     else if (place) parts = sheetPlace(place);
     else parts = sheetIdle();
-    sheet.replaceChildren(el("span", { class: "app-sheet-grip", "aria-hidden": "true" }), ...parts);
+    const open = Boolean(parts && parts.length);
+    // Keep the open card in place while the phone's copy refreshes underneath it.
+    if (open && place && sheet.dataset.showing === `place:${place.id}`) return;
+    sheet.dataset.showing = place ? `place:${place.id}` : "";
+    sheet.hidden = !open;
+    document.body.classList.toggle("app-map-sheet-open", open);
+    sheet.replaceChildren(...(open ? [el("span", { class: "app-sheet-grip", "aria-hidden": "true" }), ...parts] : []));
   }
 
   async function draw() {
@@ -327,6 +447,107 @@
     drawSheet();
   }
 
+  // Search: your pins and places as you type; numbers or a Google Maps link go to that spot.
+  function closeResults() {
+    results.hidden = true;
+    searchInput.setAttribute("aria-expanded", "false");
+  }
+
+  function resultRow(label, sub, onchoose, markerClass, glyph) {
+    return el(
+      "button",
+      { type: "button", class: "app-map-result", onclick: onchoose },
+      el("span", { class: `app-marker ${markerClass}`, "aria-hidden": "true", text: glyph || "" }),
+      el("span", { class: "flex-fill text-break" }, el("span", { class: "d-block", text: label }), sub ? el("span", { class: "app-sheet-text d-block", text: sub }) : null),
+    );
+  }
+
+  function goTo(entry) {
+    closeResults();
+    searchInput.blur();
+    const item = entry.item;
+    if (entry.type === "place" && filter === "pins") filter = "all";
+    if (entry.type === "pin" && (filter === "want" || filter === "visited")) filter = "all";
+    if (entry.type === "place" && filter === "visited" && item.status !== "visited") filter = "all";
+    if (entry.type === "place" && filter === "want" && item.status === "visited") filter = "all";
+    map.setView([item.lat, item.lon], Math.max(map.getZoom(), 16), { animate: false });
+    pick({ type: entry.type, id: entry.type === "pin" ? item.client_id : item.id });
+  }
+
+  async function dropAt(text) {
+    closeResults();
+    searchInput.blur();
+    try {
+      const point = await pointFrom(text);
+      map.setView(point, Math.max(map.getZoom(), 16));
+      selected = null;
+      moving = false;
+      draft = point;
+      draw();
+    } catch (error) {
+      results.replaceChildren(el("p", { class: "app-map-results-note text-danger", role: "alert", text: error.message }));
+      results.hidden = false;
+    }
+  }
+
+  function drawResults() {
+    const query = searchInput.value.trim();
+    searchClear.hidden = !query;
+    const rows = [];
+    const point = logic.readCoordinates(query);
+    const isLink = /^https?:\/\/|\bmaps\.app\.goo\.gl\/|google\.[a-z.]+\/maps/i.test(query);
+    if (!query) {
+      rows.push(el("p", { class: "app-map-results-note", text: t.tip }));
+    } else if (point) {
+      rows.push(resultRow(fill(t.go_here, { point: `${point.lat}, ${point.lon}` }), t.new_pin, () => dropAt(query), "app-marker-other", "★"));
+    } else if (isLink) {
+      rows.push(resultRow(t.open_link, t.new_pin, () => dropAt(query), "app-marker-other", "★"));
+    } else {
+      const found = logic.searchMap(snapshot, query, t);
+      for (const entry of found) {
+        if (entry.type === "pin") {
+          rows.push(resultRow(entry.name, `${t[entry.item.kind] || t.other} · ${t.my_pin}`, () => goTo(entry), `app-marker-${entry.item.kind}`, GLYPH[entry.item.kind]));
+        } else {
+          const sub = [entry.item.category_label, entry.item.locality].filter(Boolean).join(" · ");
+          rows.push(resultRow(entry.name, sub, () => goTo(entry), `app-marker-place-${entry.item.category || "other"}`));
+        }
+      }
+      if (!found.length) rows.push(el("p", { class: "app-map-results-note", text: t.no_results }));
+      rows.push(
+        el("a", { class: "app-map-result app-map-result-more", href: `${t.search_url}?q=${encodeURIComponent(query)}` },
+          el("span", { class: "app-map-search-icon-small", "aria-hidden": "true", text: "⌕" }),
+          el("span", { text: fill(t.search_map, { text: query }) }),
+        ),
+      );
+    }
+    results.replaceChildren(...rows);
+    results.hidden = false;
+    searchInput.setAttribute("aria-expanded", "true");
+  }
+
+  searchInput.addEventListener("input", drawResults);
+  searchInput.addEventListener("focus", drawResults);
+  searchInput.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeResults();
+      searchInput.blur();
+    }
+  });
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const first = results.querySelector(".app-map-result");
+    if (!results.hidden && first) first.click();
+  });
+  searchClear.addEventListener("click", () => {
+    searchInput.value = "";
+    searchClear.hidden = true;
+    searchInput.focus();
+    drawResults();
+  });
+  map.on("movestart", () => {
+    if (document.activeElement !== searchInput) closeResults();
+  });
+
   // Touch and hold (or right-click) an empty spot to add a pin there.
   map.on("contextmenu", (event) => {
     selected = null;
@@ -335,6 +556,11 @@
     draw();
   });
   map.on("click", (event) => {
+    if (!results.hidden) {
+      closeResults();
+      searchInput.blur();
+      return;
+    }
     if (moving && selected?.type === "pin") {
       movePin(selected.id, event.latlng);
       return;

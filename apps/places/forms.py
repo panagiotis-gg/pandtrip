@@ -1,6 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from . import maplinks
 from .models import Category, SavedPlace
 from .services import CHOOSABLE_STATUSES
 
@@ -54,6 +55,20 @@ class VersionForm(forms.Form):
     version = forms.IntegerField(widget=forms.HiddenInput)
 
 
+def expand_short_link(text):
+    """Swap a phone's short Google Maps link (maps.app.goo.gl) for the long one it stands for,
+    which holds the coordinates."""
+    link = maplinks.find_link(text)
+    if not link or not maplinks.is_short(link):
+        return text
+    try:
+        return maplinks.expand(link)
+    except maplinks.Unavailable as error:
+        raise forms.ValidationError(
+            _("That link couldn't be opened just now. Try again, or copy the numbers instead.")
+        ) from error
+
+
 class PositionForm(forms.Form):
     coordinates = forms.CharField(
         label=_("position"),
@@ -63,9 +78,12 @@ class PositionForm(forms.Form):
             attrs={"placeholder": "37.9715, 23.7257", "inputmode": "text", "autocomplete": "off"}
         ),
         help_text=_(
-            "In Google Maps, touch and hold the spot, then copy the numbers that appear. "
-            "A Google Maps link works too."
+            "Paste a Google Maps link (Share → Copy link), or the numbers that appear when you "
+            "touch and hold a spot in Google Maps."
         ),
     )
     locality = forms.CharField(label=_("city"), max_length=100, required=False)
     version = forms.IntegerField(widget=forms.HiddenInput)
+
+    def clean_coordinates(self):
+        return expand_short_link(self.cleaned_data["coordinates"])
