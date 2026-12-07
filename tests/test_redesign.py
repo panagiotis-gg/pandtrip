@@ -457,3 +457,37 @@ def test_a_spot_without_a_name_or_position_is_not_saved(owner_client, user, data
 
     assert "error" in answer
     assert not place_services.SavedPlace.objects.filter(user=user).exists()
+
+
+# The round + button on the trip page and on Today
+
+
+def test_the_trip_page_has_an_add_button_that_opens_a_day(owner_client, trip):
+    response = owner_client.get(reverse("trips:detail", args=[trip.pk]))
+    page = response.content.decode()
+
+    assert 'class="app-round-button"' in page
+    assert 'id="trip-add-sheet"' in page
+    assert "#add-sheet" in page
+    assert reverse("trips:stop_add", args=[trip.pk]) in page
+
+
+def test_a_viewer_sees_no_add_button_on_the_trip(client, other_user, trip, add_member):
+    from apps.trips.models import TripMember
+
+    add_member(other_user, TripMember.Role.VIEWER)
+    client.force_login(other_user)
+
+    page = client.get(reverse("trips:detail", args=[trip.pk])).content.decode()
+
+    assert "app-round-button" not in page
+    assert "trip-add-sheet" not in page
+
+
+def test_today_knows_how_to_reach_a_day_page():
+    from apps.travel.views import screen_text
+
+    url = screen_text()["day_url"]
+
+    assert "/0/" in url
+    assert "DAY" in url

@@ -86,6 +86,7 @@ def trip_detail(request, pk):
             "stops": selectors.stops_of(trip),
             "members": selectors.active_members(trip),
             "days": _plan_overview(trip),
+            "add_day": min(max(timezone.localdate(), trip.starts_on), trip.ends_on),
             "missing_maps": [stop for stop in selectors.stops_of(trip) if not stop.offline_map_at],
             "push_enabled": settings.PUSH_ENABLED,
             "vapid_public_key": settings.VAPID_PUBLIC_KEY,

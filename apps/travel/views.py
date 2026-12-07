@@ -51,6 +51,9 @@ def screen_text():
     on the phone for offline use, so nothing here is about the person."""
     return {
         "profile_url": reverse("accounts:profile"),
+        # Filled in by the script with the trip and the day; "0" and the date stand in for them.
+        "day_url": reverse("trips:day", args=[0, "DAY"]),
+        "add_to_day": _("Add to this day"),
         "profile": _("Profile"),
         "days": _("Days"),
         "day_of": _("day %(day)s of %(days)s"),

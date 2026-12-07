@@ -4,7 +4,15 @@
 {% block extra_head %}{% if push_enabled %}<script src="{% static 'js/push.js' %}" defer></script>{% endif %}{% endblock %}
 {% block content %}
   <p class="mb-2"><a href="{% url 'trips:list' %}">‹ {% translate "Trips" %}</a></p>
-  <h1 class="h4 text-break mb-1">{{ trip.name }}</h1>
+  <header class="app-title-bar">
+    <h1 class="app-title text-break">{{ trip.name }}</h1>
+    <span class="app-head-actions">
+      {% if membership.can_edit %}
+        <a class="app-round-button" href="#trip-add-sheet" data-sheet-open="trip-add-sheet" aria-label="{% translate 'Add' %}"><span aria-hidden="true">+</span></a>
+      {% endif %}
+      {% include "_avatar.html" %}
+    </span>
+  </header>
   <p class="text-body-secondary">{{ trip.starts_on|date:"j M Y" }} – {{ trip.ends_on|date:"j M Y" }}</p>
 
   {% if missing_maps %}
@@ -57,6 +65,18 @@
       </a>
     {% endfor %}
   </div>
+
+  {% if membership.can_edit %}
+    <div class="app-sheet" id="trip-add-sheet" role="dialog" aria-modal="true" aria-labelledby="trip-add-sheet-title">
+      <a class="app-sheet-backdrop" href="#" data-sheet-close aria-label="{% translate 'Close' %}"></a>
+      <div class="app-sheet-panel">
+        <span class="app-sheet-grip" aria-hidden="true"></span>
+        <h2 class="app-sheet-title" id="trip-add-sheet-title">{% translate "Add" %}</h2>
+        <a class="app-choice-row" href="{% url 'trips:day' trip.pk add_day.isoformat %}#add-sheet"><strong>{% blocktranslate with day=add_day|date:"l j" %}Add to {{ day }}{% endblocktranslate %}</strong><span>{% translate "A place, a flight, a train, a ferry or a coach" %}</span></a>
+        <a class="app-choice-row" href="{% url 'trips:stop_add' trip.pk %}"><strong>{% translate "Add a city" %}</strong><span>{% translate "Another stop on this trip" %}</span></a>
+      </div>
+    </div>
+  {% endif %}
 
   {% if push_enabled %}
     <h2 class="h6">{% translate "Morning summary" %}</h2>

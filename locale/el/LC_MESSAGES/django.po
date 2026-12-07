@@ -1623,3 +1623,9 @@ msgstr "Να αφαιρεθεί το %(name)s από το πλάνο;"
 
 msgid "Remove %(name)s from the plan"
 msgstr "Αφαίρεση του %(name)s από το πλάνο"
+
+msgid "A place, a flight, a train, a ferry or a coach"
+msgstr "Ένα μέρος, πτήση, τρένο, πλοίο ή λεωφορείο"
+
+msgid "Another stop on this trip"
+msgstr "Άλλη στάση σε αυτό το ταξίδι"

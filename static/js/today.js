@@ -385,6 +385,11 @@
     );
   }
 
+  // The trip's day page, built from the pattern the server gave ("/trips/0/days/DAY/").
+  function dayUrl(tripId, date) {
+    return t.day_url.replace("/0/", `/${tripId}/`).replace("DAY", date);
+  }
+
   function dayPlan(trip, day) {
     const index = trip.days.findIndex((entry) => entry.date === day.date);
     const go = (offset) => () => {
@@ -411,7 +416,18 @@
           el("p", { class: "app-eyebrow", text: `${dayTitle(day.date)} · ${fill(t.day_of, { day: index + 1, days: trip.days.length })}` }),
           el("h1", { class: "app-title", text: day.cities.join(" → ") || trip.name }),
         ),
-        el("a", { class: "app-avatar", href: t.profile_url, "aria-label": t.profile }, personIcon()),
+        el(
+          "span",
+          { class: "app-head-actions" },
+          trip.can_edit
+            ? el(
+                "a",
+                { class: "app-round-button", href: `${dayUrl(trip.id, day.date)}#add-sheet`, "aria-label": t.add_to_day },
+                el("span", { "aria-hidden": "true", text: "+" }),
+              )
+            : null,
+          el("a", { class: "app-avatar", href: t.profile_url, "aria-label": t.profile }, personIcon()),
+        ),
       ),
       el(
         "div",
