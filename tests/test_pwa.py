@@ -115,7 +115,7 @@ def test_offline_page_works_anonymously_and_holds_no_user_data(owner_client, use
 def test_greek_is_the_default_language(client, db):
     content = client.get(reverse("accounts:login")).content.decode()
 
-    assert '<html lang="el">' in content
+    assert '<html lang="el" ' in content
     assert "Ταξίδια" in content
 
 
@@ -124,7 +124,7 @@ def test_a_signed_in_user_sees_their_saved_language(owner_client):
         reverse("accounts:profile"), headers={"accept-language": "el"}
     ).content.decode()
 
-    assert '<html lang="en">' in content
+    assert '<html lang="en" ' in content
 
 
 def test_location_is_allowed_for_this_site_only(client, db):

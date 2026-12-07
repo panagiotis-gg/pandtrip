@@ -166,14 +166,22 @@ def _viewbox(around):
     return {"viewbox": ",".join(f"{value:.6f}" for value in box), "bounded": 1}
 
 
-def search(query, *, near="", language="en", around=None):
+def _preferred(view):
+    if view is None:
+        return {}
+    west, south, east, north = view
+    return {"viewbox": f"{west:.4f},{north:.4f},{east:.4f},{south:.4f}", "bounded": 0}
+
+
+def search(query, *, near="", language="en", around=None, view=None):
     """Places matching the text, best matches first. `near` names a city to look in; `around`,
-    a (lat, lon) pair, keeps results close to a spot already known."""
+    a (lat, lon) pair, keeps results close to a spot already known; `view`, the map's
+    (west, south, east, north), puts what's on screen first without leaving out the rest."""
     text = ", ".join(part.strip() for part in (query, near) if part.strip())
     if not text:
         return []
     # Hashed, because typed text can hold spaces and symbols that some caches refuse in keys.
-    digest = hashlib.sha256(f"{language}:{text.lower()}:{around}".encode()).hexdigest()
+    digest = hashlib.sha256(f"{language}:{text.lower()}:{around}:{view}".encode()).hexdigest()
     key = f"osm-search:{digest}"
     cached = cache.get(key)
     if cached is None:
@@ -186,6 +194,7 @@ def search(query, *, near="", language="en", around=None):
                 "namedetails": 1,
                 "limit": RESULT_LIMIT,
                 **_viewbox(around),
+                **_preferred(view),
             },
             language,
         )

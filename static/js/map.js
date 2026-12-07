@@ -28,6 +28,9 @@
   let fitted = false;
   let meMarker = null;
   let draftMarker = null; // where a new pin would go, until a kind is chosen
+  let found = null; // a place found on OpenStreetMap, shown but not saved
+  let foundMarker = null;
+  let osmResults = null; // { query, view, results, error } from the last map search
   const markers = new Map();
 
   const el = (tag, attrs = {}, ...children) => {
@@ -134,6 +137,18 @@
       const isMoving = moving && selected && selected.type === "pin" && selected.id === pin.client_id;
       put(key, [pin.lat, pin.lon], pin.kind, pinLabel(pin), () => pick({ type: "pin", id: pin.client_id }), isMoving);
     }
+    if (found) {
+      if (!foundMarker) {
+        foundMarker = L.marker([found.lat, found.lon], { icon: icon(`place-${found.category || "other"}`, true), interactive: false, keyboard: false }).addTo(map);
+      } else {
+        foundMarker.setLatLng([found.lat, found.lon]);
+        foundMarker.setIcon(icon(`place-${found.category || "other"}`, true));
+      }
+      foundMarker.setZIndexOffset(1500);
+    } else if (foundMarker) {
+      foundMarker.remove();
+      foundMarker = null;
+    }
     if (draft) {
       if (!draftMarker) {
         draftMarker = L.marker(draft, { icon: icon("other", true), interactive: false, keyboard: false }).addTo(map);
@@ -169,6 +184,7 @@
   function pick(target) {
     window.appListen?.stop();
     selected = target;
+    found = null;
     draft = null;
     moving = false;
     renaming = false;
@@ -179,9 +195,11 @@
   function keepInView(target) {
     if (!target || sheet.hidden) return;
     const item =
-      target.type === "pin"
-        ? (snapshot?.pins || []).find((p) => p.client_id === target.id)
-        : (snapshot?.places || []).find((p) => p.id === target.id);
+      target.type === "found"
+        ? found
+        : target.type === "pin"
+          ? (snapshot?.pins || []).find((p) => p.client_id === target.id)
+          : (snapshot?.places || []).find((p) => p.id === target.id);
     if (!item) return;
     const point = map.latLngToContainerPoint([item.lat, item.lon]);
     const top = (document.querySelector(".app-map-top")?.getBoundingClientRect().bottom || 0) + 24;
@@ -209,18 +227,22 @@
 
   // Where a pasted link or typed numbers point: numbers are read here, links by the server, which
   // can follow a phone's short link.
+  async function post(url, fields) {
+    const csrf = (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || "";
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "X-CSRFToken": decodeURIComponent(csrf) },
+      body: new URLSearchParams(fields),
+      credentials: "same-origin",
+    });
+    if (!response.ok) throw new Error(navigator.onLine ? t.search_failed : t.offline);
+    return response.json();
+  }
+
   async function pointFrom(text) {
     const typed = logic.readCoordinates(text);
     if (typed) return { lat: typed.lat, lng: typed.lon };
-    const csrf = (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || "";
-    const response = await fetch(t.link_url, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", "X-CSRFToken": decodeURIComponent(csrf) },
-      body: new URLSearchParams({ text }),
-      credentials: "same-origin",
-    });
-    if (!response.ok) throw new Error(t.no_location);
-    const data = await response.json();
+    const data = await post(t.link_url, { text });
     if (data.error) throw new Error(data.error);
     return { lat: data.lat, lng: data.lon };
   }
@@ -397,6 +419,59 @@
     ];
   }
 
+  // A place found on OpenStreetMap: go there, save it to your places, or drop a pin on it.
+  function sheetFound(place) {
+    const note = el("p", { class: "small text-danger mt-2 mb-0", role: "alert" });
+    return [
+      el(
+        "div",
+        { class: "app-sheet-head" },
+        el("span", { class: `app-marker app-marker-place-${place.category || "other"}`, "aria-hidden": "true" }),
+        el("div", { class: "flex-fill text-break" },
+          el("p", { class: "app-sheet-title", text: place.name }),
+          el("p", { class: "app-sheet-text", text: [place.category_label, place.address, place.locality].filter(Boolean).join(" · ") }),
+        ),
+        button("✕", () => {
+          found = null;
+          draw();
+        }, "light", { "aria-label": t.close, class: "btn app-sheet-close" }),
+      ),
+      el(
+        "div",
+        { class: "app-sheet-actions" },
+        el("a", { class: "btn btn-primary", href: walkTo(place.lat, place.lon), rel: "noopener", target: "_blank", text: t.directions }),
+        button(t.save_place, async (event) => {
+          const saveButton = event.currentTarget;
+          saveButton.disabled = true;
+          note.className = "small text-body-secondary mt-2 mb-0";
+          note.textContent = t.saving;
+          try {
+            const data = await post(t.map_save_url, {
+              q: osmResults.query,
+              ...osmResults.view,
+              osm_type: place.osm_type,
+              osm_id: place.osm_id,
+            });
+            if (data.error) throw new Error(data.error);
+            await sync.syncNow();
+            found = null;
+            pick({ type: "place", id: data.id });
+          } catch (error) {
+            saveButton.disabled = false;
+            note.className = "small text-danger mt-2 mb-0";
+            note.textContent = error.message || t.no_location;
+          }
+        }),
+        button(t.new_pin, () => {
+          draft = L.latLng(place.lat, place.lon);
+          found = null;
+          draw();
+        }),
+      ),
+      note,
+    ];
+  }
+
   // Photo, rating, description and Listen, from the server: they need a connection anyway.
   function placeCard(place) {
     const holder = el("div", { class: "app-map-card" });
@@ -427,13 +502,15 @@
     const place = selected?.type === "place" && (snapshot?.places || []).find((p) => p.id === selected.id);
     if (!snapshot) parts = [el("p", { class: "app-sheet-text", text: t.never_synced })];
     else if (draft) parts = sheetDraft();
+    else if (found) parts = sheetFound(found);
     else if (pin) parts = sheetPin(pin);
     else if (place) parts = sheetPlace(place);
     else parts = sheetIdle();
     const open = Boolean(parts && parts.length);
     // Keep the open card in place while the phone's copy refreshes underneath it.
-    if (open && place && sheet.dataset.showing === `place:${place.id}`) return;
-    sheet.dataset.showing = place ? `place:${place.id}` : "";
+    const showing = place && !draft && !found ? `place:${place.id}` : "";
+    if (open && showing && sheet.dataset.showing === showing) return;
+    sheet.dataset.showing = showing;
     sheet.hidden = !open;
     document.body.classList.toggle("app-map-sheet-open", open);
     sheet.replaceChildren(...(open ? [el("span", { class: "app-sheet-grip", "aria-hidden": "true" }), ...parts] : []));
@@ -463,6 +540,7 @@
   }
 
   function goTo(entry) {
+    found = null;
     closeResults();
     searchInput.blur();
     const item = entry.item;
@@ -503,8 +581,8 @@
     } else if (isLink) {
       rows.push(resultRow(t.open_link, t.new_pin, () => dropAt(query), "app-marker-other", "★"));
     } else {
-      const found = logic.searchMap(snapshot, query, t);
-      for (const entry of found) {
+      const mine = logic.searchMap(snapshot, query, t, osmResults && osmResults.query === query ? 3 : 8);
+      for (const entry of mine) {
         if (entry.type === "pin") {
           rows.push(resultRow(entry.name, `${t[entry.item.kind] || t.other} · ${t.my_pin}`, () => goTo(entry), `app-marker-${entry.item.kind}`, GLYPH[entry.item.kind]));
         } else {
@@ -512,17 +590,68 @@
           rows.push(resultRow(entry.name, sub, () => goTo(entry), `app-marker-place-${entry.item.category || "other"}`));
         }
       }
-      if (!found.length) rows.push(el("p", { class: "app-map-results-note", text: t.no_results }));
-      rows.push(
-        el("a", { class: "app-map-result app-map-result-more", href: `${t.search_url}?q=${encodeURIComponent(query)}` },
-          el("span", { class: "app-map-search-icon-small", "aria-hidden": "true", text: "⌕" }),
-          el("span", { text: fill(t.search_map, { text: query }) }),
-        ),
-      );
+      if (!mine.length && !(osmResults && osmResults.query === query)) rows.push(el("p", { class: "app-map-results-note", text: t.no_results }));
+      if (osmResults && osmResults.query === query) {
+        rows.push(el("p", { class: "app-map-results-head", text: t.on_osm }));
+        if (osmResults.loading) rows.push(el("p", { class: "app-map-results-note", role: "status", text: t.searching }));
+        else if (osmResults.error) rows.push(el("p", { class: "app-map-results-note text-danger", role: "alert", text: osmResults.error }));
+        else if (!osmResults.results.length) rows.push(el("p", { class: "app-map-results-note", text: t.nothing_found }));
+        for (const result of osmResults.results || []) {
+          const sub = [result.category_label, result.saved_id ? t.in_your_places : result.locality].filter(Boolean).join(" · ");
+          rows.push(resultRow(result.name, sub, () => showFound(result), `app-marker-place-${result.category || "other"}`));
+        }
+      } else {
+        rows.push(
+          el("button", { type: "button", class: "app-map-result app-map-result-more", onclick: () => searchOsm(query) },
+            el("span", { class: "app-map-search-icon-small", "aria-hidden": "true", text: "⌕" }),
+            el("span", { text: fill(t.search_map, { text: query }) }),
+          ),
+        );
+      }
     }
     results.replaceChildren(...rows);
     results.hidden = false;
     searchInput.setAttribute("aria-expanded", "true");
+  }
+
+  // OpenStreetMap is asked only when the search is sent, never while typing: its rules ask that.
+  async function searchOsm(query) {
+    if (!navigator.onLine) {
+      osmResults = { query, view: {}, results: [], error: t.offline };
+      drawResults();
+      return;
+    }
+    const bounds = map.getBounds();
+    const view = { west: bounds.getWest(), south: bounds.getSouth(), east: bounds.getEast(), north: bounds.getNorth() };
+    osmResults = { query, view, results: [], loading: true };
+    drawResults();
+    try {
+      const response = await fetch(`${t.map_search_url}?${new URLSearchParams({ q: query, ...view })}`, { credentials: "same-origin" });
+      if (!response.ok) throw new Error(t.search_failed);
+      const data = await response.json();
+      if (osmResults.query !== query) return;
+      osmResults = { query, view, results: data.results || [], error: data.error };
+    } catch (error) {
+      osmResults = { query, view, results: [], error: error.message || t.search_failed };
+    }
+    if (searchInput.value.trim() === query) drawResults();
+  }
+
+  function showFound(result) {
+    closeResults();
+    searchInput.blur();
+    if (result.saved_id && (snapshot?.places || []).some((p) => p.id === result.saved_id)) {
+      if (filter !== "all") filter = "all";
+      map.setView([result.lat, result.lon], Math.max(map.getZoom(), 16), { animate: false });
+      pick({ type: "place", id: result.saved_id });
+      return;
+    }
+    selected = null;
+    draft = null;
+    moving = false;
+    found = result;
+    map.setView([result.lat, result.lon], Math.max(map.getZoom(), 16), { animate: false });
+    draw().then(() => keepInView({ type: "found" }));
   }
 
   searchInput.addEventListener("input", drawResults);
@@ -533,10 +662,17 @@
       searchInput.blur();
     }
   });
+  // Search (Enter): a link or numbers go there; anything else is looked up on OpenStreetMap.
   searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
+    const query = searchInput.value.trim();
+    if (!query) return;
     const first = results.querySelector(".app-map-result");
-    if (!results.hidden && first) first.click();
+    if (logic.readCoordinates(query) || /^https?:\/\//i.test(query)) {
+      if (first) first.click();
+      return;
+    }
+    searchOsm(query);
   });
   searchClear.addEventListener("click", () => {
     searchInput.value = "";
@@ -565,9 +701,10 @@
       movePin(selected.id, event.latlng);
       return;
     }
-    if (selected || draft) {
+    if (selected || draft || found) {
       selected = null;
       draft = null;
+      found = null;
       draw();
     }
   });

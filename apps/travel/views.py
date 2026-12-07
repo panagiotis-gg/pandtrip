@@ -210,7 +210,15 @@ def map_text():
         "loading": _("Loading…"),
         "paste": _("Or paste a Google Maps link or the numbers"),
         "move_there": _("Move it there"),
-        "search_url": reverse("places:search"),
+        "on_osm": _("On OpenStreetMap"),
+        "searching": _("Searching…"),
+        "nothing_found": _("Nothing found on the map."),
+        "in_your_places": _("In your places"),
+        "search_failed": _("Search isn't available right now. Please try again later."),
+        "save_place": _("Save"),
+        "saving": _("Saving…"),
+        "map_search_url": reverse("places:map_search"),
+        "map_save_url": reverse("places:map_save"),
         "link_url": reverse("places:link_position"),
     }
 

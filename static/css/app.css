@@ -2036,6 +2036,18 @@ body.has-sheet {
   filter: saturate(0.45) brightness(1.06) contrast(0.92);
 }
 
-[data-bs-theme="dark"] .app-map .leaflet-tile-pane {
-  filter: invert(0.92) hue-rotate(180deg) saturate(0.35) brightness(0.95) contrast(0.9);
+
+.app-map-results-head {
+  padding: 0.6rem 1rem 0.2rem;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--bs-secondary-color);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-top: 1px solid var(--app-separator);
+}
+
+.app-map-results-head:first-child {
+  border-top: 0;
 }

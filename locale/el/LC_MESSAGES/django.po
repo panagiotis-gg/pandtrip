@@ -1587,3 +1587,21 @@ msgid ""
 msgstr ""
 "Επικόλλησε σύνδεσμο Google Maps (Κοινοποίηση → Αντιγραφή συνδέσμου) ή τους "
 "αριθμούς που εμφανίζονται όταν κρατάς πατημένο ένα σημείο στο Google Maps."
+
+msgid "On OpenStreetMap"
+msgstr "Στο OpenStreetMap"
+
+msgid "Searching…"
+msgstr "Αναζήτηση…"
+
+msgid "Nothing found on the map."
+msgstr "Δεν βρέθηκε τίποτα στον χάρτη."
+
+msgid "In your places"
+msgstr "Στα μέρη σου"
+
+msgid "Search isn't available right now. Please try again later."
+msgstr "Η αναζήτηση δεν είναι διαθέσιμη τώρα. Δοκίμασε ξανά αργότερα."
+
+msgid "Saving…"
+msgstr "Αποθήκευση…"

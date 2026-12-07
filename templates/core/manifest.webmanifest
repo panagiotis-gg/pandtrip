@@ -4,7 +4,7 @@
   "start_url": "{% url 'travel:today' %}",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f2f2f7",
+  "background_color": "#f4f3ef",
   "theme_color": "#1d4ed8",
   "icons": [
     {"src": "{% static 'icons/icon-192.png' %}", "sizes": "192x192", "type": "image/png"},

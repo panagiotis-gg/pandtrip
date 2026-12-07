@@ -336,6 +336,85 @@ def place_card(request, pk):
     )
 
 
+def _map_view(data):
+    """The map's visible area as (west, south, east, north), or None if it can't be read."""
+    try:
+        west, south, east, north = (
+            round(float(data.get(name, "")), 2) for name in ("west", "south", "east", "north")
+        )
+    except ValueError:
+        return None
+    if not (-180 <= west <= 180 and -180 <= east <= 180 and -90 <= south < north <= 90):
+        return None
+    return west, south, east, north
+
+
+def _map_results(request, data):
+    text = data.get("q", "").strip()[:200]
+    if not text:
+        return [], None
+    if not _within_limit(request, "search"):
+        return [], _("Too many searches in a short time. Please wait a minute.")
+    try:
+        return osm.search(text, language=get_language(), view=_map_view(data)), None
+    except osm.SearchUnavailable:
+        return [], _("Search isn't available right now. Please try again later.")
+
+
+@login_required
+def map_search(request):
+    """OpenStreetMap places for the map's search bar, nearest to what's on screen first."""
+    results, error = _map_results(request, request.GET)
+    mine = dict(
+        selectors.saved_places_for(request.user)
+        .filter(place__osm_id__in=[r.osm_id for r in results])
+        .values_list("place__osm_id", "pk")
+    )
+    return JsonResponse(
+        {
+            "error": error,
+            "results": [
+                {
+                    "osm_type": r.osm_type,
+                    "osm_id": r.osm_id,
+                    "name": (r.name_el if get_language() == "el" else r.name_en) or r.name,
+                    "category": r.category,
+                    "category_label": Category(r.category).label,
+                    "locality": r.locality,
+                    "address": r.address,
+                    "lat": r.lat,
+                    "lon": r.lon,
+                    "saved_id": mine.get(r.osm_id),
+                }
+                for r in results
+            ],
+        }
+    )
+
+
+@login_required
+@require_POST
+def map_save(request):
+    """Save a place found from the map's search bar. The search runs again (from the cache), so
+    what's saved is what the map says, not whatever the browser sent."""
+    results, error = _map_results(request, request.POST)
+    found = next(
+        (
+            r
+            for r in results
+            if r.osm_type == request.POST.get("osm_type")
+            and str(r.osm_id) == request.POST.get("osm_id")
+        ),
+        None,
+    )
+    if found is None:
+        return JsonResponse(
+            {"error": error or _("That place couldn't be found again. Please search again.")}
+        )
+    saved, _created = services.save_from_osm(request.user, found)
+    return JsonResponse({"id": saved.pk, "url": reverse("places:detail", args=[saved.pk])})
+
+
 @login_required
 @require_POST
 def link_position(request):

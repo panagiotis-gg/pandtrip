@@ -136,3 +136,66 @@ def test_the_map_has_a_search_bar(owner_client):
 
     assert 'id="map-q"' in content and 'id="map-results"' in content
     assert reverse("places:link_position") in content
+
+
+# Searching OpenStreetMap from the map
+
+VIEW = {"west": "-9.20", "south": "38.68", "east": "-9.10", "north": "38.75"}
+
+
+def test_the_map_searches_openstreetmap_near_what_is_on_screen(owner_client):
+    with mock.patch("apps.places.osm.search", return_value=[found(PASTEIS)]) as search:
+        data = owner_client.get(reverse("places:map_search"), {"q": "pasteis", **VIEW}).json()
+
+    assert search.call_args.kwargs["view"] == (-9.2, 38.68, -9.1, 38.75)
+    [result] = data["results"]
+    assert (result["osm_id"], result["saved_id"]) == (PASTEIS["osm_id"], None)
+
+
+def test_a_place_already_saved_is_marked_in_the_results(owner_client, user):
+    saved, _created = services.save_from_osm(user, found(PASTEIS))
+
+    with mock.patch("apps.places.osm.search", return_value=[found(PASTEIS)]):
+        data = owner_client.get(reverse("places:map_search"), {"q": "pasteis"}).json()
+
+    assert data["results"][0]["saved_id"] == saved.pk
+
+
+def test_a_map_area_that_cannot_be_read_is_ignored(owner_client):
+    with mock.patch("apps.places.osm.search", return_value=[]) as search:
+        owner_client.get(reverse("places:map_search"), {"q": "x", "west": "a", "south": "1"})
+
+    assert search.call_args.kwargs["view"] is None
+
+
+def test_a_place_found_on_the_map_is_saved_as_the_map_has_it(owner_client, user):
+    with mock.patch("apps.places.osm.search", return_value=[found(PASTEIS)]):
+        data = owner_client.post(
+            reverse("places:map_save"),
+            {"q": "pasteis", **VIEW, "osm_type": "node", "osm_id": PASTEIS["osm_id"]},
+        ).json()
+
+    saved = SavedPlace.objects.get(user=user)
+    assert data == {"id": saved.pk, "url": reverse("places:detail", args=[saved.pk])}
+    assert saved.place.name == found(PASTEIS).name
+
+
+def test_a_place_the_search_no_longer_finds_is_not_saved(owner_client, user):
+    with mock.patch("apps.places.osm.search", return_value=[]):
+        data = owner_client.post(
+            reverse("places:map_save"), {"q": "pasteis", "osm_type": "node", "osm_id": "1"}
+        ).json()
+
+    assert "error" in data
+    assert not SavedPlace.objects.filter(user=user).exists()
+
+
+def test_map_search_needs_a_sign_in(client):
+    assert client.get(reverse("places:map_search"), {"q": "x"}).status_code == 302
+
+
+def test_the_app_is_always_light(owner_client):
+    content = owner_client.get(reverse("map")).content.decode()
+
+    assert '<html lang="en" data-bs-theme="light">' in content
+    assert "prefers-color-scheme: dark" not in content
