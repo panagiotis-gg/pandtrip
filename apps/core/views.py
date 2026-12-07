@@ -58,6 +58,10 @@ OFFLINE_FILES = (
     "js/listen.js",
     "vendor/leaflet/leaflet.js",
     "vendor/leaflet/leaflet.css",
+    "vendor/maplibre/maplibre-gl-csp.js",
+    "vendor/maplibre/maplibre-gl-csp-worker.js",
+    "vendor/maplibre/maplibre-gl.css",
+    "vendor/maplibre/leaflet-maplibre-gl.js",
     "icons/icon-192.png",
 )
 

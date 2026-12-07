@@ -148,10 +148,22 @@ def test_the_place_page_shows_the_photo_description_and_listen_button(owner_clie
     assert "Read more on Wikipedia" in content
 
 
-def test_photos_are_allowed_only_from_wikimedia(client, db):
+def test_photos_are_allowed_only_from_wikimedia_and_the_maps(client, db):
     policy = client.get(reverse("accounts:login"))["Content-Security-Policy"]
+    rules = dict(rule.strip().split(" ", 1) for rule in policy.split(";"))
 
-    assert "img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org" in policy
+    assert set(rules["img-src"].split()) == {
+        "'self'",
+        "data:",
+        "blob:",
+        "https://upload.wikimedia.org",
+        "https://thumb.wikimedia.org",
+        "https://tile.openstreetmap.org",
+        "https://tiles.openfreemap.org",
+    }
+    assert rules["connect-src"] == "'self' https://tiles.openfreemap.org"
+    assert rules["worker-src"] == "'self'"
+    assert rules["script-src"] == "'self'"
 
 
 def test_the_list_shows_a_photo_or_a_category_icon(owner_client, museum, user):

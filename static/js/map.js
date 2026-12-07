@@ -56,12 +56,57 @@
     [37.9755, 23.7348],
     13,
   );
-  // OpenStreetMap's free map, toned down in CSS (.app-map .leaflet-tile-pane) so places stand out.
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(map);
   map.attributionControl.setPrefix(false);
+  drawBaseMap();
+
+  // OpenFreeMap's free map, drawn on the phone, so street and place names can be in the app's
+  // language: Greek or English where the map has them, otherwise the local name in Latin letters.
+  // Phones that can't draw it (no WebGL) get OpenStreetMap's pictures, in the local language.
+  function drawBaseMap() {
+    const osm = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+    if (!window.maplibregl || !L.maplibreGL || !canDraw()) {
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: osm }).addTo(map);
+      holder.classList.add("is-pictures");
+      return;
+    }
+    window.maplibregl.setWorkerUrl(holder.dataset.worker);
+    const layer = L.maplibreGL({
+      style: "https://tiles.openfreemap.org/styles/liberty",
+      attribution: `<a href="https://openfreemap.org" rel="noopener" target="_blank">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" rel="noopener" target="_blank">OpenMapTiles</a> ${osm}`,
+    }).addTo(map);
+    const glMap = layer.getMaplibreMap();
+    glMap.on("style.load", () => {
+      speakLanguage(glMap, t.language === "el" ? "el" : "en");
+      glMap.triggerRepaint();
+    });
+  }
+
+  function canDraw() {
+    try {
+      const canvas = document.createElement("canvas");
+      return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+    } catch {
+      return false;
+    }
+  }
+
+  // Every label that shows a name shows it in this language when the map has it.
+  function speakLanguage(glMap, language) {
+    const other = language === "el" ? "en" : "el";
+    const name = [
+      "coalesce",
+      ["get", `name:${language}`],
+      ...(language === "en" ? [["get", "name_en"]] : [["get", "name:en"]]),
+      ["get", "name:latin"],
+      ["get", `name:${other}`],
+      ["get", "name"],
+    ];
+    for (const layer of glMap.getStyle().layers) {
+      if (layer.type !== "symbol") continue;
+      const field = glMap.getLayoutProperty(layer.id, "text-field");
+      if (field && JSON.stringify(field).includes("name")) glMap.setLayoutProperty(layer.id, "text-field", name);
+    }
+  }
 
   // Marker drawings hold no data, only a fixed letter, so they can be HTML safely.
   const icon = (kind, chosen) =>

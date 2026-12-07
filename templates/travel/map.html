@@ -2,12 +2,12 @@
 {% load i18n static %}
 {% block title %}{% translate "Map" %}{% endblock %}
 {% block body_class %}app-map-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}"><script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script><script src="{% static 'js/listen.js' %}" defer></script><script src="{% static 'js/map.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}"><link rel="stylesheet" href="{% static 'vendor/maplibre/maplibre-gl.css' %}"><script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script><script src="{% static 'vendor/maplibre/maplibre-gl-csp.js' %}" defer></script><script src="{% static 'vendor/maplibre/leaflet-maplibre-gl.js' %}" defer></script><script src="{% static 'js/listen.js' %}" defer></script><script src="{% static 'js/map.js' %}" defer></script>{% endblock %}
 {% block content %}
   {# No data here: map.js draws places and pins from the phone's own copy. #}
   {{ text|json_script:"map-text" }}
   <h1 class="visually-hidden">{% translate "Map" %}</h1>
-  <div id="map" class="app-map" role="application" aria-label="{% translate 'Map of your places and pins' %}"></div>
+  <div id="map" class="app-map" data-worker="{% static 'vendor/maplibre/maplibre-gl-csp-worker.js' %}" role="application" aria-label="{% translate 'Map of your places and pins' %}"></div>
   <div class="app-map-top">
     <form class="app-map-search" id="map-search" role="search" autocomplete="off">
       <svg class="app-map-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>

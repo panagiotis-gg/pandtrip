@@ -2031,8 +2031,9 @@ body.has-sheet {
   background: rgb(255 255 255 / 70%) !important;
 }
 
-/* OpenStreetMap's colours are strong; softened, the map reads more like Google Maps. */
-.app-map .leaflet-tile-pane {
+/* Only when the phone falls back to OpenStreetMap's pictures: their colours are strong, so they're
+   softened to read more like Google Maps. */
+.app-map.is-pictures .leaflet-tile-pane {
   filter: saturate(0.45) brightness(1.06) contrast(0.92);
 }
 

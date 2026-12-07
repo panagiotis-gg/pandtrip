@@ -5,9 +5,14 @@ CONTENT_SECURITY_POLICY = "; ".join(
         # The small style block htmx adds.
         "style-src 'self' 'unsafe-inline'",
         # Bootstrap draws its dropdown arrows with data: images. Place photos come from Wikimedia,
-        # map tiles from OpenStreetMap.
-        "img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org"
-        " https://tile.openstreetmap.org",
+        # map pictures from OpenStreetMap on phones that can't draw the map themselves; the map
+        # draws its icons from blob: images.
+        "img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org"
+        " https://tile.openstreetmap.org https://tiles.openfreemap.org",
+        # The map's data, labels and icons come from OpenFreeMap.
+        "connect-src 'self' https://tiles.openfreemap.org",
+        # The map draws in a worker loaded from this site.
+        "worker-src 'self'",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",

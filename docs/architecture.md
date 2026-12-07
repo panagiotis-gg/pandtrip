@@ -453,13 +453,14 @@ Their page now has a **Position** section:
   Bottom sheets open with `data-sheet-open` and fall back to `:target`. On a day of the plan a stop
   swipes right for done and left to skip; on the places list right opens the place on its
   "add to a day" buttons (`trips:add_place`, the day's next free time) and left marks it not going.
-- **Map** (`/map/`, `static/js/map.js`, Leaflet with OpenStreetMap tiles). An empty shell page, kept
+- **Map** (`/map/`, `static/js/map.js`, Leaflet with OpenFreeMap's vector map drawn by MapLibre GL, vendored
+  strict-CSP build, so labels follow the app's language: `name:el`/`name:en`, then Latin letters;
+  OpenStreetMap's pictures on phones without WebGL). An empty shell page, kept
   offline like Today, that draws pins and places from the phone's snapshot. Touch and hold makes a
   pin (hotel, parking or other); a pin's sheet moves it (drag, or tap the new spot), renames it,
   changes its kind or removes it. Edits are the `pin_update` sync change, so they work offline.
   Tiles need a connection; without one the sheet still lists the pins.
-  The map is kept quiet, like Google Maps: OpenStreetMap's tiles softened in CSS (CARTO's lighter
-  tiles now need a key), small markers, and no panel until something is chosen. A search bar finds
+  The map is kept quiet, like Google Maps: OpenFreeMap's "liberty" style, small markers, and no panel until something is chosen. A search bar finds
   your pins and places as you type (`travelLogic.searchMap`, offline), goes to typed coordinates,
   or to a pasted Google Maps link, and offers a search of the whole map on the Places screen. A
   chosen place's sheet loads its photo, Google rating, Wikipedia text and Listen from
