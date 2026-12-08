@@ -1,0 +1,7 @@
+{# A screen with nothing on it yet: a picture, a short line, and the one thing to do next. #}
+<div class="app-empty-state">
+  <span class="app-empty-icon" aria-hidden="true">{{ icon }}</span>
+  <p class="app-empty-text">{{ text }}</p>
+  {% if url %}<a class="btn btn-primary app-empty-action" href="{{ url }}"{% if sheet %} data-sheet-open="{{ sheet }}"{% endif %}>{{ label }}</a>{% endif %}
+  {% if second_url %}<a class="app-empty-second" href="{{ second_url }}">{{ second_label }}</a>{% endif %}
+</div>

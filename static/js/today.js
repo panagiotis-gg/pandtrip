@@ -41,6 +41,15 @@
     }
     return svg;
   };
+  // A screen part with nothing in it yet: a picture, a short line, and the one thing to do next.
+  const emptyState = (icon, text, url, label) =>
+    el(
+      "div",
+      { class: "app-empty-state" },
+      el("span", { class: "app-empty-icon", "aria-hidden": "true", text: icon }),
+      el("p", { class: "app-empty-text", text }),
+      url ? el("a", { class: "btn btn-primary app-empty-action", href: url, text: label }) : null,
+    );
   const link = (href, text) => el("a", { href, rel: "noopener", target: "_blank", text });
   const fill = (template, values) =>
     template.replace(/%\((\w+)\)s/g, (_match, name) => (name in values ? values[name] : ""));
@@ -488,7 +497,7 @@
       nextCard(day),
       items.length
         ? [el("h2", { class: "h6", text: t.your_day }), el("ol", { class: "app-timeline" }, rows)]
-        : el("p", { class: "app-empty", text: t.nothing_planned }),
+        : emptyState("🗓️", t.nothing_planned, trip.can_edit ? `${dayUrl(trip.id, day.date)}#add-sheet` : null, t.add_to_day),
     );
     // Swipe the day sideways for the one before or after.
     if (window.appGestures) {
@@ -586,18 +595,25 @@
       "section",
       { "aria-labelledby": "pins-title" },
       el("h2", { class: "h6", id: "pins-title", text: t.pins_title }),
-      el(
-        "div",
-        { class: "app-pin-buttons" },
-        ["hotel", "car", "other"].map((kind) =>
-          el("button", {
-            class: "btn btn-outline-primary",
-            type: "button",
-            text: fill(t.pin_here, { what: labels[kind] }),
-            onclick: () => savePin(kind, "", tripId),
-          }),
-        ),
-      ),
+      // One button; what the spot is gets chosen in its menu, as on iPhone.
+      el("button", {
+        class: "btn btn-outline-primary w-100 app-save-spot",
+        type: "button",
+        "aria-haspopup": "menu",
+        text: t.save_spot,
+        onclick: (event) =>
+          window.appMenu
+            ? window.appMenu.show(event.currentTarget, {
+                title: t.save_spot_as,
+                opener: event.currentTarget,
+                items: [
+                  { label: `🛏️ ${t.pin_hotel}`, onClick: () => savePin("hotel", "", tripId) },
+                  { label: `🅿️ ${t.pin_car}`, onClick: () => savePin("car", "", tripId) },
+                  { label: `⭐ ${t.pin_other}`, onClick: () => savePin("other", "", tripId) },
+                ],
+              })
+            : savePin("other", "", tripId),
+      }),
       pins.length
         ? el(
             "div",
@@ -708,7 +724,7 @@
             el("h1", { class: "app-title", text: t.today }),
             el("span", { class: "app-head-actions" }, el("a", { class: "app-avatar", href: t.profile_url, "aria-label": t.profile }, personIcon())),
           ),
-          el("p", { class: "app-empty", text: t.no_trip }),
+          emptyState("🧳", t.no_trip, t.new_trip_url, t.new_trip),
         );
       }
       content.push(nearMeSection(snapshot), pinSection(snapshot, trip ? trip.id : null));

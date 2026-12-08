@@ -2204,3 +2204,12 @@ msgstr "Κρατήστε πατημένο ένα μέρος για περισσ�
 
 msgid "on"
 msgstr "ενεργό"
+
+msgid "Save this spot"
+msgstr "Αποθήκευση αυτού του σημείου"
+
+msgid "What is here?"
+msgstr "Τι είναι εδώ;"
+
+msgid "Clear filters"
+msgstr "Καθαρισμός φίλτρων"

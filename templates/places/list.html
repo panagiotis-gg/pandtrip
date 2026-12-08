@@ -84,13 +84,13 @@
       <button class="btn btn-danger" type="submit" data-select-remove disabled>{% translate "Remove" %}</button>
     </form>
   {% elif text or category or city %}
-    <p class="app-empty">{% translate "No saved places match." %}</p>
+    {% translate "No saved places match." as text %}{% translate "Clear filters" as label %}
+    {% with url="?status="|add:status %}{% include "_empty.html" with icon="🔍" %}{% endwith %}
   {% elif status == "open" %}
-    <p class="app-empty">{% translate "Nothing saved yet. Add the places you don't want to miss." %}</p>
-    <div class="app-group">
-      <a class="app-link-row" href="{% url 'imports:upload' %}">{% translate "Import from Google Maps" %}</a>
-    </div>
+    {% translate "Nothing saved yet. Add the places you don't want to miss." as text %}{% translate "Import from Google Maps" as label %}{% translate "Add a place" as second_label %}{% url 'imports:upload' as url %}{% url 'places:search' as second_url %}
+    {% include "_empty.html" with icon="📍" %}
   {% else %}
-    <p class="app-empty">{% translate "None here yet." %}</p>
+    {% translate "None here yet." as text %}
+    {% include "_empty.html" with icon="🗂️" url="" %}
   {% endif %}
 {% endblock %}

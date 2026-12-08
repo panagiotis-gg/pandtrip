@@ -53,6 +53,8 @@ def screen_text():
         "profile_url": reverse("accounts:profile"),
         # Filled in by the script with the trip and the day; "0" and the date stand in for them.
         "day_url": reverse("trips:day", args=[0, "DAY"]),
+        "new_trip_url": reverse("trips:new"),
+        "new_trip": _("New trip"),
         "add_to_day": _("Add to this day"),
         "profile": _("Profile"),
         "days": _("Days"),
@@ -121,7 +123,8 @@ def screen_text():
         "pin_hotel": _("Hotel"),
         "pin_car": _("Parking"),
         "pin_other": _("Pin"),
-        "pin_here": _("%(what)s is here"),
+        "save_spot": _("Save this spot"),
+        "save_spot_as": _("What is here?"),
         "pinned_at": _("Saved at %(time)s"),
         "walk_back": _("Walk back with Google Maps"),
         "how_far": _("How far is each pin from me?"),

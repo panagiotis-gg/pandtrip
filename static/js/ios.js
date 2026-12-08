@@ -401,6 +401,32 @@
     });
   });
 
+  // Rows of chips that scroll sideways fade at an edge that has more behind it.
+  const fadeChips = (row) => {
+    const more = row.scrollWidth - row.clientWidth;
+    row.classList.toggle("has-more-end", more > 2 && row.scrollLeft < more - 2);
+    row.classList.toggle("has-more-start", row.scrollLeft > 2);
+  };
+  let fadePending = false;
+  const fadeAllChips = () => {
+    if (fadePending) return;
+    fadePending = true;
+    requestAnimationFrame(() => {
+      fadePending = false;
+      document.querySelectorAll(".app-chips").forEach(fadeChips);
+    });
+  };
+  document.addEventListener(
+    "scroll",
+    (event) => {
+      if (event.target instanceof Element && event.target.matches(".app-chips")) fadeChips(event.target);
+    },
+    true,
+  );
+  window.addEventListener("resize", fadeAllChips);
+  new MutationObserver(fadeAllChips).observe(document.body, { childList: true, subtree: true });
+  fadeAllChips();
+
   // Banners can be swiped back up, as notifications are.
   document.querySelectorAll(".app-toasts .alert").forEach((toast) => {
     let startY = null;

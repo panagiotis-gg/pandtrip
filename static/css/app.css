@@ -2737,7 +2737,8 @@ html {
 .app-pin-wrap.is-chosen .app-pin {
   outline: 3px solid var(--app-accent);
   outline-offset: 2px;
-  transform: translateY(3px) rotate(-45deg) scale(1.2);
+  /* Grown around its middle, then lifted, so the tip stays on the spot. */
+  transform: translateY(-1.2px) rotate(-45deg) scale(1.2);
 }
 
 .app-pin-badge {
@@ -3707,4 +3708,63 @@ form.app-group > .app-link-row {
 
 .app-list-tools .app-select-start {
   margin-left: auto;
+}
+
+/* A screen with a floating + leaves room under its last line, so the button never sits on it. */
+.app-body:has(.app-fab) .app-main {
+  padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+}
+
+.app-chips.has-more-end {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+.app-chips.has-more-start {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem);
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem);
+}
+
+.app-chips.has-more-start.has-more-end {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
+
+/* Nothing here yet: a picture, a short line and the one thing to do next. */
+.app-empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 2.25rem 1.5rem 2rem;
+  text-align: center;
+}
+
+.app-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: 0.35rem;
+  font-size: 2.2rem;
+  background: var(--app-surface);
+  border-radius: 50%;
+  box-shadow: var(--app-shadow);
+}
+
+.app-empty-text {
+  max-width: 18rem;
+  margin: 0 0 0.5rem;
+  color: var(--bs-secondary-color);
+}
+
+.app-empty-action {
+  min-width: 12rem;
+}
+
+.app-empty-second {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 500;
 }

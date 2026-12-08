@@ -10,7 +10,8 @@
     </span>
   </header>
   {% if not current and not past %}
-    <p class="app-empty">{% translate "No trips yet. Create one to start planning." %}</p>
+    {% translate "No trips yet. Create one to start planning." as text %}{% translate "New trip" as label %}{% url 'trips:new' as url %}
+    {% include "_empty.html" with icon="🧳" %}
   {% endif %}
   {% if current %}
     <h2 class="h6">{% translate "Upcoming and under way" %}</h2>

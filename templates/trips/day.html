@@ -119,9 +119,10 @@
         {% endwith %}
       {% endfor %}
     </ol>
-    {% if membership.can_edit %}<p class="app-hint">{% translate "Swipe a stop right when done, left to skip it. Swipe the day sideways for the next one." %}</p>{% endif %}
+    {% if membership.can_edit %}<p class="app-hint" data-hint-once="day">{% translate "Swipe a stop right when done, left to skip it. Swipe the day sideways for the next one." %}</p>{% endif %}
   {% else %}
-    <p class="app-empty">{% translate "Nothing planned for this day yet." %}</p>
+    {% translate "Nothing planned for this day yet." as text %}{% translate "Add to this day" as label %}
+    {% if membership.can_edit %}{% include "_empty.html" with icon="🗓️" url="#add-sheet" sheet="add-sheet" %}{% else %}{% include "_empty.html" with icon="🗓️" url="" %}{% endif %}
   {% endif %}
   </div>
 

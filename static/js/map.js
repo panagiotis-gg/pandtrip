@@ -108,15 +108,6 @@
     }
   }
 
-  // Marker drawings hold no data, only a fixed letter, so they can be HTML safely.
-  const icon = (kind, chosen) =>
-    L.divIcon({
-      className: "",
-      html: `<span class="app-marker app-marker-${kind}${chosen ? " is-chosen" : ""}">${GLYPH[kind] || ""}</span>`,
-      iconSize: kind in GLYPH ? [30, 30] : [18, 18],
-      iconAnchor: kind in GLYPH ? [15, 15] : [9, 9],
-    });
-
   const pinLabel = (pin) => pin.label || t[pin.kind] || t.other;
 
   // Saved places, pins and stays as map pins: shaped like a drop, coloured by what they are, with
@@ -144,7 +135,7 @@
       badge ? el("span", { class: `app-pin-badge app-pin-badge-${badge}`, text: { done: "✓", star: "★", planned: "•" }[badge] }) : null,
       labelled ? el("span", { class: "app-pin-label", text: name }) : null,
     );
-    return L.divIcon({ className: "app-pin-icon", html: node, iconSize: [34, 42], iconAnchor: [17, 41] });
+    return L.divIcon({ className: "app-pin-icon", html: node, iconSize: [34, 42], iconAnchor: [17, 39] });
   };
   const placeIcon = (place, chosen) =>
     pinIcon({
@@ -258,12 +249,15 @@
     }
     const spot = draft || adding || stayAt;
     if (spot) {
-      const spotKind = stayAt && !draft && !adding ? "stay" : "other";
+      const spotIcon =
+        stayAt && !draft && !adding
+          ? pinIcon({ look: "stay", glyph: PIN_GLYPH.stay, chosen: true })
+          : pinIcon({ look: "kind-other", glyph: PIN_GLYPH.pin, chosen: true });
       if (!draftMarker) {
-        draftMarker = L.marker(spot, { icon: icon(spotKind, true), interactive: false, keyboard: false }).addTo(map);
+        draftMarker = L.marker(spot, { icon: spotIcon, interactive: false, keyboard: false }).addTo(map);
       } else {
         draftMarker.setLatLng(spot);
-        draftMarker.setIcon(icon(spotKind, true));
+        draftMarker.setIcon(spotIcon);
       }
       draftMarker.setZIndexOffset(2000);
     } else if (draftMarker) {
