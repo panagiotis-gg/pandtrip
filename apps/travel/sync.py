@@ -7,7 +7,7 @@ carries an id chosen by the phone, and its answer is kept, so sending it twice a
 """
 
 import uuid
-from datetime import datetime, time
+from datetime import date, datetime, time
 
 from django.db import IntegrityError, transaction
 from django.utils.dateparse import parse_datetime
@@ -17,10 +17,10 @@ from apps.places import services as place_services
 from apps.places.models import SavedPlace
 from apps.trips import itinerary, selectors
 from apps.trips import services as trip_services
-from apps.trips.models import ItineraryItem
+from apps.trips.models import ItineraryItem, JournalEntry
 
 from .models import LocationPin, SyncOp
-from .snapshot import pin_data
+from .snapshot import packing_data, pin_data
 
 MAX_OPS = 200
 NOTE_LIMIT = 5000
@@ -77,6 +77,48 @@ def _saved(user, op):
     if saved is None:
         raise Rejected(_("This place is no longer on your list."))
     return saved
+
+
+def _trip(user, op):
+    trip = selectors.trips_for(user).filter(pk=_int(op.get("trip_id"))).first()
+    if trip is None:
+        raise Rejected(_("This trip is no longer yours to see."))
+    return trip
+
+
+def _day(trip, op):
+    try:
+        day = date.fromisoformat(_text(op.get("date"), 10))
+    except ValueError as error:
+        raise Rejected(_("This change couldn't be read.")) from error
+    if day not in itinerary.trip_days(trip):
+        raise Rejected(_("That day isn't part of this trip."))
+    return day
+
+
+def _packing_item(trip, op):
+    found = trip.packing.all()
+    if op.get("item_id") is not None:
+        item = found.filter(pk=_int(op.get("item_id"))).first()
+    else:
+        item = found.filter(client_id=_uuid(op.get("client_id"))).first()
+    if item is None:
+        raise Rejected(_("This is no longer on the packing list."))
+    return item
+
+
+def _journal(user, op):
+    """A day's journal. The phone says which text it started from; if someone else has written
+    something different since, it's a conflict, and the person chooses which to keep."""
+    trip = _trip(user, op)
+    day = _day(trip, op)
+    text, base = _text(op.get("text"), 4000), _text(op.get("base") or "", 4000)
+    entry = JournalEntry.objects.select_for_update().filter(trip=trip, date=day).first()
+    current = entry.text if entry else ""
+    if current.strip() not in (base.strip(), text.strip()):
+        return "conflict", {"text": current}
+    trip_services.save_journal(user, trip, day, text)
+    return "applied", {"text": text.strip()}
 
 
 def _item_state(item):
@@ -168,6 +210,21 @@ def _apply(user, op):
         except place_services.StaleEdit:
             return "conflict", _saved_state(saved)
         return "applied", _saved_state(saved)
+    if kind == "journal":
+        return _journal(user, op)
+    if kind == "packing_add":
+        trip = _trip(user, op)
+        item = trip_services.add_packing_item(
+            user, trip, _text(op.get("text"), 100), client_id=_uuid(op.get("client_id"))
+        )
+        return "applied", packing_data(item)
+    if kind == "packing_toggle":
+        # One shared list where ticking is all there is: the latest tick wins.
+        trip = _trip(user, op)
+        item = _packing_item(trip, op)
+        trip_services.set_packed(user, item, packed=bool(op.get("packed")))
+        item.refresh_from_db()
+        return "applied", packing_data(item)
     if kind == "pin_add":
         return "applied", pin_data(_add_pin(user, op))
     if kind == "pin_update":

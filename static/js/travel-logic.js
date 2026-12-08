@@ -117,6 +117,22 @@
       }
     } else if (op.kind === "pin_remove") {
       snapshot.pins = (snapshot.pins || []).filter((pin) => pin.client_id !== op.client_id);
+    } else if (op.kind === "journal") {
+      const trip = (snapshot.trips || []).find((entry) => entry.id === op.trip_id);
+      const day = trip && trip.days.find((entry) => entry.date === op.date);
+      if (day) day.journal = op.text.trim();
+    } else if (op.kind === "packing_add" || op.kind === "packing_toggle") {
+      const trip = (snapshot.trips || []).find((entry) => entry.id === op.trip_id);
+      if (trip) {
+        trip.packing = trip.packing || [];
+        const thing = trip.packing.find(
+          (entry) => (op.item_id != null && entry.id === op.item_id) || (op.client_id && entry.client_id === op.client_id),
+        );
+        if (op.kind === "packing_toggle" && thing) thing.packed = Boolean(op.packed);
+        if (op.kind === "packing_add" && !thing) {
+          trip.packing.push({ id: null, client_id: op.client_id, text: op.text, packed: false });
+        }
+      }
     }
     return snapshot;
   }
@@ -160,7 +176,9 @@
   }
 
   // The same change again, starting from the version the server has now: "keep mine".
+  // The journal has no version: "keep mine" starts from the text that's there now.
   function retryOnTop(op, current, newOpId) {
+    if (op.kind === "journal") return Object.assign({}, op, { op_id: newOpId, base: current.text });
     return Object.assign({}, op, { op_id: newOpId, version: current.version });
   }
 

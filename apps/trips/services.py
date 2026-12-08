@@ -434,6 +434,22 @@ def add_packing(actor, trip, texts):
     return len(added)
 
 
+def add_packing_item(actor, trip, text, *, client_id):
+    """One thing added on a phone, maybe offline. Sending it again returns the same one."""
+    _require_editor(actor, trip)
+    existing = PackingItem.objects.filter(client_id=client_id).first()
+    if existing is not None:
+        if existing.trip_id != trip.pk:
+            raise TripError(_("This change couldn't be read."))
+        return existing
+    text = " ".join(text.split())[:100]
+    if not text:
+        raise TripError(_("Write what to take."))
+    if trip.packing.count() >= PACKING_LIMIT:
+        raise TripError(_("The list is full."))
+    return PackingItem.objects.create(trip=trip, text=text, added_by=actor, client_id=client_id)
+
+
 def set_packed(actor, item, *, packed):
     _require_editor(actor, item.trip)
     PackingItem.objects.filter(pk=item.pk).update(packed=packed)

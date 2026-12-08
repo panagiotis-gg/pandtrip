@@ -287,6 +287,8 @@ class PackingItem(models.Model):
     trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="packing")
     text = models.CharField(_("what to take"), max_length=100)
     packed = models.BooleanField(default=False)
+    # Chosen by the phone for things added offline, so a retried send can't add one twice.
+    client_id = models.UUIDField(null=True, blank=True, unique=True)
     added_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )

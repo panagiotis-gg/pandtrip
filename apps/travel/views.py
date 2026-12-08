@@ -171,6 +171,15 @@ def screen_text():
         "compass_w": _("to the west"),
         "compass_nw": _("to the north-west"),
         "weather_text": weather.text(),
+        "journal": _("Journal"),
+        "journal_placeholder": _("What do you want to remember about this day?"),
+        "packing_list": _("Packing list"),
+        "packed_count": _("%(packed)s of %(count)s packed"),
+        "packed_name": _("Packed: %(name)s"),
+        "something_to_take": _("Something to take"),
+        "add": _("Add"),
+        "change_journal": _("You wrote in the day's journal."),
+        "change_packing": _("You changed the packing list."),
     }
 
 

@@ -349,3 +349,86 @@ def test_stops_stay_scheduled_items_after_sync(user, plan):
 
     assert ItineraryItem.objects.get(pk=first.pk).status == "planned"
     assert SavedPlace.objects.get(pk=first.saved_place_id).status == "scheduled"
+
+
+# The journal and the packing list, offline
+
+
+def test_the_snapshot_holds_the_journal_and_the_packing_list(user, trip):
+    from apps.trips import services as trip_services
+
+    trip_services.save_journal(user, trip, date(2027, 5, 2), "Sunset")
+    trip_services.add_packing(user, trip, ["Passport"])
+
+    data = snapshot.build(user)["trips"][0]
+
+    assert data["days"][1]["journal"] == "Sunset"
+    assert data["packing"][0]["text"] == "Passport"
+
+
+def test_a_journal_written_offline_arrives(user, trip):
+    [result] = sync.apply_all(
+        user, [op("journal", trip_id=trip.pk, date="2027-05-02", text="Tiles", base="")]
+    )
+
+    assert result["status"] == "applied"
+    assert trip.journal.get().text == "Tiles"
+
+
+def test_a_journal_someone_else_changed_is_a_conflict(user, other_user, trip, add_member):
+    from apps.trips import services as trip_services
+
+    add_member(other_user, TripMember.Role.EDITOR)
+    trip_services.save_journal(other_user, trip, date(2027, 5, 2), "Theirs")
+
+    [result] = sync.apply_all(
+        user, [op("journal", trip_id=trip.pk, date="2027-05-02", text="Mine", base="")]
+    )
+
+    assert result["status"] == "conflict"
+    assert result["current"] == {"text": "Theirs"}
+    assert trip.journal.get().text == "Theirs"
+
+    [again] = sync.apply_all(
+        user, [op("journal", trip_id=trip.pk, date="2027-05-02", text="Mine", base="Theirs")]
+    )
+    assert again["status"] == "applied"
+    assert trip.journal.get().text == "Mine"
+
+
+def test_packing_added_twice_offline_arrives_once_and_ticks(user, trip):
+    client_id = str(uuid.uuid4())
+    add = op("packing_add", trip_id=trip.pk, client_id=client_id, text="Passport")
+
+    sync.apply_all(user, [add])
+    sync.apply_all(user, [{**add, "op_id": str(uuid.uuid4())}])
+    [tick] = sync.apply_all(
+        user, [op("packing_toggle", trip_id=trip.pk, client_id=client_id, packed=True)]
+    )
+
+    assert trip.packing.count() == 1
+    assert tick["status"] == "applied"
+    assert trip.packing.get().packed
+
+
+def test_a_viewer_cannot_change_the_packing_list_or_journal(user, other_user, trip, add_member):
+    add_member(other_user, TripMember.Role.VIEWER)
+
+    results = sync.apply_all(
+        other_user,
+        [
+            op("packing_add", trip_id=trip.pk, client_id=str(uuid.uuid4()), text="Hat"),
+            op("journal", trip_id=trip.pk, date="2027-05-02", text="Hi", base=""),
+        ],
+    )
+
+    assert [result["status"] for result in results] == ["rejected", "rejected"]
+    assert not trip.packing.exists()
+
+
+def test_someone_outside_the_trip_cannot_reach_its_lists(other_user, trip):
+    [result] = sync.apply_all(
+        other_user, [op("journal", trip_id=trip.pk, date="2027-05-02", text="x", base="")]
+    )
+
+    assert result["status"] == "rejected"

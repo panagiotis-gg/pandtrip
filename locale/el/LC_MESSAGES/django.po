@@ -2743,3 +2743,21 @@ msgid ""
 msgstr ""
 "Ζητά την πρόγνωση κάθε μέρας το πολύ μία φορά ανά 3 ώρες. Απενεργοποιήστε τη"
 " για να μη ζητά καθόλου."
+
+msgid "The list is full."
+msgstr "Η λίστα είναι γεμάτη."
+
+msgid "This is no longer on the packing list."
+msgstr "Αυτό δεν είναι πια στη λίστα για τη βαλίτσα."
+
+msgid "This trip is no longer yours to see."
+msgstr "Δεν έχετε πια πρόσβαση σε αυτό το ταξίδι."
+
+msgid "Write what to take."
+msgstr "Γράψτε τι θα πάρετε."
+
+msgid "You changed the packing list."
+msgstr "Αλλάξατε τη λίστα για τη βαλίτσα."
+
+msgid "You wrote in the day's journal."
+msgstr "Γράψατε στο ημερολόγιο ταξιδιού της μέρας."

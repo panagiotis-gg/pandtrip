@@ -194,3 +194,20 @@ test("no stay with a position means no times", () => {
   assert.equal(logic.fromStay({ trips: [{ id: 1, stays: [{ lat: null, lon: null }] }] }, { lat: 1, lon: 1 }), null);
   assert.equal(logic.fromStay(null, { lat: 1, lon: 1 }), null);
 });
+
+test("the journal and the packing list change at once, offline", () => {
+  let data = logic.applyLocal(snapshot(), { kind: "journal", trip_id: 1, date: "2027-05-02", text: " Sunset " });
+  assert.equal(data.trips[0].days[1].journal, "Sunset");
+  const add = { kind: "packing_add", trip_id: 1, client_id: "c1", text: "Passport" };
+  data = logic.applyLocal(data, add);
+  data = logic.applyLocal(data, add);
+  assert.equal(data.trips[0].packing.length, 1);
+  data = logic.applyLocal(data, { kind: "packing_toggle", trip_id: 1, client_id: "c1", packed: true });
+  assert.equal(data.trips[0].packing[0].packed, true);
+});
+
+test("keeping my journal starts from the text that's there now", () => {
+  const op = { kind: "journal", op_id: "a", trip_id: 1, date: "2027-05-02", text: "Mine", base: "" };
+  const again = logic.retryOnTop(op, { text: "Theirs" }, "b");
+  assert.deepEqual([again.op_id, again.base, again.text], ["b", "Theirs", "Mine"]);
+});

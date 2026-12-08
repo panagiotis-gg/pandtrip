@@ -146,6 +146,9 @@
       place_note: t.change_note,
       pin_add: t.change_pin,
       pin_remove: t.change_pin_removed,
+      journal: t.change_journal,
+      packing_add: t.change_packing,
+      packing_toggle: t.change_packing,
     };
     return labels[op.kind] || "";
   }
@@ -705,6 +708,100 @@
     );
   }
 
+  // The day's journal, written on the phone and sent when there's a connection.
+  function journalSection(trip, day) {
+    if (!trip.can_edit && !day.journal) return null;
+    const heading = el("h2", { class: "h6", id: "journal-title", text: t.journal });
+    if (!trip.can_edit) {
+      return el("section", { "aria-labelledby": "journal-title" }, heading, el("p", { class: "app-card app-selectable", text: day.journal }));
+    }
+    const area = el("textarea", { rows: "3", maxlength: "4000", class: "form-control mb-2", "aria-labelledby": "journal-title", placeholder: t.journal_placeholder });
+    area.value = day.journal || "";
+    const saved = el("span", { class: "small text-body-secondary", role: "status" });
+    return el(
+      "section",
+      { "aria-labelledby": "journal-title" },
+      heading,
+      el(
+        "form",
+        {
+          class: "app-card mb-3",
+          onsubmit: async (event) => {
+            event.preventDefault();
+            if (area.value.trim() === (day.journal || "").trim()) return;
+            await sync.record({ kind: "journal", trip_id: trip.id, date: day.date, text: area.value, base: day.journal || "", name: t.journal });
+          },
+        },
+        area,
+        el("div", { class: "d-flex align-items-center justify-content-between gap-2" }, saved, el("button", { class: "btn btn-sm btn-primary", type: "submit", text: t.save })),
+      ),
+    );
+  }
+
+  // The trip's packing list, ticked on the phone even without a connection.
+  let packingOpen = false;
+  function packingSection(trip) {
+    const things = trip.packing || [];
+    if (!trip.can_edit && !things.length) return null;
+    const packed = things.filter((thing) => thing.packed).length;
+    const toggle = (thing) => () => {
+      window.appHaptic?.();
+      sync.record({ kind: "packing_toggle", trip_id: trip.id, item_id: thing.id, client_id: thing.client_id, packed: !thing.packed, name: thing.text });
+    };
+    const input = el("input", { class: "form-control", maxlength: "100", placeholder: t.something_to_take, "aria-label": t.something_to_take, autocomplete: "off" });
+    const box = el(
+      "details",
+      { class: "app-packing-today", ontoggle: (event) => (packingOpen = event.currentTarget.open) },
+      el("summary", {}, el("span", { class: "app-row-title", text: t.packing_list }), el("span", { class: "small text-body-secondary", text: things.length ? fill(t.packed_count, { packed, count: things.length }) : "" })),
+      things.length
+        ? el(
+            "ul",
+            { class: "app-group list-unstyled mb-2" },
+            things.map((thing) =>
+              el(
+                "li",
+                { class: `app-link-row app-pack-row${thing.packed ? " is-packed" : ""}` },
+                trip.can_edit
+                  ? el(
+                      "span",
+                      { class: "app-plan-check" },
+                      el("button", {
+                        type: "button",
+                        class: thing.packed ? "is-on" : "",
+                        "aria-pressed": String(thing.packed),
+                        "aria-label": fill(t.packed_name, { name: thing.text }),
+                        text: "✓",
+                        onclick: toggle(thing),
+                      }),
+                    )
+                  : el("span", { "aria-hidden": "true", text: thing.packed ? "✓" : "○" }),
+                el("span", { class: "app-pack-text text-break flex-fill", text: thing.text }),
+              ),
+            ),
+          )
+        : null,
+      trip.can_edit
+        ? el(
+            "form",
+            {
+              class: "d-flex gap-2 mb-3",
+              onsubmit: async (event) => {
+                event.preventDefault();
+                const text = input.value.trim();
+                if (!text) return;
+                packingOpen = true;
+                await sync.record({ kind: "packing_add", trip_id: trip.id, client_id: crypto.randomUUID(), text, name: text });
+              },
+            },
+            input,
+            el("button", { class: "btn btn-primary", type: "submit", text: t.add }),
+          )
+        : null,
+    );
+    box.open = packingOpen;
+    return el("section", { class: "mb-3", "aria-label": t.packing_list }, box);
+  }
+
   async function draw() {
     const [snapshot, waiting, conflicts] = await Promise.all([
       store.getSnapshot(),
@@ -720,11 +817,13 @@
       );
     } else {
       snapshotTrips = snapshot.trips;
-      chosen = chosen || logic.chooseDay(snapshot, localDate());
+      // A day chosen earlier may be gone since (a trip deleted, or someone else signed in).
+      const exists = (pick) => pick && snapshot.trips.some((entry) => entry.id === pick.tripId && entry.days.some((d) => d.date === pick.date));
+      if (!exists(chosen)) chosen = logic.chooseDay(snapshot, localDate());
       const trip = chosen && snapshot.trips.find((entry) => entry.id === chosen.tripId);
       const day = trip && trip.days.find((entry) => entry.date === chosen.date);
       if (day) {
-        content.push(dayPlan(trip, day), placesSection(snapshot, day));
+        content.push(dayPlan(trip, day), journalSection(trip, day), placesSection(snapshot, day), packingSection(trip));
       } else {
         content.push(
           el(

@@ -106,6 +106,7 @@ def _trip(user, trip):
     can_edit = selectors.membership_of(user, trip).can_edit
     items = list(trip.items.select_related("place"))
     stops = list(selectors.stops_of(trip))
+    journal = {entry.date: entry.text for entry in trip.journal.all()}
     days = []
     for day, cities in itinerary.trip_days(trip).items():
         todays = [item for item in items if item.date == day]
@@ -114,6 +115,7 @@ def _trip(user, trip):
                 "date": day.isoformat(),
                 "cities": [city.display_name for city in cities],
                 "weather": weather.day_spot(cities, stops, todays),
+                "journal": journal.get(day, ""),
                 "items": _items(trip, day, todays, can_edit),
             }
         )
@@ -136,6 +138,7 @@ def _trip(user, trip):
         "ends_on": trip.ends_on.isoformat(),
         "can_edit": can_edit,
         "days": days,
+        "packing": [packing_data(item) for item in trip.packing.all()],
     }
 
 
@@ -197,6 +200,15 @@ def _shared_places(user, trips):
                 seen.add(saved.pk)
                 found.append(_shared(saved, trip))
     return found
+
+
+def packing_data(item):
+    return {
+        "id": item.pk,
+        "client_id": str(item.client_id) if item.client_id else None,
+        "text": item.text,
+        "packed": item.packed,
+    }
 
 
 def pin_data(pin):
