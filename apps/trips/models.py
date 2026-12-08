@@ -71,6 +71,13 @@ class TripCity(models.Model):
     stay_name = models.CharField(_("where you stay"), max_length=200, blank=True)
     stay_lat = models.FloatField(null=True, blank=True)
     stay_lon = models.FloatField(null=True, blank=True)
+    # The secret part of a read-only link to this city's plan, for anyone visiting it later; who
+    # made it, and whether their notes go with it. Turning sharing off empties the token.
+    share_token = models.CharField(max_length=43, unique=True, null=True, blank=True)
+    shared_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    share_notes = models.BooleanField(default=False)
     version = models.PositiveIntegerField(default=1)
 
     class Meta:

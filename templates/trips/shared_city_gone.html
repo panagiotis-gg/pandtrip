@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Link not available" %}{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <section class="app-card mt-4 text-center">
+    <h1 class="h4">{% translate "Link not available" %}</h1>
+    <p class="mb-0">{% translate "This plan isn't shared any more. Ask the person who sent it for a new link." %}</p>
+  </section>
+{% endblock %}

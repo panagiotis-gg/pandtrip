@@ -305,6 +305,38 @@ STAY_FIELDS = ["stay_name", "stay_lat", "stay_lon"]
 
 
 @transaction.atomic
+def share_city(actor, stop, *, notes):
+    """A read-only link to the city's plan, made once and kept; asking again only changes whether
+    the person's notes go with it."""
+    _require_editor(actor, stop.trip)
+    stop = TripCity.objects.select_for_update().get(pk=stop.pk)
+    if not stop.share_token:
+        stop.share_token = _new_token()
+    stop.shared_by = actor
+    stop.share_notes = notes
+    stop.save(update_fields=["share_token", "shared_by", "share_notes"])
+    return stop
+
+
+@transaction.atomic
+def stop_sharing_city(actor, stop):
+    """The link stops working at once. Sharing again makes a new one."""
+    _require_editor(actor, stop.trip)
+    TripCity.objects.filter(pk=stop.pk).update(share_token=None, shared_by=None, share_notes=False)
+
+
+def shared_city(token):
+    """The city a share link points to, or None once sharing was turned off or the trip deleted."""
+    if not token:
+        return None
+    return (
+        TripCity.objects.select_related("city", "trip", "shared_by")
+        .filter(share_token=token, trip__deleted_at__isnull=True)
+        .first()
+    )
+
+
+@transaction.atomic
 def set_stay(actor, stop, *, name, lat, lon):
     """Where the group sleeps in this city. Any editor can set it; it's the same for everyone."""
     _require_editor(actor, stop.trip)

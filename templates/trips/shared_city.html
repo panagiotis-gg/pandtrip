@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate with city=stop.city.display_name %}A plan for {{ city }}{% endblocktranslate %}{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">{% endblock %}
+{% block content %}
+  <header class="app-head">
+    <p class="app-subtitle mb-1">{% translate "Shared plan" %}</p>
+    <h1 class="app-title">{{ stop.city.display_name }}</h1>
+    <p class="app-subtitle">
+      {% blocktranslate count count=days|length %}{{ count }} day{% plural %}{{ count }} days{% endblocktranslate %}
+      · {% blocktranslate count count=visited %}{{ count }} place visited{% plural %}{{ count }} places visited{% endblocktranslate %}
+    </p>
+  </header>
+
+  {% if days %}
+    {% for day, entries in days %}
+      <section class="mb-4">
+        <h2 class="h6 app-plan-day">{% blocktranslate with number=forloop.counter %}Day {{ number }}{% endblocktranslate %} <span class="text-body-secondary fw-normal">· {{ day|date:"l j E" }}</span></h2>
+        <ol class="app-plan-list">
+          {% for entry in entries %}
+            {% with item=entry.item %}
+              <li class="app-card app-plan-item">
+                <div class="app-plan-time">{{ item.starts_at|time:"H:i" }}<span>{{ item.ends_at|time:"H:i" }}</span></div>
+                <div class="app-plan-body">
+                  <p class="app-plan-slot">{{ entry.category }}{% if item.status == "done" %} · <span class="app-shared-done">✓ {% translate "Visited" %}</span>{% endif %}</p>
+                  <p class="app-plan-name">{{ item.display_name }}</p>
+                  {% if item.place.address %}<p class="app-plan-details app-selectable">{{ item.place.address }}</p>{% endif %}
+                  {% if entry.note %}<p class="app-plan-why app-selectable">{{ entry.note|linebreaksbr }}</p>{% endif %}
+                  {% if item.place and item.place.has_location %}
+                    <a class="btn btn-sm btn-outline-primary mt-2" href="{{ item.place.open_url }}" rel="noopener" target="_blank">{% translate "Open in Google Maps" %}</a>
+                  {% endif %}
+                </div>
+              </li>
+            {% endwith %}
+          {% endfor %}
+        </ol>
+      </section>
+    {% endfor %}
+  {% else %}
+    <p class="app-empty">{% translate "Nothing is planned in this city yet." %}</p>
+  {% endif %}
+
+  <p class="small text-body-secondary text-center mt-4">{% translate "Shared from a trip planner. The person who shared it can turn this link off at any time." %}</p>
+{% endblock %}

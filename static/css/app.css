@@ -2651,3 +2651,149 @@ html {
 .app-plan-confirm form:last-child .btn {
   width: auto !important;
 }
+
+/* Map pins: a drop in the colour of what the place is, with an icon, a badge for visited, must-see
+   or planned, and the name once zoomed in. The tip of the drop is the spot. */
+.app-pin-icon {
+  overflow: visible;
+}
+
+.app-pin-wrap {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 42px;
+}
+
+.app-pin {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: #475569;
+  border: 2px solid #ffffff;
+  border-radius: 50% 50% 50% 0;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
+  transform: translateY(3px) rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.app-pin-glyph {
+  font-size: 14px;
+  line-height: 1;
+  transform: rotate(45deg);
+}
+
+.app-pin-eat {
+  background: #c2410c;
+}
+
+.app-pin-see {
+  background: #1d4ed8;
+}
+
+.app-pin-museum {
+  background: #7c3aed;
+}
+
+.app-pin-nature {
+  background: #15803d;
+}
+
+.app-pin-shop {
+  background: #be185d;
+}
+
+.app-pin-stay {
+  background: #1b2f4a;
+}
+
+.app-pin-kind-hotel {
+  background: #6d28d9;
+}
+
+.app-pin-kind-car {
+  background: #0f766e;
+}
+
+.app-pin-kind-other {
+  background: #b45309;
+}
+
+.app-pin-wrap.is-faded .app-pin {
+  filter: saturate(0.45);
+  opacity: 0.8;
+}
+
+.app-pin-wrap.is-shared .app-pin {
+  outline: 2px dashed #1b2f4a;
+  outline-offset: 2px;
+}
+
+.app-pin-wrap.is-chosen .app-pin {
+  outline: 3px solid var(--app-accent);
+  outline-offset: 2px;
+  transform: translateY(3px) rotate(-45deg) scale(1.2);
+}
+
+.app-pin-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+}
+
+.app-pin-badge-done {
+  background: #15803d;
+}
+
+.app-pin-badge-star {
+  background: #ca8a04;
+}
+
+.app-pin-badge-planned {
+  font-size: 15px;
+  background: #1d4ed8;
+}
+
+/* The name sits under the pin, with a halo so it reads over any part of the map. */
+.app-pin-label {
+  position: absolute;
+  top: 42px;
+  left: 50%;
+  max-width: 9rem;
+  overflow: hidden;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #15171a;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow:
+    0 0 2px #ffffff,
+    0 0 2px #ffffff,
+    0 0 3px #ffffff;
+  transform: translateX(-50%);
+}
+
+/* A shared city plan: the visited ones stand out. */
+.app-shared-done {
+  color: var(--app-done);
+  text-transform: none;
+}

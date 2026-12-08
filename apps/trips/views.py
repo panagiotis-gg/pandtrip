@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import get_language, ngettext
 from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.core import throttle
@@ -200,7 +201,16 @@ def stop_edit(request, pk, stop_pk):
         else:
             messages.success(request, _("City saved."))
             return redirect("trips:detail", pk=trip.pk)
-    return render(request, "trips/stop_form.html", {"trip": trip, "form": form, "stop": stop})
+    share_url = (
+        request.build_absolute_uri(reverse("trips:city_shared", args=[stop.share_token]))
+        if stop.share_token
+        else ""
+    )
+    return render(
+        request,
+        "trips/stop_form.html",
+        {"trip": trip, "form": form, "stop": stop, "share_url": share_url},
+    )
 
 
 @login_required
@@ -874,3 +884,88 @@ def stop_stay(request, pk, stop_pk):
         return JsonResponse({"ok": True, "stop_id": stop.pk, "message": done})
     messages.success(request, done)
     return redirect("trips:stop_edit", pk=trip.pk, stop_pk=stop.pk)
+
+
+# Sharing one city's plan with someone visiting it later
+
+
+@login_required
+@require_POST
+def city_share(request, pk, stop_pk):
+    trip = _editable_trip(request.user, pk)
+    stop = get_object_or_404(selectors.stops_of(trip), pk=stop_pk)
+    if request.POST.get("off") == "1":
+        services.stop_sharing_city(request.user, stop)
+        messages.success(request, _("The link no longer works."))
+    else:
+        was_shared = bool(stop.share_token)
+        services.share_city(request.user, stop, notes=request.POST.get("notes") == "1")
+        messages.success(
+            request, _("Sharing updated.") if was_shared else _("Link ready to share.")
+        )
+    return redirect(reverse("trips:stop_edit", args=[trip.pk, stop.pk]) + "#share")
+
+
+def _shared_note(item, stop):
+    """What the person who shared wrote: the stop's note, and their own note on the place. Other
+    people's notes on their places are never shown."""
+    parts = [item.note.strip()]
+    saved = item.saved_place
+    if saved is not None and saved.user_id == stop.shared_by_id and saved.note.strip():
+        parts.append(saved.note.strip())
+    return "\n".join(dict.fromkeys(part for part in parts if part))
+
+
+@never_cache
+def city_shared(request, token):
+    """A city's plan, read-only, for anyone with the link: each day's stops, which were visited,
+    and a Google Maps link for each place. No account needed."""
+    stop = services.shared_city(token)
+    if stop is None:
+        response = render(request, "trips/shared_city_gone.html", status=404)
+        response["X-Robots-Tag"] = "noindex"
+        return response
+    keys = [search_key(stop.city.name_el, stop.city.name_en)]
+    other_days = set()
+    for other in stop.trip.stops.exclude(pk=stop.pk):
+        day = other.starts_on
+        while day <= other.ends_on:
+            other_days.add(day)
+            day += timedelta(days=1)
+    items = (
+        stop.trip.items.filter(
+            date__range=(stop.starts_on, stop.ends_on), kind=ItineraryItem.Kind.STOP
+        )
+        .exclude(status=ItineraryItem.Status.SKIPPED)
+        .select_related("place", "saved_place")
+    )
+    days = {}
+    for item in items:
+        # A day shared with another city keeps only what's in this one.
+        if item.date in other_days and not (item.place and selectors.in_cities(item.place, keys)):
+            continue
+        days.setdefault(item.date, []).append(
+            {
+                "item": item,
+                "note": _shared_note(item, stop) if stop.share_notes else "",
+                "category": item.saved_place.get_category_display()
+                if item.saved_place
+                else (item.place.get_category_display() if item.place else ""),
+            }
+        )
+    response = render(
+        request,
+        "trips/shared_city.html",
+        {
+            "stop": stop,
+            "days": sorted(days.items()),
+            "visited": sum(
+                1
+                for entries in days.values()
+                for entry in entries
+                if entry["item"].status == ItineraryItem.Status.DONE
+            ),
+        },
+    )
+    response["X-Robots-Tag"] = "noindex"
+    return response

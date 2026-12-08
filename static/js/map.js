@@ -119,6 +119,44 @@
 
   const pinLabel = (pin) => pin.label || t[pin.kind] || t.other;
 
+  // Saved places, pins and stays as map pins: shaped like a drop, coloured by what they are, with
+  // an icon, a badge for visited (✓), must-see (★) or planned (•), and the name once zoomed in.
+  // Built as elements, so names are text and never read as HTML.
+  const PIN_GLYPH = {
+    eat: "🍴",
+    see: "🏛️",
+    museum: "🖼️",
+    nature: "🌳",
+    shop: "🛍️",
+    other: "📍",
+    hotel: "🛏️",
+    car: "🅿️",
+    pin: "⭐",
+    stay: "🏠",
+  };
+  const LABEL_ZOOM = 15;
+  const pinIcon = ({ look, glyph, badge = "", name = "", chosen = false, faded = false, ringed = false }) => {
+    const labelled = name && map.getZoom() >= LABEL_ZOOM;
+    const node = el(
+      "span",
+      { class: `app-pin-wrap${chosen ? " is-chosen" : ""}${faded ? " is-faded" : ""}${ringed ? " is-shared" : ""}` },
+      el("span", { class: `app-pin app-pin-${look}` }, el("span", { class: "app-pin-glyph", text: glyph })),
+      badge ? el("span", { class: `app-pin-badge app-pin-badge-${badge}`, text: { done: "✓", star: "★", planned: "•" }[badge] }) : null,
+      labelled ? el("span", { class: "app-pin-label", text: name }) : null,
+    );
+    return L.divIcon({ className: "app-pin-icon", html: node, iconSize: [34, 42], iconAnchor: [17, 41] });
+  };
+  const placeIcon = (place, chosen) =>
+    pinIcon({
+      look: place.category || "other",
+      glyph: PIN_GLYPH[place.category] || PIN_GLYPH.other,
+      badge: place.status === "visited" ? "done" : place.must_see ? "star" : place.status === "scheduled" ? "planned" : "",
+      name: place.name,
+      chosen,
+      faded: place.status === "visited",
+      ringed: Boolean(place.shared_by),
+    });
+
   // Where the group stays in each city of a trip, set from here or from the city's page.
   const stayKey = (trip, stay) => `${trip.id}:${stay.stop_id}`;
   const stayUrl = (tripId, stopId) => t.stay_url.replace("/0/cities/0/", `/${tripId}/cities/${stopId}/`);
@@ -164,18 +202,18 @@
 
   function drawMarkers() {
     const wanted = new Set();
-    const put = (key, latlng, kind, title, onpick, draggable) => {
+    const put = (key, latlng, makeIcon, title, onpick, draggable, raised = false) => {
       wanted.add(key);
       const chosen = selected && `${selected.type}:${selected.id}` === key;
       let marker = markers.get(key);
       if (!marker) {
-        marker = L.marker(latlng, { icon: icon(kind, chosen), title, alt: title, keyboard: true });
+        marker = L.marker(latlng, { icon: makeIcon(chosen), title, alt: title, keyboard: true });
         marker.on("click", onpick);
         marker.addTo(map);
         markers.set(key, marker);
       } else {
         marker.setLatLng(latlng);
-        marker.setIcon(icon(kind, chosen));
+        marker.setIcon(makeIcon(chosen));
         marker.options.title = title;
       }
       marker.off("dragend");
@@ -185,28 +223,33 @@
       } else if (marker.dragging) {
         marker.dragging.disable();
       }
-      marker.setZIndexOffset(chosen ? 1000 : kind in GLYPH ? 500 : 0);
+      marker.setZIndexOffset(chosen ? 1000 : raised ? 500 : 0);
     };
     for (const place of placesShown()) {
       // Places someone else on the trip saved get a ring, so they read apart from your own.
-      const kind = `place-${place.category || "other"}${place.shared_by ? " app-marker-shared" : ""}`;
-      put(`place:${place.id}`, [place.lat, place.lon], kind, place.name, () => pick({ type: "place", id: place.id }), false);
+      put(`place:${place.id}`, [place.lat, place.lon], (chosen) => placeIcon(place, chosen), place.name, () => pick({ type: "place", id: place.id }), false);
     }
     for (const { stay, trip } of logic.stays(snapshot)) {
       const key = stayKey(trip, stay);
-      put(`stay:${key}`, [stay.lat, stay.lon], "stay", stayTitle(stay), () => pick({ type: "stay", id: key }), false);
+      const title = stayTitle(stay);
+      const makeIcon = (chosen) => pinIcon({ look: "stay", glyph: PIN_GLYPH.stay, name: title, chosen });
+      put(`stay:${key}`, [stay.lat, stay.lon], makeIcon, title, () => pick({ type: "stay", id: key }), false, true);
     }
     for (const pin of pinsShown()) {
       const key = `pin:${pin.client_id}`;
       const isMoving = moving && selected && selected.type === "pin" && selected.id === pin.client_id;
-      put(key, [pin.lat, pin.lon], pin.kind, pinLabel(pin), () => pick({ type: "pin", id: pin.client_id }), isMoving);
+      const title = pinLabel(pin);
+      const look = PIN_KINDS.includes(pin.kind) ? `kind-${pin.kind}` : "kind-other";
+      const glyph = pin.kind === "other" ? PIN_GLYPH.pin : PIN_GLYPH[pin.kind] || PIN_GLYPH.pin;
+      const makeIcon = (chosen) => pinIcon({ look, glyph, name: title, chosen });
+      put(key, [pin.lat, pin.lon], makeIcon, title, () => pick({ type: "pin", id: pin.client_id }), isMoving, true);
     }
     if (found) {
       if (!foundMarker) {
-        foundMarker = L.marker([found.lat, found.lon], { icon: icon(`place-${found.category || "other"}`, true), interactive: false, keyboard: false }).addTo(map);
+        foundMarker = L.marker([found.lat, found.lon], { icon: placeIcon(found, true), interactive: false, keyboard: false }).addTo(map);
       } else {
         foundMarker.setLatLng([found.lat, found.lon]);
-        foundMarker.setIcon(icon(`place-${found.category || "other"}`, true));
+        foundMarker.setIcon(placeIcon(found, true));
       }
       foundMarker.setZIndexOffset(1500);
     } else if (foundMarker) {
@@ -1038,6 +1081,16 @@
     searchInput.focus();
     drawResults();
   });
+  // Names appear on the pins once zoomed in close enough to read them, and go when zoomed out.
+  let labelled = null;
+  map.on("zoomend", () => {
+    const now = map.getZoom() >= LABEL_ZOOM;
+    if (now !== labelled) {
+      labelled = now;
+      drawMarkers();
+    }
+  });
+
   map.on("movestart", () => {
     if (document.activeElement !== searchInput) closeResults();
   });

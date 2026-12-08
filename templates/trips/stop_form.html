@@ -35,6 +35,33 @@
       </form>
     </section>
 
+    <h2 class="h6" id="share">{% translate "Share this city's plan" %}</h2>
+    <section class="app-card mb-3">
+      <p class="small mb-2">{% translate "A read-only page with each day's stops and what you visited, for someone visiting this city. Anyone with the link can open it, without an account." %}</p>
+      <form method="post" action="{% url 'trips:city_share' trip.pk stop.pk %}">
+        {% csrf_token %}
+        <div class="form-check form-switch mb-2">
+          <input class="form-check-input" type="checkbox" role="switch" id="share-notes" name="notes" value="1"{% if stop.share_notes %} checked{% endif %}>
+          <label class="form-check-label" for="share-notes">{% translate "Include my notes" %}</label>
+        </div>
+        {% if share_url %}
+          <button class="btn btn-primary w-100 mb-2" type="button" data-share-url="{{ share_url }}" data-share-title="{{ stop.city.display_name }}" data-copied="{% translate 'Link copied' %}">{% translate "Share link" %}</button>
+          <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary btn-sm flex-fill" href="{{ share_url }}" target="_blank" rel="noopener">{% translate "Preview" %}</a>
+            <button class="btn btn-outline-primary btn-sm flex-fill" type="submit">{% translate "Save" %}</button>
+          </div>
+        {% else %}
+          <button class="btn btn-outline-primary w-100" type="submit">{% translate "Make a link" %}</button>
+        {% endif %}
+      </form>
+      {% if share_url %}
+        <form method="post" action="{% url 'trips:city_share' trip.pk stop.pk %}" class="mt-2" data-confirm="{% translate 'Turn the link off? Anyone who has it can no longer open the plan.' %}">
+          {% csrf_token %}
+          <button class="btn btn-link btn-sm text-danger w-100" type="submit" name="off" value="1">{% translate "Stop sharing" %}</button>
+        </form>
+      {% endif %}
+    </section>
+
     <form method="post" action="{% url 'trips:stop_remove' trip.pk stop.pk %}">
       {% csrf_token %}
       <input type="hidden" name="version" value="{{ stop.version }}">

@@ -2105,3 +2105,75 @@ msgstr[0] ""
 "Προστέθηκε %(count)s στάση στο πλάνο και αποθηκεύτηκε στα μέρη σας."
 msgstr[1] ""
 "Προστέθηκαν %(count)s στάσεις στο πλάνο και αποθηκεύτηκαν στα μέρη σας."
+
+msgid "A plan for %(city)s"
+msgstr "Πρόγραμμα για %(city)s"
+
+msgid ""
+"A read-only page with each day's stops and what you visited, for someone "
+"visiting this city. Anyone with the link can open it, without an account."
+msgstr ""
+"Μια σελίδα μόνο για ανάγνωση με τις στάσεις κάθε μέρας και τι επισκεφτήκατε,"
+" για κάποιον που θα έρθει σε αυτή την πόλη. Όποιος έχει τον σύνδεσμο μπορεί "
+"να την ανοίξει, χωρίς λογαριασμό."
+
+msgid "Day %(number)s"
+msgstr "Μέρα %(number)s"
+
+msgid "Include my notes"
+msgstr "Να μπουν οι σημειώσεις μου"
+
+msgid "Link not available"
+msgstr "Ο σύνδεσμος δεν είναι διαθέσιμος"
+
+msgid "Link ready to share."
+msgstr "Ο σύνδεσμος είναι έτοιμος για κοινοποίηση."
+
+msgid "Make a link"
+msgstr "Δημιουργία συνδέσμου"
+
+msgid "Nothing is planned in this city yet."
+msgstr "Δεν υπάρχει ακόμη πρόγραμμα σε αυτή την πόλη."
+
+msgid "Preview"
+msgstr "Προεπισκόπηση"
+
+msgid "Share this city's plan"
+msgstr "Κοινοποίηση του προγράμματος της πόλης"
+
+msgid ""
+"Shared from a trip planner. The person who shared it can turn this link off "
+"at any time."
+msgstr ""
+"Κοινοποιήθηκε από μια εφαρμογή ταξιδιών. Όποιος το κοινοποίησε μπορεί να "
+"απενεργοποιήσει τον σύνδεσμο οποιαδήποτε στιγμή."
+
+msgid "Shared plan"
+msgstr "Κοινόχρηστο πρόγραμμα"
+
+msgid "Sharing updated."
+msgstr "Η κοινοποίηση ενημερώθηκε."
+
+msgid "The link no longer works."
+msgstr "Ο σύνδεσμος δεν λειτουργεί πλέον."
+
+msgid ""
+"This plan isn't shared any more. Ask the person who sent it for a new link."
+msgstr ""
+"Αυτό το πρόγραμμα δεν κοινοποιείται πια. Ζητήστε νέο σύνδεσμο από όποιον σας"
+" το έστειλε."
+
+msgid "Turn the link off? Anyone who has it can no longer open the plan."
+msgstr ""
+"Απενεργοποίηση του συνδέσμου; Όσοι τον έχουν δεν θα μπορούν πλέον να "
+"ανοίξουν το πρόγραμμα."
+
+msgid "%(count)s day"
+msgid_plural "%(count)s days"
+msgstr[0] "%(count)s μέρα"
+msgstr[1] "%(count)s μέρες"
+
+msgid "%(count)s place visited"
+msgid_plural "%(count)s places visited"
+msgstr[0] "%(count)s μέρος με επίσκεψη"
+msgstr[1] "%(count)s μέρη με επίσκεψη"
