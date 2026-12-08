@@ -1,13 +1,68 @@
+// A question in the style of an iPhone alert, instead of the browser's box with the site's
+// address on it. Resolves true for the action, false for Cancel. With single, only one button.
+window.appAsk = (question, { ok = "", danger = true, single = false } = {}) =>
+  new Promise((resolve) => {
+    const template = document.getElementById("app-ask-template");
+    if (!template || typeof HTMLDialogElement === "undefined") {
+      if (single) window.alert(question);
+      resolve(single || window.confirm(question));
+      return;
+    }
+    const dialog = template.content.firstElementChild.cloneNode(true);
+    const yes = dialog.querySelector("[data-ask-yes]");
+    const no = dialog.querySelector("[data-ask-no]");
+    dialog.querySelector(".app-ask-text").textContent = question;
+    if (ok) yes.textContent = ok;
+    yes.classList.toggle("is-danger", danger && !single);
+    if (single) no.remove();
+    let answered = false;
+    const finish = (answer) => {
+      if (answered) return;
+      answered = true;
+      dialog.close();
+      dialog.remove();
+      resolve(answer);
+    };
+    yes.addEventListener("click", () => finish(true));
+    no.addEventListener("click", () => finish(false));
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      finish(single);
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+
+window.appTell = (message) => window.appAsk(message, { single: true, danger: false });
+
+// The button that was pressed names the action in the question, as iPhone alerts do.
+window.appActionName = (button) => {
+  const name = button ? (button.getAttribute("aria-label") || button.textContent).trim() : "";
+  return name.length > 1 && name.length <= 24 ? name : "";
+};
+
+// Sends a form again once the question is answered, past the handlers that asked it.
+window.appSubmitAsked = (form, submitter) => {
+  form.dataset.asked = "1";
+  if (submitter && submitter.form === form) form.requestSubmit(submitter);
+  else form.requestSubmit();
+  delete form.dataset.asked;
+};
+
 // Forms that undo something ask first: <form data-confirm="Remove … from the plan?">. Runs before
 // the other submit handlers, so a "no" sends nothing and leaves the buttons as they were.
 document.addEventListener(
   "submit",
   (event) => {
-    const question = event.target.dataset.confirm;
-    if (question && !window.confirm(question)) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
+    const form = event.target;
+    const question = form.dataset.confirm;
+    if (!question || form.dataset.asked) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const submitter = event.submitter;
+    window.appAsk(question, { ok: window.appActionName(submitter) }).then((yes) => {
+      if (yes) window.appSubmitAsked(form, submitter);
+    });
   },
   true,
 );

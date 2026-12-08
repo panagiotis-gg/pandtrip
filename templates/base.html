@@ -40,6 +40,15 @@
     {% block content %}{% endblock %}
   </main>
   {% if user.is_authenticated %}{% include "_tabs.html" %}{% endif %}
+  <template id="app-ask-template">
+    <dialog class="app-ask" aria-labelledby="app-ask-text">
+      <p class="app-ask-text" id="app-ask-text"></p>
+      <div class="app-ask-buttons">
+        <button type="button" class="app-ask-cancel" data-ask-no>{% translate "Cancel" %}</button>
+        <button type="button" class="app-ask-ok" data-ask-yes>{% translate "OK" %}</button>
+      </div>
+    </dialog>
+  </template>
   <div class="app-loader" aria-hidden="true"><span class="app-panda"></span></div>
 </body>
 </html>

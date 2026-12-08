@@ -18,7 +18,7 @@
 
   function refresh() {
     const chosen = boxes().filter((box) => box.checked).length;
-    count.textContent = fill(bar.dataset.countLabel, { count: chosen });
+    count.textContent = chosen === 1 ? bar.dataset.countOne : fill(bar.dataset.countLabel, { count: chosen });
     remove.disabled = chosen === 0;
     const every = chosen === boxes().length;
     all.textContent = every ? all.dataset.none : all.dataset.all;
@@ -65,12 +65,16 @@
   bar.addEventListener(
     "submit",
     (event) => {
+      if (bar.dataset.asked) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
       const chosen = boxes().filter((box) => box.checked).length;
+      if (!chosen) return;
       const question = chosen === 1 ? bar.dataset.confirmOne : fill(bar.dataset.confirmMany, { count: chosen });
-      if (!chosen || !window.confirm(question)) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
+      const submitter = event.submitter;
+      window.appAsk(question, { ok: window.appActionName(submitter) }).then((yes) => {
+        if (yes) window.appSubmitAsked(bar, submitter);
+      });
     },
     true,
   );

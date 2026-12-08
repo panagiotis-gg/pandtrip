@@ -63,7 +63,7 @@
 
   {% if place.address or place.opening_hours or place.website %}
     <h2 class="h6">{% translate "Details" %}</h2>
-    <dl class="app-group app-rows">
+    <dl class="app-group app-rows app-selectable">
       {% if place.address %}<div><dt>{% translate "address"|capfirst %}</dt><dd class="text-break">{{ place.address }}</dd></div>{% endif %}
       {% if place.opening_hours %}<div><dt>{% translate "Opening hours" %}</dt><dd class="text-break">{{ place.opening_hours }}</dd></div>{% endif %}
       {% if place.website %}<div><dt>{% translate "Website" %}</dt><dd class="text-break"><a href="{{ place.website }}" rel="noopener nofollow" target="_blank">{{ place.website|truncatechars:40 }}</a></dd></div>{% endif %}

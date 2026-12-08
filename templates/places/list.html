@@ -56,7 +56,7 @@
     <form id="remove-many" class="app-select-bar" method="post" action="{% url 'places:remove_many' %}" hidden
           data-confirm-one="{% translate 'Remove this place and your notes about it? Planned stops stay on their days.' %}"
           data-confirm-many="{% translate 'Remove these {count} places and your notes about them? Planned stops stay on their days.' %}"
-          data-count-label="{% translate '{count} selected' %}">
+          data-count-one="{% translate '1 selected' %}" data-count-label="{% translate '{count} selected' %}">
       {% csrf_token %}
       <input type="hidden" name="status" value="{{ status }}">
       {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}

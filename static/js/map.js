@@ -576,7 +576,7 @@
         button(t.save_as_place, () => startAdding(L.latLng(pin.lat, pin.lon), pin.label || "")),
         button(t.set_stay, () => startStay(L.latLng(pin.lat, pin.lon), pin.label || "")),
         button(t.remove, async () => {
-          if (!window.confirm(t.remove_confirm)) return;
+          if (!(await window.appAsk(t.remove_confirm, { ok: t.remove }))) return;
           selected = null;
           await sync.record({ kind: "pin_remove", client_id: pin.client_id });
         }, "outline-danger"),
@@ -803,7 +803,7 @@
         el("a", { class: "btn btn-primary", href: walkTo(stay.lat, stay.lon), rel: "noopener", target: "_blank", text: t.directions }),
         trip.can_edit
           ? button(t.stay_remove, async () => {
-              if (!window.confirm(t.stay_remove_confirm)) return;
+              if (!(await window.appAsk(t.stay_remove_confirm, { ok: t.stay_remove }))) return;
               try {
                 const data = await post(stayUrl(trip.id, stay.stop_id), { via: "map", clear: "1" });
                 if (data.error) throw new Error(data.error);
@@ -1072,7 +1072,7 @@
 
   document.getElementById("map-me").addEventListener("click", () => {
     if (!navigator.geolocation) {
-      window.alert(t.no_location);
+      window.appTell(t.no_location);
       return;
     }
     const found = (position) => {
@@ -1089,10 +1089,10 @@
       found,
       (error) => {
         if (error && error.code === 1) {
-          window.alert(t.location_denied);
+          window.appTell(t.location_denied);
           return;
         }
-        navigator.geolocation.getCurrentPosition(found, () => window.alert(t.no_location), {
+        navigator.geolocation.getCurrentPosition(found, () => window.appTell(t.no_location), {
           enableHighAccuracy: false,
           timeout: 20000,
           maximumAge: 300000,

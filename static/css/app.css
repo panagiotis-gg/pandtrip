@@ -2318,3 +2318,160 @@ html.is-loading .app-loader {
 body.is-selecting .app-main {
   padding-bottom: 10rem;
 }
+
+/* Native feel on the phone ------------------------------------------------------------------ */
+
+/* The page colour behind everything, so bouncing past the top or bottom shows no white edge. */
+html {
+  background-color: var(--app-page);
+}
+
+/* iPhones zoom into any field with text under 16px. The text follows the size chosen in Settings,
+   so a smaller setting would bring the zoom back without this floor. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  textarea,
+  select {
+    font-size: max(16px, 1rem) !important;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  /* Labels, buttons and tabs aren't text to select, and holding them opens no link or picture
+     menu, as in apps. Fields stay selectable, and so does anything marked to copy. */
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"],
+  .app-selectable {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  img {
+    -webkit-user-drag: none;
+  }
+
+  /* A tap leaves no hover colour behind on the button. */
+  .btn:hover {
+    color: var(--bs-btn-color);
+    background-color: var(--bs-btn-bg);
+    border-color: var(--bs-btn-border-color);
+  }
+
+  /* Plain buttons and tabs dim while pressed, as iPhone buttons do. */
+  button:not(.btn):active,
+  .btn-link:active,
+  .app-tabs a:active {
+    opacity: 0.45;
+  }
+
+  /* Rings only for keyboards and switch control, not after a tap. */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+/* Pages change with a quick fade instead of a blank flash, and the tab bar stays still. */
+@view-transition {
+  navigation: auto;
+}
+
+.app-tabs {
+  view-transition-name: app-tabs;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+/* Questions in the style of an iPhone alert. */
+.app-ask {
+  width: min(17.5rem, calc(100vw - 3rem));
+  padding: 0;
+  overflow: hidden;
+  color: var(--app-ink);
+  text-align: center;
+  background: rgb(242 242 247 / 88%);
+  border: 0;
+  border-radius: 0.9rem;
+  -webkit-backdrop-filter: saturate(180%) blur(30px);
+  backdrop-filter: saturate(180%) blur(30px);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[data-bs-theme="dark"] .app-ask {
+  background: rgb(44 44 46 / 88%);
+}
+
+.app-ask::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+
+.app-ask[open] {
+  animation: app-ask-in 0.2s ease-out;
+}
+
+@keyframes app-ask-in {
+  from {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+.app-ask-text {
+  margin: 0;
+  padding: 1.15rem 1rem 1.05rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.app-ask-buttons {
+  display: flex;
+  border-top: 1px solid var(--app-separator);
+}
+
+.app-ask-buttons button {
+  flex: 1 1 0;
+  min-height: 2.8rem;
+  padding: 0.5rem;
+  font-size: 1rem;
+  color: var(--app-accent);
+  background: transparent;
+  border: 0;
+}
+
+.app-ask-buttons button + button {
+  border-left: 1px solid var(--app-separator);
+}
+
+.app-ask-buttons button:active {
+  background: rgb(120 120 128 / 16%);
+  opacity: 1;
+}
+
+.app-ask-cancel {
+  font-weight: 600;
+}
+
+.app-ask-ok.is-danger {
+  color: #d70015;
+}
+
+[data-bs-theme="dark"] .app-ask-ok.is-danger {
+  color: #ff6961;
+}
