@@ -9,6 +9,14 @@ from django.utils.translation import gettext_lazy as _
 from apps.core.text import search_key
 
 
+def localized_name(name, name_el, name_en):
+    """The name in the current language. In Greek, English comes before the local name, which can be
+    in a language the reader doesn't know; in English, the local name is the fallback."""
+    if translation.get_language() == "el":
+        return name_el or name_en or name
+    return name_en or name
+
+
 class Category(models.TextChoices):
     EAT = "eat", _("Eat and drink")
     SEE = "see", _("Sights")
@@ -85,9 +93,7 @@ class Place(models.Model):
 
     @property
     def display_name(self):
-        """The name in the current language when the map has one, otherwise the local name."""
-        localized = self.name_el if translation.get_language() == "el" else self.name_en
-        return localized or self.name
+        return localized_name(self.name, self.name_el, self.name_en)
 
     def description(self, language=None):
         """The description in the given language, or the other one, as (text, url, language)."""

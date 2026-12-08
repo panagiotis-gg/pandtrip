@@ -21,7 +21,7 @@ from .forms import (
     StatusForm,
     VersionForm,
 )
-from .models import Category, SavedPlace
+from .models import Category, SavedPlace, localized_name
 
 
 @login_required
@@ -393,7 +393,7 @@ def map_search(request):
                 {
                     "osm_type": r.osm_type,
                     "osm_id": r.osm_id,
-                    "name": (r.name_el if get_language() == "el" else r.name_en) or r.name,
+                    "name": localized_name(r.name, r.name_el, r.name_en),
                     "category": r.category,
                     "category_label": Category(r.category).label,
                     "locality": r.locality,
@@ -457,7 +457,7 @@ def whats_here(request):
         return JsonResponse({"name": ""})
     return JsonResponse(
         {
-            "name": (found.name_el if get_language() == "el" else found.name_en) or found.name,
+            "name": localized_name(found.name, found.name_el, found.name_en),
             "category": found.category,
             "locality": found.locality,
         }
@@ -483,7 +483,7 @@ def map_add(request):
             found = osm.reverse(*point, language=get_language())
         except osm.SearchUnavailable:
             found = None
-    shown = found and ((found.name_el if get_language() == "el" else found.name_en) or found.name)
+    shown = found and localized_name(found.name, found.name_el, found.name_en)
     if found is not None and shown == name:
         saved, _created = services.save_from_osm(request.user, found)
         if saved.category != category:

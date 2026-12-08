@@ -6,6 +6,7 @@ import pytest
 from django.core.cache import cache
 from django.core.management import call_command
 from django.urls import reverse
+from django.utils import translation
 
 from apps.places import services, wiki
 from apps.places.models import Place
@@ -93,3 +94,20 @@ def test_the_command_names_places_saved_before(user):
         call_command("fill_place_names", verbosity=0)
 
     assert Place.objects.get().name_el == "Ναυτικό Μουσείο"
+
+
+def test_in_greek_an_english_name_comes_before_the_local_one():
+    place = Place(name="Kościół Świętej Anny", name_en="St. Anne's Church")
+
+    with translation.override("el"):
+        assert place.display_name == "St. Anne's Church"
+    place.name_el = "Ναός της Αγίας Άννας"
+    with translation.override("el"):
+        assert place.display_name == "Ναός της Αγίας Άννας"
+
+
+def test_in_english_a_greek_name_is_never_used():
+    place = Place(name="Kościół Świętej Anny", name_el="Ναός της Αγίας Άννας")
+
+    with translation.override("en"):
+        assert place.display_name == "Kościół Świętej Anny"
