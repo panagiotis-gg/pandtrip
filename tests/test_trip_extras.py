@@ -361,3 +361,9 @@ def test_a_long_day_still_gets_a_good_order():
     lons = [item.place.lon for item in proposal.items]
     assert lons == sorted(lons) or lons == sorted(lons, reverse=True)
     assert proposal.items[-1].new_ends_at < time(23, 59)
+
+
+def test_the_weather_can_be_turned_off_on_each_phone(owner_client):
+    page = owner_client.get(reverse("accounts:profile"))
+
+    assert b'data-phone-setting="weather-off"' in page.content

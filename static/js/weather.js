@@ -92,7 +92,11 @@
     return ["storm", "⛈️"];
   };
 
+  // Turned off in Profile, on this phone: nothing is asked or shown.
+  const off = () => read("weather-off") === 1;
+
   async function day(spot, date) {
+    if (off()) return null;
     try {
       const point = await locate(spot);
       if (!point) return null;

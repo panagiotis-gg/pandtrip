@@ -2730,3 +2730,16 @@ msgid ""
 msgstr ""
 "Ο χάρτης σας γεμίζει μετά το πρώτο σας ταξίδι και όσο σημειώνετε μέρη που "
 "επισκεφτήκατε."
+
+msgid "On this phone"
+msgstr "Σε αυτό το κινητό"
+
+msgid "Weather forecast"
+msgstr "Πρόγνωση καιρού"
+
+msgid ""
+"It asks for each day's forecast at most once every 3 hours. Turn it off to "
+"not ask at all."
+msgstr ""
+"Ζητά την πρόγνωση κάθε μέρας το πολύ μία φορά ανά 3 ώρες. Απενεργοποιήστε τη"
+" για να μη ζητά καθόλου."

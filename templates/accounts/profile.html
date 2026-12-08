@@ -15,6 +15,14 @@
     <a class="app-link-row" href="{% url 'accounts:password_change' %}">{% translate "Change password" %}</a>
     {% if perms.accounts.add_user %}<a class="app-link-row" href="{% url 'admin:accounts_user_add' %}">{% translate "Add a user" %}</a>{% endif %}
   </div>
+  <h2 class="app-section-label app-js-only">{% translate "On this phone" %}</h2>
+  <div class="app-group app-js-only">
+    <div class="app-switch-row">
+      <label for="weather-switch">{% translate "Weather forecast" %}</label>
+      <span class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="weather-switch" data-phone-setting="weather-off" checked></span>
+    </div>
+  </div>
+  <p class="app-section-note app-js-only">{% translate "It asks for each day's forecast at most once every 3 hours. Turn it off to not ask at all." %}</p>
   <form method="post" action="{% url 'accounts:logout' %}" data-logout>
     {% csrf_token %}
     <button class="btn btn-outline-danger w-100" type="submit">{% translate "Log out" %}</button>

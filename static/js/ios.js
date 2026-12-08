@@ -453,4 +453,23 @@
     toast.addEventListener("pointerup", end);
     toast.addEventListener("pointercancel", end);
   });
+
+  // Switches kept on this phone only, such as the weather: on means the setting isn't stored.
+  document.querySelectorAll("input[data-phone-setting]").forEach((input) => {
+    const key = input.dataset.phoneSetting;
+    try {
+      input.checked = localStorage.getItem(key) !== "1";
+    } catch {
+      return;
+    }
+    input.addEventListener("change", () => {
+      try {
+        if (input.checked) localStorage.removeItem(key);
+        else localStorage.setItem(key, "1");
+      } catch {
+        // A blocked store keeps the default.
+      }
+      window.appHaptic?.();
+    });
+  });
 })();
