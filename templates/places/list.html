@@ -6,12 +6,13 @@
   <header class="app-title-bar">
     <h1 class="app-title">{% translate "Places" %}</h1>
     <span class="app-head-actions">
+      <button class="app-icon-button app-js-only" type="button" data-search-open aria-controls="filter-q" aria-label="{% translate 'Search your places' %}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+      <a class="app-icon-button{% if category or city %} has-dot{% endif %}" href="#filter-sheet" data-sheet-open="filter-sheet" aria-label="{% translate 'Filter' %}{% if category or city %} ({% translate 'on' %}){% endif %}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg></a>
       <a class="app-round-button" href="{% url 'places:search' %}" aria-label="{% translate 'Add a place' %}"><span aria-hidden="true">+</span></a>
-      {% include "_avatar.html" %}
     </span>
   </header>
 
-  <form method="get" class="app-searchbar" role="search">
+  <form method="get" class="app-searchbar{% if not text %} is-tucked{% endif %}" role="search">
     <input type="hidden" name="status" value="{{ status }}">
     {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
     {% if city %}<input type="hidden" name="city" value="{{ city }}">{% endif %}
@@ -25,21 +26,36 @@
     <a href="?status=dismissed{% if category %}&amp;category={{ category }}{% endif %}{% if city %}&amp;city={{ city|urlencode }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if status == "dismissed" %} class="active" aria-current="true"{% endif %}>{% translate "Not going" %} <span class="app-count">{{ counts.dismissed }}</span></a>
   </nav>
 
-  {% if cities|length > 1 %}
-    <nav class="app-chips" aria-label="{% translate 'city' %}">
-      <a class="app-chip{% if not city %} is-on{% endif %}" href="?status={{ status }}{% if category %}&amp;category={{ category }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if not city %} aria-current="true"{% endif %}>{% translate "All cities" %}</a>
-      {% for name, count in cities %}
-        <a class="app-chip{% if name == city %} is-on{% endif %}" href="?status={{ status }}&amp;city={{ name|urlencode }}{% if category %}&amp;category={{ category }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if name == city %} aria-current="true"{% endif %}>{% if name == no_city %}{% translate "No city" %}{% else %}{{ name }}{% endif %} <span class="app-count">{{ count }}</span></a>
-      {% endfor %}
-    </nav>
+  {% if category or city %}
+    <div class="app-chips" aria-label="{% translate 'Filter' %}">
+      {% if city %}<a class="app-chip is-on app-chip-clear" href="?status={{ status }}{% if category %}&amp;category={{ category }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}" aria-label="{% translate 'All cities' %}">{% if city == no_city %}{% translate "No city" %}{% else %}{{ city }}{% endif %} <span aria-hidden="true">✕</span></a>{% endif %}
+      {% if category %}<a class="app-chip is-on app-chip-clear" href="?status={{ status }}{% if city %}&amp;city={{ city|urlencode }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}" aria-label="{% translate 'All categories' %}">{% for value, label in categories %}{% if value == category %}{{ label }}{% endif %}{% endfor %} <span aria-hidden="true">✕</span></a>{% endif %}
+    </div>
   {% endif %}
 
-  <nav class="app-chips" aria-label="{% translate 'category' %}">
-    <a class="app-chip{% if not category %} is-on{% endif %}" href="?status={{ status }}{% if city %}&amp;city={{ city|urlencode }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if not category %} aria-current="true"{% endif %}>{% translate "All categories" %}</a>
-    {% for value, label in categories %}
-      <a class="app-chip{% if value == category %} is-on{% endif %}" href="?status={{ status }}&amp;category={{ value }}{% if city %}&amp;city={{ city|urlencode }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if value == category %} aria-current="true"{% endif %}>{{ label }}</a>
-    {% endfor %}
-  </nav>
+  <div class="app-sheet" id="filter-sheet" role="dialog" aria-modal="true" aria-labelledby="filter-sheet-title">
+    <a class="app-sheet-backdrop" href="#" data-sheet-close aria-label="{% translate 'Close' %}"></a>
+    <div class="app-sheet-panel">
+      <span class="app-sheet-grip" aria-hidden="true"></span>
+      <h2 class="app-sheet-title" id="filter-sheet-title">{% translate "Filter" %}</h2>
+      {% if cities|length > 1 %}
+        <p class="app-sheet-label">{% translate "city" as city_word %}{{ city_word|capfirst }}</p>
+        <div class="app-group mb-3">
+          <a class="app-link-row app-check-row{% if not city %} is-on{% endif %}" href="?status={{ status }}{% if category %}&amp;category={{ category }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if not city %} aria-current="true"{% endif %}>{% translate "All cities" %}</a>
+          {% for name, count in cities %}
+            <a class="app-link-row app-check-row{% if name == city %} is-on{% endif %}" href="?status={{ status }}&amp;city={{ name|urlencode }}{% if category %}&amp;category={{ category }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if name == city %} aria-current="true"{% endif %}>{% if name == no_city %}{% translate "No city" %}{% else %}{{ name }}{% endif %} <span class="app-count ms-auto">{{ count }}</span></a>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <p class="app-sheet-label">{% translate "category" as category_word %}{{ category_word|capfirst }}</p>
+      <div class="app-group">
+        <a class="app-link-row app-check-row{% if not category %} is-on{% endif %}" href="?status={{ status }}{% if city %}&amp;city={{ city|urlencode }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if not category %} aria-current="true"{% endif %}>{% translate "All categories" %}</a>
+        {% for value, label in categories %}
+          <a class="app-link-row app-check-row{% if value == category %} is-on{% endif %}" href="?status={{ status }}&amp;category={{ value }}{% if city %}&amp;city={{ city|urlencode }}{% endif %}{% if text %}&amp;q={{ text|urlencode }}{% endif %}"{% if value == category %} aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
 
   {% if places %}
     {% if ratings_on %}
@@ -49,7 +65,7 @@
       </div>
     {% endif %}
     <div class="app-list-tools">
-      {% if status == "open" %}<p class="small text-body-secondary px-1 mb-0 app-swipe-hint">{% translate "Swipe right to plan it, left if you're not going." %}</p>{% else %}<span></span>{% endif %}
+      <p class="small text-body-secondary px-1 mb-0 app-swipe-hint" data-hint-once="places-v2">{% if status == "open" %}{% translate "Swipe right to plan it, left if you're not going." %} {% endif %}{% translate "Touch and hold a place for more." %}</p>
       <button class="btn btn-link btn-sm app-select-start" type="button" data-select-start hidden>{% translate "Select" %}</button>
     </div>
     <ul class="app-place-list" role="list" id="place-list">{% for saved in places %}<li>{% include "places/_row.html" %}<input class="app-select-box" type="checkbox" name="ids" value="{{ saved.pk }}" form="remove-many" aria-label="{% blocktranslate with name=saved.place.display_name %}Select {{ name }}{% endblocktranslate %}" tabindex="-1"></li>{% endfor %}</ul>

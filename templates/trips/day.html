@@ -64,7 +64,7 @@
           </li>
         {% else %}
           <li class="app-stop{% if item.status == 'done' %} is-done{% elif item.status == 'skipped' %} is-skipped{% endif %}" id="item-{{ item.pk }}">
-            <div class="app-swipe"{% if membership.can_edit and item.status == "planned" %} data-swipe-right="#done-{{ item.pk }}" data-swipe-left="#skip-{{ item.pk }}"{% elif membership.can_edit and item.status == "done" %} data-swipe-right="#done-{{ item.pk }}"{% endif %}>
+            <div class="app-swipe"{% if membership.can_edit %} data-menu-row{% endif %}{% if membership.can_edit and item.status == "planned" %} data-swipe-right="#done-{{ item.pk }}" data-swipe-left="#skip-{{ item.pk }}"{% elif membership.can_edit and item.status == "done" %} data-swipe-right="#done-{{ item.pk }}"{% endif %}>
               <div class="app-swipe-under" aria-hidden="true"><span>{% if item.status == "done" %}{% translate "Undo" %}{% else %}{% translate "Done" %}{% endif %}</span><span>{% translate "Skip" %}</span></div>
               <div class="app-swipe-front">
                 <div class="app-plan-time">{{ item.starts_at|time:"H:i" }}<span>{{ item.ends_at|time:"H:i" }}</span></div>
@@ -82,8 +82,8 @@
                         {% if item.status == "planned" %}
                           <form method="post" action="{% url 'trips:item_delay' trip.pk item.pk %}">
                             {% csrf_token %}<input type="hidden" name="version" value="{{ item.version }}">
-                            <button class="btn btn-sm btn-outline-secondary" type="submit" name="minutes" value="15" aria-label="{% blocktranslate with name=item.display_name %}{{ name }} and later stops: 15 minutes later{% endblocktranslate %}">+15′</button>
-                            <button class="btn btn-sm btn-outline-secondary" type="submit" name="minutes" value="30" aria-label="{% blocktranslate with name=item.display_name %}{{ name }} and later stops: 30 minutes later{% endblocktranslate %}">+30′</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="submit" name="minutes" value="15" aria-label="{% blocktranslate with name=item.display_name %}{{ name }} and later stops: 15 minutes later{% endblocktranslate %}">{% translate "15 minutes later" %}</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="submit" name="minutes" value="30" aria-label="{% blocktranslate with name=item.display_name %}{{ name }} and later stops: 30 minutes later{% endblocktranslate %}">{% translate "30 minutes later" %}</button>
                           </form>
                           <form method="post" action="{% url 'trips:item_skip' trip.pk item.pk %}" id="skip-{{ item.pk }}">
                             {% csrf_token %}<input type="hidden" name="version" value="{{ item.version }}">

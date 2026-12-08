@@ -332,7 +332,7 @@ def test_places_can_be_filtered_by_city(owner_client, user):
 
     assert "Pastéis de Belém" in lisbon and "Ακρόπολη" not in lisbon
     assert "Pin" in nowhere and "Pastéis" not in nowhere
-    assert 'class="app-chip is-on" href="?status=open&amp;city=Lisboa"' in lisbon
+    assert 'class="app-link-row app-check-row is-on" href="?status=open&amp;city=Lisboa"' in lisbon
 
 
 def test_an_unknown_city_shows_everything(owner_client, user):

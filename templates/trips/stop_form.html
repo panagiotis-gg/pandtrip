@@ -1,71 +1,101 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% if stop %}{% translate "Edit city" %}{% else %}{% translate "Add a city" %}{% endif %}{% endblock %}
+{% block title %}{% if stop %}{{ stop.city.display_name }}{% else %}{% translate "Add a city" %}{% endif %}{% endblock %}
 {% block content %}
   <a class="app-back" href="{% url 'trips:detail' trip.pk %}"><span>{{ trip.name }}</span></a>
-  <h1 class="h4">{% if stop %}{% translate "Edit city" %}{% else %}{% translate "Add a city" %}{% endif %}</h1>
-  <form method="post" class="mb-3">
-    {% include "_form.html" %}
-    <button class="btn btn-primary w-100" type="submit">{% translate "Save" %}</button>
-  </form>
-  {% if stop %}
-    <h2 class="h6" id="stay">{% translate "Where you stay" %}</h2>
-    <section class="app-card mb-3">
-      {% if stop.has_stay %}
-        <p class="mb-1 fw-semibold text-break"><span aria-hidden="true">⌂</span> {{ stop.stay_name|default:_("Your stay") }}</p>
-        <p class="small text-body-secondary mb-2">{% translate "Distances on the map start from here." %}</p>
-        <div class="d-flex gap-2 mb-3">
-          <a class="btn btn-sm btn-outline-primary" href="https://www.google.com/maps/search/?api=1&amp;query={{ stop.stay_lat }},{{ stop.stay_lon }}" rel="noopener" target="_blank">{% translate "Open in Google Maps" %}</a>
-          <form method="post" action="{% url 'trips:stop_stay' trip.pk stop.pk %}" data-confirm="{% translate 'Remove where you stay in this city?' %}">
-            {% csrf_token %}
-            <button class="btn btn-sm btn-outline-danger" type="submit" name="clear" value="1">{% translate "Remove" %}</button>
-          </form>
-        </div>
-      {% else %}
-        <p class="small mb-2">{% translate "Add your hotel or apartment, and the map shows how far each place is from it. You can also long-press it on the map." %}</p>
-      {% endif %}
-      <form method="post" action="{% url 'trips:stop_stay' trip.pk stop.pk %}">
-        {% csrf_token %}
-        <label class="form-label small" for="stay-name">{% translate "Name" %}</label>
-        <input class="form-control mb-2" id="stay-name" name="name" maxlength="200" value="{{ stop.stay_name }}" placeholder="{% translate 'Apartment in Alfama' %}">
-        <label class="form-label small" for="stay-location">{% translate "Where it is" %}</label>
-        <input class="form-control" id="stay-location" name="location" inputmode="url" autocomplete="off" placeholder="maps.app.goo.gl/…" {% if not stop.has_stay %}required{% endif %}>
-        <p class="form-text">{% translate "Paste a Google Maps link (Share → Copy link), or the numbers that appear when you touch and hold a spot in Google Maps." %}</p>
-        <button class="btn btn-outline-primary w-100" type="submit">{% if stop.has_stay %}{% translate "Change" %}{% else %}{% translate "Save" %}{% endif %}</button>
-      </form>
-    </section>
+  {% if not stop %}
+    <h1 class="h4">{% translate "Add a city" %}</h1>
+    <form method="post" class="mb-3">
+      {% include "_form.html" %}
+      <button class="btn btn-primary w-100" type="submit">{% translate "Save" %}</button>
+    </form>
+  {% else %}
+    <header class="app-head">
+      <h1 class="app-title">{{ stop.city.display_name }}</h1>
+      <p class="app-subtitle">{{ stop.starts_on|date:"j M" }} – {{ stop.ends_on|date:"j M Y" }}{% if stop.city.country %} · {{ stop.city.country }}{% endif %}</p>
+    </header>
 
-    <h2 class="h6" id="share">{% translate "Share this city's plan" %}</h2>
-    <section class="app-card mb-3">
-      <p class="small mb-2">{% translate "A read-only page with each day's stops and what you visited, for someone visiting this city. Anyone with the link can open it, without an account." %}</p>
-      <form method="post" action="{% url 'trips:city_share' trip.pk stop.pk %}">
-        {% csrf_token %}
-        <div class="form-check form-switch mb-2">
-          <input class="form-check-input" type="checkbox" role="switch" id="share-notes" name="notes" value="1"{% if stop.share_notes %} checked{% endif %}>
-          <label class="form-check-label" for="share-notes">{% translate "Include my notes" %}</label>
-        </div>
-        {% if share_url %}
-          <button class="btn btn-primary w-100 mb-2" type="button" data-share-url="{{ share_url }}" data-share-title="{{ stop.city.display_name }}" data-copied="{% translate 'Link copied' %}">{% translate "Share link" %}</button>
-          <div class="d-flex gap-2">
-            <a class="btn btn-outline-primary btn-sm flex-fill" href="{{ share_url }}" target="_blank" rel="noopener">{% translate "Preview" %}</a>
-            <button class="btn btn-outline-primary btn-sm flex-fill" type="submit">{% translate "Save" %}</button>
-          </div>
-        {% else %}
-          <button class="btn btn-outline-primary w-100" type="submit">{% translate "Make a link" %}</button>
-        {% endif %}
-      </form>
+    {# Each part opens in a sheet with Cancel and Done; without scripts the sheet is the link's #target. #}
+    <div class="app-group mb-3">
+      <a class="app-link-row" href="#city-sheet" data-sheet-open="city-sheet">
+        <span>{% translate "City and dates" %}</span>
+        <span class="app-row-end text-body-secondary">{{ stop.starts_on|date:"j M" }} – {{ stop.ends_on|date:"j M" }}</span>
+      </a>
+      <a class="app-link-row" href="#stay-sheet" data-sheet-open="stay-sheet" id="stay">
+        <span>{% translate "Where you stay" %}</span>
+        {% if stop.has_stay %}<span class="app-row-end text-body-secondary text-truncate">{{ stop.stay_name|default:_("Your stay") }}</span>{% else %}<span class="app-row-end app-row-add">{% translate "Add" %}</span>{% endif %}
+      </a>
+    </div>
+
+    <h2 class="app-section-label" id="share">{% translate "Share this city's plan" %}</h2>
+    <form method="post" action="{% url 'trips:city_share' trip.pk stop.pk %}" id="share-form"{% if share_url %} data-autosubmit{% endif %}>{% csrf_token %}</form>
+    <div class="app-group">
       {% if share_url %}
-        <form method="post" action="{% url 'trips:city_share' trip.pk stop.pk %}" class="mt-2" data-confirm="{% translate 'Turn the link off? Anyone who has it can no longer open the plan.' %}">
-          {% csrf_token %}
-          <button class="btn btn-link btn-sm text-danger w-100" type="submit" name="off" value="1">{% translate "Stop sharing" %}</button>
-        </form>
+        <button class="app-link-row app-action-row" type="button" data-share-url="{{ share_url }}" data-share-title="{{ stop.city.display_name }}" data-copied="{% translate 'Link copied' %}">{% translate "Share link" %}</button>
+        <a class="app-link-row" href="{{ share_url }}" target="_blank" rel="noopener">{% translate "Preview" %}</a>
       {% endif %}
-    </section>
+      <div class="app-switch-row">
+        <label for="share-notes">{% translate "Include my notes" %}</label>
+        <span class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="share-notes" name="notes" value="1" form="share-form"{% if stop.share_notes %} checked{% endif %}></span>
+      </div>
+      {% if share_url %}
+        <button class="app-link-row app-action-row app-no-js" type="submit" form="share-form">{% translate "Save" %}</button>
+        <form method="post" action="{% url 'trips:city_share' trip.pk stop.pk %}" data-confirm="{% translate 'Turn the link off? Anyone who has it can no longer open the plan.' %}">
+          {% csrf_token %}
+          <button class="app-link-row app-action-row is-danger" type="submit" name="off" value="1">{% translate "Stop sharing" %}</button>
+        </form>
+      {% else %}
+        <button class="app-link-row app-action-row" type="submit" form="share-form">{% translate "Make a link" %}</button>
+      {% endif %}
+    </div>
+    <p class="app-section-note">{% translate "A read-only page with each day's stops and what you visited, for someone visiting this city. Anyone with the link can open it, without an account." %}</p>
 
-    <form method="post" action="{% url 'trips:stop_remove' trip.pk stop.pk %}">
+    <form method="post" action="{% url 'trips:stop_remove' trip.pk stop.pk %}" class="app-group mt-4" data-confirm="{% translate 'Remove this city from the trip?' %}">
       {% csrf_token %}
       <input type="hidden" name="version" value="{{ stop.version }}">
-      <button class="btn btn-outline-danger w-100" type="submit">{% translate "Remove this city" %}</button>
+      <button class="app-link-row app-action-row is-danger" type="submit">{% translate "Remove this city" %}</button>
     </form>
+
+    <div class="app-sheet{% if form.errors %} is-open{% endif %}" id="city-sheet" role="dialog" aria-modal="true" aria-labelledby="city-sheet-title">
+      <a class="app-sheet-backdrop" href="#" data-sheet-close aria-label="{% translate 'Close' %}"></a>
+      <div class="app-sheet-panel app-sheet-form">
+        <div class="app-sheet-bar">
+          <a href="#" data-sheet-close>{% translate "Cancel" %}</a>
+          <h2 class="app-sheet-title" id="city-sheet-title">{% translate "City and dates" %}</h2>
+          <button type="submit" form="city-form">{% translate "Done" %}</button>
+        </div>
+        <form method="post" id="city-form">
+          {% include "_form.html" %}
+        </form>
+      </div>
+    </div>
+
+    <div class="app-sheet" id="stay-sheet" role="dialog" aria-modal="true" aria-labelledby="stay-sheet-title">
+      <a class="app-sheet-backdrop" href="#" data-sheet-close aria-label="{% translate 'Close' %}"></a>
+      <div class="app-sheet-panel app-sheet-form">
+        <div class="app-sheet-bar">
+          <a href="#" data-sheet-close>{% translate "Cancel" %}</a>
+          <h2 class="app-sheet-title" id="stay-sheet-title">{% translate "Where you stay" %}</h2>
+          <button type="submit" form="stay-form">{% translate "Done" %}</button>
+        </div>
+        <form method="post" action="{% url 'trips:stop_stay' trip.pk stop.pk %}" id="stay-form">
+          {% csrf_token %}
+          <div class="app-group">
+            <div class="app-field"><label class="form-label" for="stay-name">{% translate "Name" %}</label><div class="bootstrap-field"><input class="form-control" id="stay-name" name="name" maxlength="200" value="{{ stop.stay_name }}" placeholder="{% translate 'Apartment in Alfama' %}"></div></div>
+            <div class="app-field"><label class="form-label" for="stay-location">{% translate "Where it is" %}</label><div class="bootstrap-field"><input class="form-control" id="stay-location" name="location" inputmode="url" autocomplete="off" placeholder="maps.app.goo.gl/…" {% if not stop.has_stay %}required{% endif %}></div></div>
+          </div>
+          <p class="app-section-note">{% if stop.has_stay %}{% translate "Distances on the map start from here." %} {% else %}{% translate "Add your hotel or apartment, and the map shows how far each place is from it. You can also long-press it on the map." %} {% endif %}{% translate "Paste a Google Maps link (Share → Copy link), or the numbers that appear when you touch and hold a spot in Google Maps." %}</p>
+        </form>
+        {% if stop.has_stay %}
+          <div class="app-group">
+            <a class="app-link-row" href="https://www.google.com/maps/search/?api=1&amp;query={{ stop.stay_lat }},{{ stop.stay_lon }}" rel="noopener" target="_blank">{% translate "Open in Google Maps" %}</a>
+            <form method="post" action="{% url 'trips:stop_stay' trip.pk stop.pk %}" data-confirm="{% translate 'Remove where you stay in this city?' %}">
+              {% csrf_token %}
+              <button class="app-link-row app-action-row is-danger" type="submit" name="clear" value="1">{% translate "Remove" %}</button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+    </div>
   {% endif %}
 {% endblock %}

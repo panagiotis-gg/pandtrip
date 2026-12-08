@@ -158,6 +158,249 @@
   if (standalone && !onMap) pullToRefresh();
   window.appIos = { pullToRefresh };
 
+  // Action menus, as iPhone context menus: hold a row, or tap its ⋯ button. A menu is either
+  // a list of actions passed by a script, or the contents of a <details class="app-more"> (or a
+  // hidden .app-menu-source) on the page, which move into the menu while it's open and back after,
+  // so their forms and links work as they are. Without scripts the details open in place.
+  const menu = (() => {
+    let open = null;
+
+    function close() {
+      if (!open) return;
+      const { layer, backdrop, restore, row, opener } = open;
+      open = null;
+      restore();
+      row?.classList.remove("is-menu-row");
+      layer.classList.add("is-closing");
+      backdrop.classList.add("is-closing");
+      setTimeout(() => {
+        layer.remove();
+        backdrop.remove();
+      }, 180);
+      opener?.focus?.({ preventScroll: true });
+    }
+
+    // Next to the row: below it if there's room, otherwise above, lined up with the button. When
+    // neither has room, it takes the larger side and scrolls inside.
+    function place(panel, anchor, row) {
+      const rect = (row || anchor).getBoundingClientRect();
+      const across = anchor.getBoundingClientRect();
+      const margin = 12;
+      const tabs = 70;
+      const width = panel.offsetWidth;
+      const below = window.innerHeight - tabs - rect.bottom - 8;
+      const above = rect.top - 8 - margin;
+      let height = panel.offsetHeight;
+      const downwards = height <= below || (height > above && below >= above);
+      const room = downwards ? below : above;
+      if (height > room) {
+        height = Math.max(150, room);
+        panel.style.maxHeight = `${height}px`;
+      }
+      let top = downwards ? rect.bottom + 8 : rect.top - 8 - height;
+      top = Math.max(margin, Math.min(top, window.innerHeight - height - margin));
+      const left = Math.min(Math.max(margin, across.right - width), window.innerWidth - width - margin);
+      panel.style.top = `${top}px`;
+      panel.style.left = `${left}px`;
+      panel.style.transformOrigin = downwards ? "top right" : "bottom right";
+    }
+
+    function show(anchor, { title = "", items = null, source = null, row = null, opener = null } = {}) {
+      close();
+      const layer = document.createElement("div");
+      layer.className = "app-menu-layer";
+      const panel = document.createElement("div");
+      panel.className = "app-menu";
+      panel.setAttribute("role", "menu");
+      if (title) {
+        const head = document.createElement("p");
+        head.className = "app-menu-title";
+        head.textContent = title;
+        panel.append(head);
+      }
+      let restore = () => {};
+      if (items) {
+        for (const item of items) {
+          if (!item) continue;
+          const node = document.createElement(item.href ? "a" : "button");
+          node.className = `app-menu-item${item.danger ? " is-danger" : ""}`;
+          node.setAttribute("role", "menuitem");
+          node.textContent = item.label;
+          if (item.href) {
+            node.href = item.href;
+            if (item.external) {
+              node.target = "_blank";
+              node.rel = "noopener";
+            }
+          } else {
+            node.type = "button";
+          }
+          node.addEventListener("click", () => {
+            close();
+            item.onClick?.();
+          });
+          panel.append(node);
+        }
+      } else if (source) {
+        const body = source.matches("details") ? source.querySelector(":scope > :not(summary)") : source;
+        const home = document.createComment("menu");
+        if (source.matches(".app-menu-source")) {
+          const moved = [...source.childNodes];
+          panel.append(...moved);
+          restore = () => source.append(...moved);
+        } else if (body) {
+          body.replaceWith(home);
+          panel.append(body);
+          restore = () => home.replaceWith(body);
+        }
+        panel.querySelectorAll("a, button").forEach((node) => node.setAttribute("role", "menuitem"));
+      }
+      const backdrop = document.createElement("div");
+      backdrop.className = "app-menu-backdrop";
+      layer.append(panel);
+      layer.addEventListener("click", (event) => {
+        if (event.target === layer) close();
+      });
+      // A tap on an action closes the menu once the action has started.
+      panel.addEventListener("click", (event) => {
+        if (event.target.closest("a, button")) setTimeout(close, 0);
+      });
+      document.body.append(backdrop, layer);
+      row?.classList.add("is-menu-row");
+      place(panel, anchor, row);
+      open = { layer, backdrop, restore, row, opener };
+      window.appHaptic();
+      panel.tabIndex = -1;
+      panel.focus({ preventScroll: true });
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") close();
+    });
+    window.addEventListener("pagehide", close);
+    window.addEventListener("scroll", close, { passive: true });
+
+    const menuSource = (row) =>
+      row.querySelector(":scope details.app-more, :scope .app-menu-source") ||
+      document.querySelector(row.dataset.menu || "null");
+    const titleOf = (row) => row.dataset.menuTitle || row.querySelector(".app-row-title")?.textContent.trim() || "";
+
+    // The details' own summary opens the menu instead of the details.
+    document.addEventListener("click", (event) => {
+      const summary = event.target.closest("details.app-more > summary");
+      if (!summary) return;
+      event.preventDefault();
+      const details = summary.parentElement;
+      const row = details.closest("[data-menu-row]") || details.parentElement;
+      show(summary, { title: titleOf(row), source: details, row, opener: summary });
+    });
+
+    // Holding a row for half a second opens its menu, unless the finger moves (a swipe or scroll).
+    const HOLD_MS = 450;
+    let hold = null;
+    let held = false;
+    document.addEventListener("pointerdown", (event) => {
+      held = false;
+      const row = event.target.closest("[data-menu-row]");
+      if (!row || event.button !== 0 || event.target.closest("input, textarea, select")) return;
+      if (row.closest(".is-selecting")) return;
+      hold = {
+        x: event.clientX,
+        y: event.clientY,
+        timer: setTimeout(() => {
+          hold = null;
+          held = true;
+          if (row.dataset.menuOpen) row.dispatchEvent(new CustomEvent("app-menu"));
+          else {
+            const source = menuSource(row);
+            if (source) show(row, { title: titleOf(row), source, row });
+          }
+        }, HOLD_MS),
+      };
+    });
+    const cancelHold = () => {
+      if (hold) clearTimeout(hold.timer);
+      hold = null;
+    };
+    document.addEventListener("pointermove", (event) => {
+      if (hold && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 8) cancelHold();
+    });
+    document.addEventListener("pointerup", cancelHold);
+    document.addEventListener("pointercancel", cancelHold);
+    // The tap that ends a hold doesn't also open the row.
+    document.addEventListener(
+      "click",
+      (event) => {
+        if (!held) return;
+        held = false;
+        if (event.target.closest(".app-menu")) return;
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      true,
+    );
+    // A right click, or Android's long press, opens the same menu.
+    document.addEventListener("contextmenu", (event) => {
+      const row = event.target.closest("[data-menu-row]");
+      if (!row || event.target.closest("input, textarea")) return;
+      event.preventDefault();
+      if (held) return;
+      cancelHold();
+      if (row.dataset.menuOpen) row.dispatchEvent(new CustomEvent("app-menu"));
+      else {
+        const source = menuSource(row);
+        if (source) show(row, { title: titleOf(row), source, row });
+      }
+    });
+
+    return { show, close };
+  })();
+  window.appMenu = menu;
+
+  // Search waits behind a button; tapping it shows the field ready to type. An empty field
+  // tucks away again when left.
+  document.querySelectorAll("[data-search-open]").forEach((button) => {
+    const input = document.getElementById(button.getAttribute("aria-controls"));
+    const bar = input?.closest(".app-searchbar");
+    if (!bar) return;
+    button.addEventListener("click", () => {
+      bar.classList.remove("is-tucked");
+      input.focus();
+    });
+    input.addEventListener("blur", () => {
+      if (!input.value) bar.classList.add("is-tucked");
+    });
+  });
+
+  // Tips shown once, then not again on this phone.
+  document.querySelectorAll("[data-hint-once]").forEach((hint) => {
+    const key = `app-hint-${hint.dataset.hintOnce}`;
+    try {
+      if (localStorage.getItem(key)) hint.hidden = true;
+      else localStorage.setItem(key, "1");
+    } catch {
+      // Without storage the tip stays.
+    }
+  });
+
+  // Notes that can be closed for good on this phone, such as the offline maps reminder.
+  document.querySelectorAll("[data-dismiss-key]").forEach((box) => {
+    const key = `app-dismissed-${box.dataset.dismissKey}`;
+    try {
+      if (localStorage.getItem(key)) box.hidden = true;
+    } catch {
+      return;
+    }
+    box.querySelector("[data-dismiss]")?.addEventListener("click", () => {
+      box.hidden = true;
+      try {
+        localStorage.setItem(key, "1");
+      } catch {
+        // Closed for now only.
+      }
+    });
+  });
+
   // Banners can be swiped back up, as notifications are.
   document.querySelectorAll(".app-toasts .alert").forEach((toast) => {
     let startY = null;

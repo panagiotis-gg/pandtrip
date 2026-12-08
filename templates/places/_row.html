@@ -1,5 +1,5 @@
 {% load i18n lookup %}
-<div class="app-swipe app-place-swipe"{% if saved.status == "want" or saved.status == "scheduled" %} data-swipe-right="#plan-{{ saved.pk }}" data-swipe-left="#dismiss-{{ saved.pk }}"{% endif %}>
+<div class="app-swipe app-place-swipe" data-menu-row{% if saved.status == "want" or saved.status == "scheduled" %} data-swipe-right="#plan-{{ saved.pk }}" data-swipe-left="#dismiss-{{ saved.pk }}"{% endif %}>
   <div class="app-swipe-under" aria-hidden="true"><span>{% translate "Plan" %}</span><span>{% translate "Not going" %}</span></div>
   <a class="app-swipe-front app-place-row" draggable="false" href="{% url 'places:detail' saved.pk %}">
     {% if saved.place.image_url %}<img class="app-thumb" draggable="false" src="{{ saved.place.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="app-thumb app-thumb-icon" aria-hidden="true">{{ saved.category|category_icon }}</span>{% endif %}
@@ -15,4 +15,10 @@
       {% csrf_token %}<input type="hidden" name="status" value="dismissed"><input type="hidden" name="version" value="{{ saved.version }}"><input type="hidden" name="back" value="list">
     </form>
   {% endif %}
+  <div class="app-menu-source" hidden>
+    {% if saved.status == "want" or saved.status == "scheduled" %}<a href="{% url 'places:detail' saved.pk %}#plan">{% translate "Plan" %}</a>{% endif %}
+    {% if saved.place.has_location %}<a href="{{ saved.place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions" %}</a>{% endif %}
+    {% if saved.status != "visited" %}<form method="post" action="{% url 'places:status' saved.pk %}">{% csrf_token %}<input type="hidden" name="status" value="visited"><input type="hidden" name="version" value="{{ saved.version }}"><input type="hidden" name="back" value="list"><button type="submit">{% translate "Visited" %}</button></form>{% endif %}{% if saved.status == "visited" or saved.status == "dismissed" %}<form method="post" action="{% url 'places:status' saved.pk %}">{% csrf_token %}<input type="hidden" name="status" value="want"><input type="hidden" name="version" value="{{ saved.version }}"><input type="hidden" name="back" value="list"><button type="submit">{% translate "Want to visit" %}</button></form>{% endif %}{% if saved.status != "dismissed" %}<form method="post" action="{% url 'places:status' saved.pk %}">{% csrf_token %}<input type="hidden" name="status" value="dismissed"><input type="hidden" name="version" value="{{ saved.version }}"><input type="hidden" name="back" value="list"><button type="submit">{% translate "Not going" %}</button></form>{% endif %}
+    <form method="post" action="{% url 'places:remove' saved.pk %}" data-confirm="{% blocktranslate with name=saved.place.display_name %}Remove “{{ name }}” and your notes about it? To keep it but stop seeing it, mark it as “Not going” instead.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="version" value="{{ saved.version }}"><button class="btn-outline-danger" type="submit">{% translate "Remove" %}</button></form>
+  </div>
 </div>

@@ -2177,3 +2177,30 @@ msgid "%(count)s place visited"
 msgid_plural "%(count)s places visited"
 msgstr[0] "%(count)s μέρος με επίσκεψη"
 msgstr[1] "%(count)s μέρη με επίσκεψη"
+
+msgid "15 minutes later"
+msgstr "15 λεπτά αργότερα"
+
+msgid "30 minutes later"
+msgstr "30 λεπτά αργότερα"
+
+msgid "Change trip"
+msgstr "Αλλαγή ταξιδιού"
+
+msgid "City and dates"
+msgstr "Πόλη και ημερομηνίες"
+
+msgid "Not done yet"
+msgstr "Δεν έγινε ακόμη"
+
+msgid "Open the trip"
+msgstr "Άνοιγμα του ταξιδιού"
+
+msgid "Remove this city from the trip?"
+msgstr "Αφαίρεση αυτής της πόλης από το ταξίδι;"
+
+msgid "Touch and hold a place for more."
+msgstr "Κρατήστε πατημένο ένα μέρος για περισσότερα."
+
+msgid "on"
+msgstr "ενεργό"

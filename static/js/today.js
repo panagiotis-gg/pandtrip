@@ -11,6 +11,7 @@
   const t = JSON.parse(document.getElementById("today-text").textContent);
   const decimal = t.decimal_separator || ".";
   let chosen = null;
+  let snapshotTrips = [];
   let here = null;
   const NEAR_METRES = 1500;
 
@@ -170,27 +171,28 @@
     return el("details", { class: "app-note" }, el("summary", { text: item.note ? t.edit_note : t.add_note }), form);
   }
 
-  function replanButtons(item) {
+  // Everything else a stop can do, in its action menu: hold the row or tap ⋯.
+  function stopMenu(item, row, note) {
     const change = (kind, extra = {}) => () =>
       sync.record({ kind, item_id: item.id, version: item.version, name: item.name, ...extra });
-    if (item.status === "skipped") {
-      return el("div", { class: "app-replan" }, el("button", { class: "btn btn-sm btn-outline-secondary", type: "button", text: t.put_back, onclick: change("item_restore") }));
-    }
-    if (item.status !== "planned") return null;
-    return el(
-      "div",
-      { class: "app-replan" },
-      [15, 30].map((minutes) =>
-        el("button", {
-          class: "btn btn-sm btn-outline-secondary",
-          type: "button",
-          text: `+${minutes}′`,
-          "aria-label": fill(t.later_label, { name: item.name, minutes }),
-          onclick: change("item_delay", { minutes }),
-        }),
-      ),
-      el("button", { class: "btn btn-sm btn-outline-secondary", type: "button", text: t.skip, onclick: change("item_skip") }),
-    );
+    const planned = item.status === "planned";
+    const skipped = item.status === "skipped";
+    const items = [
+      skipped ? null : { label: item.status === "done" ? t.undo_done_short : t.done, onClick: () => toggleDone(item) },
+      item.place ? { label: t.directions, href: item.place.directions_url, external: true } : null,
+      planned ? { label: t.later_15, onClick: change("item_delay", { minutes: 15 }) } : null,
+      planned ? { label: t.later_30, onClick: change("item_delay", { minutes: 30 }) } : null,
+      planned ? { label: t.skip, onClick: change("item_skip") } : null,
+      skipped ? { label: t.put_back, onClick: change("item_restore") } : null,
+      {
+        label: item.note ? t.edit_note : t.add_note,
+        onClick: () => {
+          note.open = true;
+          note.querySelector("textarea")?.focus();
+        },
+      },
+    ];
+    return (anchor, opener) => window.appMenu?.show(anchor, { title: item.name, items, row, opener });
   }
 
   const toggleDone = (item) =>
@@ -227,6 +229,8 @@
     const done = item.status === "done";
     const skipped = item.status === "skipped";
     const place = item.place;
+    const note = item.can_edit ? noteEditor(item) : null;
+    let openMenu = () => {};
     const front = el(
       "div",
       { class: "app-swipe-front" },
@@ -239,20 +243,27 @@
         skipped ? el("span", { class: "small text-body-secondary d-block", text: t.skipped }) : null,
         item.note ? el("span", { class: "small d-block", text: item.note }) : null,
         skipped ? null : item.warnings.map((warning) => el("span", { class: "app-warning", role: "note", text: `⚠ ${warning}` })),
-        place && first ? link(place.directions_url, t.directions_here) : null,
-        item.can_edit ? replanButtons(item) : null,
-        item.can_edit ? noteEditor(item) : null,
+        note,
       ),
-      item.can_edit && !skipped
+      item.can_edit
         ? el(
             "div",
             { class: "app-plan-check" },
+            skipped
+              ? null
+              : el("button", {
+                  type: "button",
+                  class: done ? "is-on" : "",
+                  "aria-label": fill(done ? t.undo_done : t.mark_done, { name: item.name }),
+                  text: done ? "✓" : "",
+                  onclick: () => toggleDone(item),
+                }),
             el("button", {
               type: "button",
-              class: done ? "is-on" : "",
-              "aria-label": fill(done ? t.undo_done : t.mark_done, { name: item.name }),
-              text: done ? "✓" : "",
-              onclick: () => toggleDone(item),
+              class: "app-dots",
+              "aria-label": `${t.more}: ${item.name}`,
+              "aria-haspopup": "menu",
+              onclick: (event) => openMenu(event.currentTarget, event.currentTarget),
             }),
           )
         : null,
@@ -263,6 +274,13 @@
       el("div", { class: "app-swipe-under", "aria-hidden": "true" }, el("span", { text: done ? t.undo : t.done }), el("span", { text: t.skip })),
       front,
     );
+    if (item.can_edit) {
+      const menu = stopMenu(item, swipe, note);
+      openMenu = (anchor, opener) => menu(anchor, opener);
+      swipe.setAttribute("data-menu-row", "");
+      swipe.dataset.menuOpen = "1";
+      swipe.addEventListener("app-menu", () => menu(swipe));
+    }
     if (item.can_edit && !skipped && window.appGestures) {
       window.appGestures.bindSwipe(swipe, {
         right: () => toggleDone(item),
@@ -410,6 +428,27 @@
       rows.push(itemRow(item, first));
       first = false;
     }
+    const shortDay = new Date(`${day.date}T12:00:00`).toLocaleDateString(t.language, { weekday: "short", day: "numeric", month: "short" });
+    const tripUrl = t.day_url.split("/days/")[0].replace("/0", `/${trip.id}`) + "/";
+    const tripMenu = (event) => {
+      const button = event.currentTarget;
+      const others = (snapshotTrips || []).filter((entry) => entry.id !== trip.id && entry.days.length);
+      window.appMenu?.show(button, {
+        title: trip.name,
+        opener: button,
+        items: [
+          { label: t.open_trip, href: tripUrl },
+          ...others.map((entry) => ({
+            label: entry.name,
+            onClick: () => {
+              const today = entry.days.find((d) => d.date === localDate());
+              chosen = { tripId: entry.id, date: (today || entry.days[0]).date };
+              draw();
+            },
+          })),
+        ],
+      });
+    };
     const section = el(
       "section",
       { class: "app-pager" },
@@ -419,7 +458,7 @@
         el(
           "div",
           {},
-          el("p", { class: "app-eyebrow", text: `${dayTitle(day.date)} · ${fill(t.day_of, { day: index + 1, days: trip.days.length })}` }),
+          el("p", { class: "app-eyebrow", text: `${fill(t.day_of, { day: index + 1, days: trip.days.length })} · ${shortDay}` }),
           el("h1", { class: "app-title", text: day.cities.join(" → ") || trip.name }),
         ),
         el(
@@ -437,10 +476,14 @@
       ),
       el(
         "div",
-        { class: "app-chips", role: "group", "aria-label": t.days },
-        index > 0 ? el("button", { class: "app-chip", type: "button", "aria-label": t.previous_day, text: "‹", onclick: go(-1) }) : null,
-        el("span", { class: "app-chip is-on", text: trip.name }),
-        index < trip.days.length - 1 ? el("button", { class: "app-chip", type: "button", "aria-label": t.next_day, text: "›", onclick: go(1) }) : null,
+        { class: "app-day-switch" },
+        el("button", { class: "app-trip-button", type: "button", "aria-haspopup": "menu", "aria-label": `${t.switch_trip}: ${trip.name}`, text: trip.name, onclick: tripMenu }),
+        el(
+          "span",
+          { class: "app-day-arrows", role: "group", "aria-label": t.days },
+          el("button", { class: "app-icon-button", type: "button", "aria-label": t.previous_day, text: "‹", disabled: index === 0, onclick: go(-1) }),
+          el("button", { class: "app-icon-button", type: "button", "aria-label": t.next_day, text: "›", disabled: index === trip.days.length - 1, onclick: go(1) }),
+        ),
       ),
       nextCard(day),
       items.length
@@ -564,25 +607,32 @@
                 ? `${logic.formatDistance(logic.distanceMetres(here, pin), decimal)}, ${t[`compass_${logic.compassPoint(here, pin)}`]}`
                 : null;
               const directions = `https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${pin.lat},${pin.lon}`;
-              return el(
+              const name = pin.label || labels[pin.kind] || labels.other;
+              const actions = [
+                { label: t.walk_back, href: directions, external: true },
+                { label: t.remove, danger: true, onClick: () => sync.record({ kind: "pin_remove", client_id: pin.client_id }) },
+              ];
+              const row = el(
                 "div",
-                { class: "app-result" },
+                { class: "app-result", "data-menu-row": "", "data-menu-open": "1" },
                 el(
                   "div",
                   { class: "text-break" },
-                  el("div", { class: "app-row-title", text: pin.label || labels[pin.kind] || labels.other }),
+                  el("div", { class: "app-row-title", text: name }),
                   el("div", { class: "small text-body-secondary", text: fill(t.pinned_at, { time: clock(pin.saved_at) }) }),
                   way ? el("div", { class: "small fw-semibold", text: way }) : null,
                   link(directions, t.walk_back),
                 ),
                 el("button", {
-                  class: "btn btn-sm btn-outline-danger",
+                  class: "app-dots",
                   type: "button",
-                  text: t.remove,
-                  "aria-label": fill(t.remove_pin, { name: pin.label || labels[pin.kind] }),
-                  onclick: () => sync.record({ kind: "pin_remove", client_id: pin.client_id }),
+                  "aria-label": `${t.more}: ${name}`,
+                  "aria-haspopup": "menu",
+                  onclick: (event) => window.appMenu?.show(event.currentTarget, { title: name, items: actions, row, opener: event.currentTarget }),
                 }),
               );
+              row.addEventListener("app-menu", () => window.appMenu?.show(row, { title: name, items: actions, row }));
+              return row;
             }),
           )
         : null,
@@ -644,13 +694,22 @@
           : el("p", { class: "app-empty", text: t.never_synced }),
       );
     } else {
+      snapshotTrips = snapshot.trips;
       chosen = chosen || logic.chooseDay(snapshot, localDate());
       const trip = chosen && snapshot.trips.find((entry) => entry.id === chosen.tripId);
       const day = trip && trip.days.find((entry) => entry.date === chosen.date);
       if (day) {
         content.push(dayPlan(trip, day), placesSection(snapshot, day));
       } else {
-        content.push(el("p", { class: "app-empty", text: t.no_trip }));
+        content.push(
+          el(
+            "div",
+            { class: "app-title-bar" },
+            el("h1", { class: "app-title", text: t.today }),
+            el("span", { class: "app-head-actions" }, el("a", { class: "app-avatar", href: t.profile_url, "aria-label": t.profile }, personIcon())),
+          ),
+          el("p", { class: "app-empty", text: t.no_trip }),
+        );
       }
       content.push(nearMeSection(snapshot), pinSection(snapshot, trip ? trip.id : null));
     }
