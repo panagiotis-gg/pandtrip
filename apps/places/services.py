@@ -393,12 +393,17 @@ def remove_many(user, ids):
     planned stops keep their place on the day, as when removing one. Returns how many went."""
     wanted = list(ids)[:MAX_REMOVED_AT_ONCE]
     chosen = list(SavedPlace.objects.select_for_update().filter(user=user, pk__in=wanted))
-    for saved in chosen:
-        record(
+    # One insert for all the history rows: one at a time, a few hundred took longer than the
+    # server waits on a request, and the phone saw the connection drop.
+    ChangeLog.objects.bulk_create(
+        ChangeLog(
             actor=user,
-            entity=saved,
+            entity_type=saved._meta.label_lower,
+            entity_id=saved.pk,
             action=ChangeLog.Action.DELETE,
             before=snapshot(saved, SAVED_FIELDS),
         )
+        for saved in chosen
+    )
     SavedPlace.objects.filter(pk__in=[saved.pk for saved in chosen]).delete()
     return len(chosen)

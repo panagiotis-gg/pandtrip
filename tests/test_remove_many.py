@@ -90,3 +90,14 @@ def test_it_needs_a_sign_in(client):
 
 def test_it_only_takes_a_post(owner_client):
     assert owner_client.get(reverse("places:remove_many")).status_code == 405
+
+
+def test_many_places_go_in_a_few_queries(user, django_assert_max_num_queries):
+    """One by one, a few hundred ran past the server's time limit: "no connection"."""
+    chosen = [place(user, f"Place {number}") for number in range(30)]
+
+    with django_assert_max_num_queries(12):
+        removed = services.remove_many(user, [saved.pk for saved in chosen])
+
+    assert removed == 30
+    assert ChangeLog.objects.filter(action=ChangeLog.Action.DELETE).count() == 30
