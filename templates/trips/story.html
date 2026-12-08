@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ trip.name }}{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">{% endblock %}
+{% block content %}
+  <header class="app-head">
+    <p class="app-subtitle mb-1">{% translate "A trip's story" %}</p>
+    <h1 class="app-title">{{ trip.name }}</h1>
+    <p class="app-subtitle">{{ trip.starts_on|date:"j M" }} – {{ trip.ends_on|date:"j M Y" }} · {% for stop in stops %}{{ stop.city.display_name }}{% if not forloop.last %} → {% endif %}{% endfor %}</p>
+    {% if visited %}<p class="app-subtitle">{% blocktranslate count count=visited %}{{ count }} place visited{% plural %}{{ count }} places visited{% endblocktranslate %}</p>{% endif %}
+  </header>
+
+  {% for day in days %}
+    <section class="mb-4">
+      <h2 class="h6 app-plan-day">{% blocktranslate with number=day.number %}Day {{ number }}{% endblocktranslate %} <span class="text-body-secondary fw-normal">· {{ day.date|date:"l j E" }} · {% for city in day.cities %}{{ city.display_name }}{% if not forloop.last %} → {% endif %}{% endfor %}</span></h2>
+      {% if day.journal %}<p class="app-card app-story-journal app-selectable">{{ day.journal|linebreaksbr }}</p>{% endif %}
+      {% if day.done %}
+        <ul class="app-group list-unstyled">
+          {% for item in day.done %}
+            <li class="app-link-row">
+              <span class="text-break"><span class="app-shared-done" aria-hidden="true">✓ </span>{{ item.display_name }}</span>
+              {% if item.place and item.place.has_location %}<a class="app-pill" href="{{ item.place.open_url }}" rel="noopener" target="_blank">{% translate "Map" %}</a>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  {% empty %}
+    <p class="app-empty">{% translate "Nothing to tell yet: the story fills in as places are visited and the journal is written." %}</p>
+  {% endfor %}
+
+  <p class="small text-body-secondary text-center mt-4">{% translate "Shared from a trip planner. The people on the trip can turn this link off at any time." %}</p>
+{% endblock %}

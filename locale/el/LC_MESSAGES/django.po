@@ -2219,3 +2219,514 @@ msgid ""
 msgstr ""
 "Δεν ακούστηκε. Ανεβάστε την ένταση και ελέγξτε ότι το κινητό δεν είναι στο "
 "αθόρυβο."
+
+#, python-format
+msgid "%(chance)s%% chance of rain"
+msgstr "%(chance)s%% πιθανότητα βροχής"
+
+#, python-format
+msgid "%(packed)s of %(count)s"
+msgstr "%(packed)s από %(count)s"
+
+#, python-format
+msgid "%(packed)s of %(count)s packed"
+msgstr "%(packed)s από %(count)s στη βαλίτσα"
+
+msgid ""
+"A page with the days, the places you went to and the journal, for anyone "
+"with the link. No notes on stops and no names."
+msgstr ""
+"Μια σελίδα με τις μέρες, τα μέρη που πήγατε και το ημερολόγιο ταξιδιού, για "
+"όποιον έχει τον σύνδεσμο. Χωρίς σημειώσεις στάσεων και χωρίς ονόματα."
+
+msgid "A table for two, please"
+msgstr "Ένα τραπέζι για δύο, παρακαλώ"
+
+msgid "A trip's story"
+msgstr "Η ιστορία ενός ταξιδιού"
+
+#, python-format
+msgid ""
+"About %(saved)s less getting around: %(after)s instead of %(before)s, as the"
+" crow flies."
+msgstr ""
+"Περίπου %(saved)s λιγότερη μετακίνηση: %(after)s αντί για %(before)s, σε "
+"ευθεία γραμμή."
+
+msgid "Add to Calendar"
+msgstr "Προσθήκη στο Ημερολόγιο"
+
+#, python-format
+msgid "Add “%(name)s”"
+msgstr "Προσθήκη «%(name)s»"
+
+msgid "After-sun"
+msgstr "After-sun"
+
+msgid "Already on the list."
+msgstr "Υπάρχει ήδη στη λίστα."
+
+msgid "Bank cards and some cash"
+msgstr "Κάρτες και λίγα μετρητά"
+
+#, python-format
+msgid "Be there by %(time)s"
+msgstr "Να είστε εκεί έως τις %(time)s"
+
+msgid "Beach"
+msgstr "Παραλία"
+
+msgid "Beach towel"
+msgstr "Πετσέτα θαλάσσης"
+
+msgid "Best order"
+msgstr "Καλύτερη σειρά"
+
+msgid "Calendar"
+msgstr "Ημερολόγιο κινητού"
+
+msgid "Calendar link, for Google Calendar or Outlook"
+msgstr "Σύνδεσμος ημερολογίου, για Google Calendar ή Outlook"
+
+msgid "Cheers!"
+msgstr "Στην υγειά μας!"
+
+msgid "City break"
+msgstr "Ταξίδι σε πόλη"
+
+msgid "Cloudy"
+msgstr "Συννεφιά"
+
+msgid "Comfortable shoes"
+msgstr "Άνετα παπούτσια"
+
+msgid "Croatian"
+msgstr "Κροατικά"
+
+msgid "Czech"
+msgstr "Τσεχικά"
+
+msgid "Day bag"
+msgstr "Σακίδιο ημέρας"
+
+msgid "Do you speak English?"
+msgstr "Μιλάτε αγγλικά;"
+
+msgid "Drizzle"
+msgstr "Ψιχάλες"
+
+msgid "Dutch"
+msgstr "Ολλανδικά"
+
+msgid "English"
+msgstr "Αγγλικά"
+
+msgid "Everyone on the trip can read and write it."
+msgstr "Όλοι στο ταξίδι μπορούν να το διαβάσουν και να γράψουν."
+
+msgid "Everything is unticked, ready for the way back."
+msgstr "Όλα ξετσεκαρίστηκαν, έτοιμα για την επιστροφή."
+
+msgid "Excuse me"
+msgstr "Με συγχωρείτε"
+
+msgid ""
+"Flights, trains, and stops done or skipped stay where they are. Each stop "
+"keeps how long it lasts."
+msgstr ""
+"Πτήσεις, τρένα και στάσεις που έγιναν ή παραλείφθηκαν μένουν όπου είναι. "
+"Κάθε στάση κρατά τη διάρκειά της."
+
+msgid "Flip-flops"
+msgstr "Σαγιονάρες"
+
+msgid "Fog"
+msgstr "Ομίχλη"
+
+msgid ""
+"For Google Calendar or Outlook, add this link as a calendar from a URL."
+msgstr ""
+"Για Google Calendar ή Outlook, προσθέστε αυτόν τον σύνδεσμο ως ημερολόγιο "
+"από URL."
+
+msgid "For the trip"
+msgstr "Για το ταξίδι"
+
+msgid "French"
+msgstr "Γαλλικά"
+
+msgid "From your past trips and the places you marked visited."
+msgstr ""
+"Από τα προηγούμενα ταξίδια σας και τα μέρη που σημειώσατε ότι επισκεφτήκατε."
+
+msgid "German"
+msgstr "Γερμανικά"
+
+msgid "Gloves"
+msgstr "Γάντια"
+
+msgid "Good evening"
+msgstr "Καλησπέρα"
+
+msgid "Good morning"
+msgstr "Καλημέρα"
+
+msgid "Goodbye"
+msgstr "Αντίο"
+
+msgid "Greek"
+msgstr "Ελληνικά"
+
+msgid "Headphones"
+msgstr "Ακουστικά"
+
+msgid "Hello"
+msgstr "Γεια σας"
+
+msgid "Help!"
+msgstr "Βοήθεια!"
+
+msgid "How much is it?"
+msgstr "Πόσο κάνει;"
+
+msgid "I don't understand"
+msgstr "Δεν καταλαβαίνω"
+
+msgid "It didn’t play. Check the volume."
+msgstr "Δεν ακούστηκε. Ελέγξτε την ένταση."
+
+msgid "Italian"
+msgstr "Ιταλικά"
+
+msgid "Journal"
+msgstr "Ημερολόγιο ταξιδιού"
+
+msgid "Journal saved."
+msgstr "Αποθηκεύτηκε."
+
+msgid "Keep it as it is"
+msgstr "Να μείνει όπως είναι"
+
+#, python-format
+msgid "Last written by %(name)s"
+msgstr "Τελευταία έγραψε: %(name)s"
+
+#, python-format
+msgid "Leave at %(time)s"
+msgstr "Φύγετε στις %(time)s"
+
+msgid "Light jacket"
+msgstr "Ελαφρύ μπουφάν"
+
+msgid "Link to the trip story"
+msgstr "Σύνδεσμος για την ιστορία του ταξιδιού"
+
+msgid "Lip balm"
+msgstr "Lip balm"
+
+msgid "Make a calendar link"
+msgstr "Δημιουργία συνδέσμου ημερολογίου"
+
+msgid "Map of the cities you visited"
+msgstr "Χάρτης με τις πόλεις που επισκεφτήκατε"
+
+msgid "Medicines"
+msgstr "Φάρμακα"
+
+msgid "No"
+msgstr "Όχι"
+
+msgid "No voice for this language on this phone."
+msgstr "Δεν υπάρχει φωνή για αυτή τη γλώσσα στο κινητό."
+
+msgid ""
+"Nothing to tell yet: the story fills in as places are visited and the "
+"journal is written."
+msgstr ""
+"Τίποτα ακόμα: η ιστορία γεμίζει όσο επισκέπτεστε μέρη και γράφετε στο "
+"ημερολόγιο ταξιδιού."
+
+msgid "One list for everyone on the trip. Tick things as they go in the bag."
+msgstr "Μία λίστα για όλους στο ταξίδι. Τσεκάρετε ό,τι μπαίνει στη βαλίτσα."
+
+#, python-format
+msgid "Packed: %(name)s"
+msgstr "Στη βαλίτσα: %(name)s"
+
+msgid "Packing list"
+msgstr "Λίστα για τη βαλίτσα"
+
+msgid "Partly cloudy"
+msgstr "Λίγα σύννεφα"
+
+msgid "Passport or ID"
+msgstr "Διαβατήριο ή ταυτότητα"
+
+msgid "Phone charger"
+msgstr "Φορτιστής κινητού"
+
+msgid "Phrasebook"
+msgstr "Χρήσιμες φράσεις"
+
+msgid "Please"
+msgstr "Παρακαλώ"
+
+msgid "Polish"
+msgstr "Πολωνικά"
+
+msgid "Portuguese"
+msgstr "Πορτογαλικά"
+
+msgid "Power bank"
+msgstr "Power bank"
+
+msgid ""
+"Put every stop, flight and train in your phone's calendar, with a reminder "
+"before each one."
+msgstr ""
+"Βάλτε κάθε στάση, πτήση και τρένο στο ημερολόγιο του κινητού, με υπενθύμιση "
+"πριν από το καθένα."
+
+msgid "Put the stops in the best order"
+msgstr "Βάλτε τις στάσεις στην καλύτερη σειρά"
+
+msgid "Rain"
+msgstr "Βροχή"
+
+msgid "Rain likely on a day with outdoor stops. Have an indoor plan ready."
+msgstr ""
+"Πιθανή βροχή σε μέρα με υπαίθριες στάσεις. Έχετε έτοιμο ένα σχέδιο για μέσα."
+
+#, python-format
+msgid "Remove %(name)s"
+msgstr "Αφαίρεση: %(name)s"
+
+msgid "Scarf"
+msgstr "Κασκόλ"
+
+msgid ""
+"Shared from a trip planner. The people on the trip can turn this link off at"
+" any time."
+msgstr ""
+"Κοινοποιήθηκε από μια εφαρμογή ταξιδιών. Όσοι είναι στο ταξίδι μπορούν να "
+"απενεργοποιήσουν τον σύνδεσμο οποιαδήποτε στιγμή."
+
+msgid "Showers"
+msgstr "Μπόρες"
+
+msgid "Small umbrella"
+msgstr "Μικρή ομπρέλα"
+
+msgid "Snow"
+msgstr "Χιόνι"
+
+msgid "Someone changed this day in the meantime. Please check it again."
+msgstr "Κάποιος άλλαξε αυτή τη μέρα στο μεταξύ. Ελέγξτε την ξανά."
+
+msgid "Something nice for dinner"
+msgstr "Κάτι ωραίο για το βραδινό"
+
+msgid "Something to take"
+msgstr "Κάτι να πάρετε μαζί"
+
+msgid "Somewhere"
+msgstr "Κάπου"
+
+msgid "Sorry"
+msgstr "Λυπάμαι"
+
+msgid "Spanish"
+msgstr "Ισπανικά"
+
+msgid "Start from a list"
+msgstr "Ξεκινήστε από έτοιμη λίστα"
+
+msgid "Sun hat"
+msgstr "Καπέλο για τον ήλιο"
+
+msgid "Sunglasses"
+msgstr "Γυαλιά ηλίου"
+
+msgid "Sunny"
+msgstr "Ηλιοφάνεια"
+
+msgid "Sunscreen"
+msgstr "Αντηλιακό"
+
+msgid "Swimsuit"
+msgstr "Μαγιό"
+
+msgid ""
+"Tap Listen to hear how it sounds. It uses the phone's own voices, so it "
+"works offline once the page is open."
+msgstr ""
+"Πατήστε Ακρόαση για να ακούσετε πώς προφέρεται. Χρησιμοποιεί τις φωνές του "
+"κινητού, οπότε δουλεύει χωρίς σύνδεση όταν η σελίδα είναι ανοιχτή."
+
+msgid "Thank you"
+msgstr "Ευχαριστώ"
+
+msgid "The bill, please"
+msgstr "Τον λογαριασμό, παρακαλώ"
+
+msgid "The calendar link no longer works."
+msgstr "Ο σύνδεσμος ημερολογίου δεν λειτουργεί πια."
+
+msgid "The day is in its new order."
+msgstr "Η μέρα μπήκε στη νέα σειρά."
+
+msgid "The essentials"
+msgstr "Τα απαραίτητα"
+
+msgid "The trip's story"
+msgstr "Η ιστορία του ταξιδιού"
+
+msgid "Thermal layers"
+msgstr "Ισοθερμικά"
+
+msgid "Things already on the list aren't added twice."
+msgstr "Ό,τι υπάρχει ήδη στη λίστα δεν μπαίνει δεύτερη φορά."
+
+msgid "Thunderstorms"
+msgstr "Καταιγίδες"
+
+msgid "Tickets and bookings"
+msgstr "Εισιτήρια και κρατήσεις"
+
+#, python-format
+msgid "Time to leave for %(name)s"
+msgstr "Ώρα να φύγετε για: %(name)s"
+
+msgid "Toothbrush and toothpaste"
+msgstr "Οδοντόβουρτσα και οδοντόκρεμα"
+
+msgid "Travel adapter"
+msgstr "Αντάπτορας πρίζας"
+
+msgid "Travel insurance details"
+msgstr "Στοιχεία ταξιδιωτικής ασφάλισης"
+
+msgid "Turkish"
+msgstr "Τουρκικά"
+
+msgid ""
+"Turn off the calendar link? The trip disappears from any calendar using it."
+msgstr ""
+"Απενεργοποίηση του συνδέσμου ημερολογίου; Το ταξίδι θα φύγει από κάθε "
+"ημερολόγιο που τον χρησιμοποιεί."
+
+msgid "Turn off the link"
+msgstr "Απενεργοποίηση συνδέσμου"
+
+msgid "Untick everything for the way back"
+msgstr "Ξετσεκάρισμα όλων για την επιστροφή"
+
+msgid "Use this order"
+msgstr "Χρήση αυτής της σειράς"
+
+msgid "Warm coat"
+msgstr "Ζεστό παλτό"
+
+msgid "Warm hat"
+msgstr "Σκούφος"
+
+msgid "Water bottle"
+msgstr "Μπουκάλι νερού"
+
+msgid "Water, please"
+msgstr "Νερό, παρακαλώ"
+
+msgid "Waterproof boots"
+msgstr "Αδιάβροχα μποτάκια"
+
+msgid "Weather"
+msgstr "Καιρός"
+
+msgid "What do you want to remember about this day?"
+msgstr "Τι θέλετε να θυμάστε από αυτή τη μέρα;"
+
+msgid "What to take"
+msgstr "Τι να πάρετε"
+
+msgid "Where is the toilet?"
+msgstr "Πού είναι η τουαλέτα;"
+
+msgid "Where is…?"
+msgstr "Πού είναι…;"
+
+msgid "Winter"
+msgstr "Χειμώνας"
+
+msgid "Yes"
+msgstr "Ναι"
+
+msgid ""
+"Your calendar follows the plan: when it changes here, it changes there "
+"within a few hours. The link is only yours."
+msgstr ""
+"Το ημερολόγιό σας ακολουθεί το πρόγραμμα: όταν αλλάζει εδώ, αλλάζει κι εκεί "
+"μέσα σε λίγες ώρες. Ο σύνδεσμος είναι μόνο δικός σας."
+
+msgid "Your travels"
+msgstr "Τα ταξίδια σας"
+
+msgid "journal"
+msgstr "ημερολόγιο"
+
+msgid "stays as it is"
+msgstr "μένει όπως είναι"
+
+#, python-format
+msgid "was at %(time)s"
+msgstr "ήταν στις %(time)s"
+
+msgid "what to take"
+msgstr "τι να πάρετε"
+
+#, python-format
+msgid "%(count)s city"
+msgid_plural "%(count)s cities"
+msgstr[0] "%(count)s πόλη"
+msgstr[1] "%(count)s πόλεις"
+
+#, python-format
+msgid "%(count)s country"
+msgid_plural "%(count)s countries"
+msgstr[0] "%(count)s χώρα"
+msgstr[1] "%(count)s χώρες"
+
+#, python-format
+msgid "%(count)s place"
+msgid_plural "%(count)s places"
+msgstr[0] "%(count)s μέρος"
+msgstr[1] "%(count)s μέρη"
+
+#, python-format
+msgid "%(count)s trip"
+msgid_plural "%(count)s trips"
+msgstr[0] "%(count)s ταξίδι"
+msgstr[1] "%(count)s ταξίδια"
+
+msgid ""
+"Nothing on the list yet. Start from a ready-made one below, or add your own."
+msgstr ""
+"Η λίστα είναι άδεια. Ξεκινήστε από μια έτοιμη παρακάτω ή προσθέστε τα δικά "
+"σας."
+
+msgid ""
+"No phrasebook for this trip's countries yet, or they speak your language."
+msgstr ""
+"Δεν υπάρχουν ακόμα φράσεις για τις χώρες αυτού του ταξιδιού, ή μιλούν τη "
+"γλώσσα σας."
+
+msgid "This day is already in a good order."
+msgstr "Η μέρα είναι ήδη σε καλή σειρά."
+
+msgid "Back to the day"
+msgstr "Πίσω στη μέρα"
+
+msgid ""
+"Your map fills in after your first trip, and as you mark places visited."
+msgstr ""
+"Ο χάρτης σας γεμίζει μετά το πρώτο σας ταξίδι και όσο σημειώνετε μέρη που "
+"επισκεφτήκατε."

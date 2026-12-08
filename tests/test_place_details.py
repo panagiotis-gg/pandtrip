@@ -161,7 +161,10 @@ def test_photos_are_allowed_only_from_wikimedia_and_the_maps(client, db):
         "https://tile.openstreetmap.org",
         "https://tiles.openfreemap.org",
     }
-    assert rules["connect-src"] == "'self' https://tiles.openfreemap.org"
+    assert rules["connect-src"] == (
+        "'self' https://tiles.openfreemap.org https://api.open-meteo.com"
+        " https://geocoding-api.open-meteo.com"
+    )
     assert rules["worker-src"] == "'self'"
     assert rules["script-src"] == "'self'"
 

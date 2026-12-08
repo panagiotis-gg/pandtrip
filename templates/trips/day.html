@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% load i18n lookup static %}
 {% block title %}{{ day|date:"l j E" }} · {{ trip.name }}{% endblock %}
+{% block extra_head %}<script src="{% static 'js/weather.js' %}" defer></script>{% endblock %}
 {% block content %}
+  {{ weather_text|json_script:"weather-text" }}
   <header class="app-head">
     <a class="app-back" href="{% url 'trips:detail' trip.pk %}"><span>{{ trip.name }}</span></a>
     <h1 class="app-title">{{ day|date:"l j" }}</h1>
     <p class="app-subtitle">{{ day|date:"F" }} · {% for city in cities %}{{ city.display_name }}{% if not forloop.last %} → {% endif %}{% endfor %}</p>
+    {% include "trips/_weather.html" with date=day spot=weather %}
   </header>
 
   <nav class="app-daystrip" aria-label="{% translate 'Days' %}">
@@ -119,12 +122,30 @@
         {% endwith %}
       {% endfor %}
     </ol>
+    {% if can_reorder %}<div class="app-group"><a class="app-link-row app-action-row" href="{% url 'trips:day_order' trip.pk day.isoformat %}"><span><span aria-hidden="true">🧭 </span>{% translate "Put the stops in the best order" %}</span></a></div>{% endif %}
     {% if membership.can_edit %}<p class="app-hint" data-hint-once="day">{% translate "Swipe a stop right when done, left to skip it. Swipe the day sideways for the next one." %}</p>{% endif %}
   {% else %}
     {% translate "Nothing planned for this day yet." as text %}{% translate "Add to this day" as label %}
     {% if membership.can_edit %}{% include "_empty.html" with icon="🗓️" url="#add-sheet" sheet="add-sheet" %}{% else %}{% include "_empty.html" with icon="🗓️" url="" %}{% endif %}
   {% endif %}
   </div>
+
+  {% if membership.can_edit or journal %}
+    <h2 class="h6" id="journal">{% translate "Journal" %}</h2>
+    {% if membership.can_edit %}
+      <form class="app-card mb-3" method="post" action="{% url 'trips:journal' trip.pk day.isoformat %}">
+        {% csrf_token %}
+        <label class="visually-hidden" for="journal-text">{% translate "Journal" %}</label>
+        <textarea class="form-control mb-2" id="journal-text" name="text" rows="3" maxlength="4000" placeholder="{% translate 'What do you want to remember about this day?' %}">{{ journal.text }}</textarea>
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <span class="small text-body-secondary">{% if journal %}{% blocktranslate with name=journal.updated_by.display_name %}Last written by {{ name }}{% endblocktranslate %}{% else %}{% translate "Everyone on the trip can read and write it." %}{% endif %}</span>
+          <button class="btn btn-sm btn-primary" type="submit">{% translate "Save" %}</button>
+        </div>
+      </form>
+    {% else %}
+      <p class="app-card app-selectable">{{ journal.text|linebreaksbr }}</p>
+    {% endif %}
+  {% endif %}
 
   {% if suggestions %}
     <h2 class="h6" id="suggestions">{% if items %}{% translate "Saved places near this day's stops" %}{% else %}{% translate "Saved places in this city" %}{% endif %}</h2>

@@ -9,8 +9,9 @@ CONTENT_SECURITY_POLICY = "; ".join(
         # draws its icons from blob: images.
         "img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org"
         " https://tile.openstreetmap.org https://tiles.openfreemap.org",
-        # The map's data, labels and icons come from OpenFreeMap.
-        "connect-src 'self' https://tiles.openfreemap.org",
+        # The map's data, labels and icons come from OpenFreeMap; the weather from Open-Meteo.
+        "connect-src 'self' https://tiles.openfreemap.org https://api.open-meteo.com"
+        " https://geocoding-api.open-meteo.com",
         # The map draws in a worker loaded from this site.
         "worker-src 'self'",
         "object-src 'none'",

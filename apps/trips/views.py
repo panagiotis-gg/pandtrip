@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -12,7 +12,7 @@ from django.utils.formats import date_format
 from django.utils.translation import get_language, ngettext
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.core import throttle
 from apps.core.text import search_key
@@ -21,7 +21,17 @@ from apps.places import services as place_services
 from apps.places.models import SavedPlace
 from apps.places.selectors import saved_places_for
 
-from . import itinerary, routing, selectors, services
+from . import (
+    calendar,
+    itinerary,
+    ordering,
+    packing,
+    phrases,
+    routing,
+    selectors,
+    services,
+    weather,
+)
 from .forms import (
     AddItemForm,
     EditItemForm,
@@ -86,6 +96,7 @@ def trip_detail(request, pk):
     if membership.is_owner:
         token = services.invite_token(request.user, trip)
         invite_url = request.build_absolute_uri(reverse("trips:join", args=[token]))
+    calendar_url, webcal_url = _calendar_urls(request, membership)
     return render(
         request,
         "trips/detail.html",
@@ -97,6 +108,17 @@ def trip_detail(request, pk):
             "stops": selectors.stops_of(trip),
             "members": selectors.active_members(trip),
             "days": _plan_overview(trip),
+            "weather_text": weather.text(),
+            "packing_count": trip.packing.count(),
+            "packed_count": trip.packing.filter(packed=True).count(),
+            "has_phrases": bool(
+                phrases.for_trip(selectors.stops_of(trip), own_language=get_language())
+            ),
+            "calendar_url": calendar_url,
+            "webcal_url": webcal_url,
+            "story_url": request.build_absolute_uri(reverse("trips:story", args=[trip.story_token]))
+            if trip.story_token
+            else None,
             "add_day": min(max(timezone.localdate(), trip.starts_on), trip.ends_on),
             "missing_maps": [stop for stop in selectors.stops_of(trip) if not stop.offline_map_at],
             "push_enabled": settings.PUSH_ENABLED,
@@ -108,6 +130,7 @@ def trip_detail(request, pk):
 def _plan_overview(trip):
     """Each day with its cities, how many stops it has, and how many don't fit."""
     items = list(trip.items.select_related("place"))
+    stops = list(selectors.stops_of(trip))
     overview = []
     for day, cities in itinerary.trip_days(trip).items():
         todays = [item for item in items if item.date == day]
@@ -119,6 +142,7 @@ def _plan_overview(trip):
                 "cities": cities,
                 "count": len(todays),
                 "problems": sum(1 for found in warnings.values() if found),
+                "weather": weather.day_spot(cities, stops, todays),
             }
         )
     return overview
@@ -359,6 +383,11 @@ def day_detail(request, pk, day):
             else [],
             "membership": membership,
             "form": form,
+            "weather": weather.day_spot(days[day], list(selectors.stops_of(trip)), items),
+            "journal": trip.journal.filter(date=day).select_related("updated_by").first(),
+            "can_reorder": membership.can_edit
+            and sum(1 for item in items if ordering.movable(item)) >= 2,
+            "weather_text": weather.text(),
             "previous_day": day_list[index - 1] if index else None,
             "next_day": day_list[index + 1] if index + 1 < len(day_list) else None,
             "day_strip": [
@@ -369,6 +398,36 @@ def day_detail(request, pk, day):
                 (value, label) for value, label in ItineraryItem.Kind.choices if value != "stop"
             ],
         },
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def day_order(request, pk, day):
+    """The day's stops in the order with the least travel, to look at before saving it."""
+    trip = _editable_trip(request.user, pk)
+    day, days = _day_or_404(trip, day)
+    items = list(trip.items.filter(date=day).select_related("place"))
+    proposal = ordering.propose(items, stay=ordering.stay_for(trip, day, days[day]))
+    if request.method == "POST":
+        versions = {}
+        for key, value in request.POST.items():
+            if key.startswith("v-"):
+                try:
+                    versions[int(key[2:])] = int(value)
+                except ValueError as error:
+                    raise Http404 from error
+        try:
+            ordering.apply(request.user, trip, proposal, versions)
+        except services.TripError as error:
+            messages.error(request, str(error))
+            return redirect("trips:day_order", pk=trip.pk, day=day.isoformat())
+        messages.success(request, _("The day is in its new order."))
+        return redirect("trips:day", pk=trip.pk, day=day.isoformat())
+    return render(
+        request,
+        "trips/order.html",
+        {"trip": trip, "day": day, "proposal": proposal, "items": items},
     )
 
 
@@ -969,3 +1028,204 @@ def city_shared(request, token):
     )
     response["X-Robots-Tag"] = "noindex"
     return response
+
+
+# The trip in the phone's calendar
+
+
+@login_required
+@require_POST
+def calendar_link(request, pk):
+    trip = selectors.trip_for(request.user, pk)
+    on = request.POST.get("on") == "1"
+    services.calendar_link(request.user, trip, on=on)
+    if not on:
+        messages.success(request, _("The calendar link no longer works."))
+    return redirect(reverse("trips:detail", args=[trip.pk]) + "#calendar")
+
+
+@never_cache
+@require_GET
+def calendar_feed(request, token):
+    """The calendar a phone subscribes to. The secret link is all it needs: calendars can't log
+    in. 404 once the person turns the link off or leaves the trip."""
+    member = services.calendar_member(token)
+    if member is None:
+        raise Http404
+    base_url = request.build_absolute_uri("/").rstrip("/")
+    response = HttpResponse(
+        calendar.build(member, base_url), content_type="text/calendar; charset=utf-8"
+    )
+    response["Content-Disposition"] = 'inline; filename="trip.ics"'
+    response["X-Robots-Tag"] = "noindex"
+    return response
+
+
+def _calendar_urls(request, membership):
+    if not membership.calendar_token:
+        return None, None
+    url = request.build_absolute_uri(
+        reverse("trips:calendar_feed", args=[membership.calendar_token])
+    )
+    return url, "webcal://" + url.split("://", 1)[1]
+
+
+# Packing list
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def packing_list(request, pk):
+    trip = selectors.trip_for(request.user, pk)
+    membership = selectors.membership_of(request.user, trip)
+    if request.method == "POST":
+        if not membership.can_edit:
+            raise PermissionDenied
+        template = request.POST.get("template")
+        if template in packing.TEMPLATES:
+            texts = packing.items_of(template)
+        else:
+            texts = request.POST.get("text", "").splitlines()
+        added = services.add_packing(request.user, trip, texts)
+        if not added and texts:
+            messages.info(request, _("Already on the list."))
+        return redirect(reverse("trips:packing", args=[trip.pk]) + "#add")
+    items = list(trip.packing.all())
+    return render(
+        request,
+        "trips/packing.html",
+        {
+            "trip": trip,
+            "membership": membership,
+            "items": items,
+            "packed": sum(1 for item in items if item.packed),
+            "templates": packing.choices(),
+        },
+    )
+
+
+def _packing_item(request, pk, item_pk):
+    trip = _editable_trip(request.user, pk)
+    return get_object_or_404(trip.packing, pk=item_pk)
+
+
+@login_required
+@require_POST
+def packing_toggle(request, pk, item_pk):
+    item = _packing_item(request, pk, item_pk)
+    packed = request.POST.get("packed") == "1"
+    services.set_packed(request.user, item, packed=packed)
+    if request.headers.get("X-Quiet"):
+        return JsonResponse({"packed": packed})
+    return redirect(reverse("trips:packing", args=[pk]) + f"#pack-{item.pk}")
+
+
+@login_required
+@require_POST
+def packing_remove(request, pk, item_pk):
+    item = _packing_item(request, pk, item_pk)
+    services.remove_packing(request.user, item)
+    return redirect("trips:packing", pk=pk)
+
+
+@login_required
+@require_POST
+def packing_clear(request, pk):
+    trip = _editable_trip(request.user, pk)
+    services.clear_packed(request.user, trip)
+    messages.success(request, _("Everything is unticked, ready for the way back."))
+    return redirect("trips:packing", pk=pk)
+
+
+# Journal and the trip's story
+
+
+@login_required
+@require_POST
+def journal_save(request, pk, day):
+    trip = _editable_trip(request.user, pk)
+    day, _days = _day_or_404(trip, day)
+    services.save_journal(request.user, trip, day, request.POST.get("text", ""))
+    messages.success(request, _("Journal saved."))
+    return redirect(reverse("trips:day", args=[trip.pk, day.isoformat()]) + "#journal")
+
+
+@login_required
+@require_POST
+def story_share(request, pk):
+    trip = _editable_trip(request.user, pk)
+    on = request.POST.get("on") == "1"
+    services.share_story(request.user, trip, on=on)
+    messages.success(request, _("Link ready to share.") if on else _("The link no longer works."))
+    return redirect(reverse("trips:detail", args=[trip.pk]) + "#story")
+
+
+@never_cache
+def trip_story(request, token):
+    """The trip's story, read-only, for anyone with the link: each day's cities, the places the
+    group went to and the journal. No notes on stops, no names of the people."""
+    trip = services.shared_story(token)
+    if trip is None:
+        response = render(request, "trips/shared_city_gone.html", status=404)
+        response["X-Robots-Tag"] = "noindex"
+        return response
+    trip = selectors.with_dates(trip)
+    journal = {entry.date: entry.text for entry in trip.journal.all()}
+    done = {}
+    for item in trip.items.filter(
+        status=ItineraryItem.Status.DONE, kind=ItineraryItem.Kind.STOP
+    ).select_related("place"):
+        done.setdefault(item.date, []).append(item)
+    days = [
+        {
+            "number": number,
+            "date": day,
+            "cities": cities,
+            "journal": journal.get(day, ""),
+            "done": done.get(day, []),
+        }
+        for number, (day, cities) in enumerate(itinerary.trip_days(trip).items(), start=1)
+    ]
+    response = render(
+        request,
+        "trips/story.html",
+        {
+            "trip": trip,
+            "stops": selectors.stops_of(trip),
+            "days": [day for day in days if day["journal"] or day["done"]],
+            "visited": sum(len(items) for items in done.values()),
+        },
+    )
+    response["X-Robots-Tag"] = "noindex"
+    return response
+
+
+# Phrasebook and travel map
+
+
+@login_required
+def phrasebook(request, pk):
+    trip = selectors.trip_for(request.user, pk)
+    books = phrases.for_trip(selectors.stops_of(trip), own_language=get_language())
+    return render(request, "trips/phrases.html", {"trip": trip, "books": books})
+
+
+@login_required
+def travels(request):
+    countries = selectors.travels(request.user)
+    points = [
+        {"name": city["city"], "lat": city["lat"], "lon": city["lon"], "count": city["visited"]}
+        for country in countries
+        for city in country["cities"]
+        if city["lat"] is not None
+    ]
+    return render(
+        request,
+        "trips/travels.html",
+        {
+            "countries": countries,
+            "points": points,
+            "city_count": sum(len(country["cities"]) for country in countries),
+            "visited": sum(country["visited"] for country in countries),
+        },
+    )

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Phrasebook" %} · {{ trip.name }}{% endblock %}
+{% block extra_head %}<script src="{% static 'js/listen.js' %}" defer></script>{% endblock %}
+{% block content %}
+  {% get_current_language as LANGUAGE_CODE %}
+  <a class="app-back" href="{% url 'trips:detail' trip.pk %}"><span>{{ trip.name }}</span></a>
+  <h1 class="app-title">{% translate "Phrasebook" %}</h1>
+  {% if books %}
+    <p class="text-body-secondary">{% translate "Tap Listen to hear how it sounds. It uses the phone's own voices, so it works offline once the page is open." %}</p>
+    {% for code, name, cities, phrases in books %}
+      <h2 class="h6">{{ name }} <span class="fw-normal text-body-secondary">· {{ cities|join:", " }}</span></h2>
+      <div class="app-group mb-3" lang="{{ code }}">
+        {% for meaning, phrase in phrases %}
+          <div class="app-link-row app-phrase">
+            <span class="text-break flex-fill">
+              <span class="app-row-title app-selectable" id="phrase-{{ code }}-{{ forloop.counter }}">{{ phrase }}</span>
+              <span class="small text-body-secondary d-block" lang="{{ LANGUAGE_CODE }}">{{ meaning }}</span>
+            </span>
+            <button class="app-pill" type="button" data-listen="phrase-{{ code }}-{{ forloop.counter }}" data-listen-lang="{{ code }}" data-stop-label="{% translate 'Stop' %}" data-no-voice="{% translate 'No voice for this language on this phone.' %}" data-failed="{% translate 'It didn’t play. Check the volume.' %}" lang="{{ LANGUAGE_CODE }}" hidden>{% translate "Listen" %}</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  {% else %}
+    {% translate "No phrasebook for this trip's countries yet, or they speak your language." as text %}
+    {% include "_empty.html" with icon="💬" url="" %}
+  {% endif %}
+{% endblock %}

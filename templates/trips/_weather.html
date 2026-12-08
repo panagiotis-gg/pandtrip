@@ -1,0 +1,1 @@
+<span class="app-weather{% if short %} app-weather-short{% endif %}" data-weather="{{ date.isoformat }}"{% if spot.lat is not None %} data-lat="{{ spot.lat|stringformat:'s' }}" data-lon="{{ spot.lon|stringformat:'s' }}"{% endif %} data-place="{{ spot.place }}"{% if spot.outdoor %} data-outdoor="1"{% endif %}{% if short %} data-weather-short{% endif %} hidden></span>

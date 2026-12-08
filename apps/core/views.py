@@ -57,6 +57,7 @@ OFFLINE_FILES = (
     "js/today.js",
     "js/map.js",
     "js/listen.js",
+    "js/weather.js",
     "vendor/leaflet/leaflet.js",
     "vendor/leaflet/leaflet.css",
     "vendor/maplibre/maplibre-gl-csp.js",

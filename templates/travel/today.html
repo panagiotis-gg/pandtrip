@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n static %}
 {% block title %}{% translate "Today" %}{% endblock %}
-{% block extra_head %}<script src="{% static 'js/today.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<script src="{% static 'js/weather.js' %}" defer></script><script src="{% static 'js/today.js' %}" defer></script>{% endblock %}
 {% block content %}
   {# No trip data here: today.js draws it from the phone's copy, online or offline. #}
   {{ text|json_script:"today-text" }}

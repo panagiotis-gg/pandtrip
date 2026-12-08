@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Your travels" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}"><script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script><script src="{% static 'js/travels.js' %}" defer></script>{% endblock %}
+{% block content %}
+  <a class="app-back" href="{% url 'trips:list' %}"><span>{% translate "Trips" %}</span></a>
+  <h1 class="app-title">{% translate "Your travels" %}</h1>
+  {% if countries %}
+    <p class="text-body-secondary">
+      {% blocktranslate count count=countries|length %}{{ count }} country{% plural %}{{ count }} countries{% endblocktranslate %}
+      · {% blocktranslate count count=city_count %}{{ count }} city{% plural %}{{ count }} cities{% endblocktranslate %}
+      · {% blocktranslate count count=visited %}{{ count }} place visited{% plural %}{{ count }} places visited{% endblocktranslate %}
+    </p>
+    {% if points %}
+      {{ points|json_script:"travel-points" }}
+      <div id="travel-map" class="app-travel-map" role="img" aria-label="{% translate 'Map of the cities you visited' %}"></div>
+    {% endif %}
+    {% for country in countries %}
+      <h2 class="h6">{{ country.name|default:_("Somewhere") }}</h2>
+      <div class="app-group">
+        {% for city in country.cities %}
+          <div class="app-link-row">
+            <span class="text-break">{{ city.city }}</span>
+            <span class="app-row-end small text-body-secondary">
+              {% if city.visited %}{% blocktranslate count count=city.visited %}{{ count }} place{% plural %}{{ count }} places{% endblocktranslate %}{% endif %}
+              {% if city.trips %}<span class="d-block">{% blocktranslate count count=city.trips %}{{ count }} trip{% plural %}{{ count }} trips{% endblocktranslate %}</span>{% endif %}
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    <p class="app-section-note">{% translate "From your past trips and the places you marked visited." %}</p>
+  {% else %}
+    {% translate "Your map fills in after your first trip, and as you mark places visited." as text %}
+    {% include "_empty.html" with icon="🌍" url="" %}
+  {% endif %}
+{% endblock %}

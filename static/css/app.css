@@ -3768,3 +3768,77 @@ form.app-group > .app-link-row {
   min-height: 2.75rem;
   font-weight: 500;
 }
+
+/* The day's forecast under its title, and a small one on each day of the trip's plan. */
+.app-weather {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--bs-secondary-color);
+}
+
+.app-weather .app-warning {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.app-weather-short {
+  margin: 0 0 0.1rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* The packing list: a round tick, the thing, and a quiet remove button. */
+.app-pack-row {
+  justify-content: flex-start;
+}
+
+.app-pack-row .app-plan-check button {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.95rem;
+  color: transparent;
+}
+
+.app-pack-row .app-plan-check button.is-on {
+  color: var(--app-on-accent);
+}
+
+.app-pack-row.is-packed .app-pack-text {
+  color: var(--bs-secondary-color);
+  text-decoration: line-through;
+}
+
+.app-pack-remove {
+  font-size: 0.85rem;
+  color: var(--bs-secondary-color);
+}
+
+button.app-link-row {
+  font: inherit;
+}
+
+/* Phrasebook rows: the phrase large enough to show someone, its meaning under it. */
+.app-phrase .app-row-title {
+  font-size: 1.05rem;
+}
+
+.app-story-journal {
+  white-space: normal;
+}
+
+.app-travel-map {
+  height: 16rem;
+  margin-bottom: 1rem;
+  overflow: hidden;
+  border-radius: 0.85rem;
+}
+
+.app-order-list {
+  padding: 0;
+  list-style: none;
+}
+
+.app-order-list .is-fixed {
+  opacity: 0.6;
+}

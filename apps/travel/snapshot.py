@@ -11,7 +11,7 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from apps.places.models import SavedPlace
-from apps.trips import itinerary, routing, selectors
+from apps.trips import itinerary, routing, selectors, weather
 from apps.trips.models import ItineraryItem
 
 from .models import LocationPin
@@ -105,6 +105,7 @@ def _items(trip, day, items, can_edit):
 def _trip(user, trip):
     can_edit = selectors.membership_of(user, trip).can_edit
     items = list(trip.items.select_related("place"))
+    stops = list(selectors.stops_of(trip))
     days = []
     for day, cities in itinerary.trip_days(trip).items():
         todays = [item for item in items if item.date == day]
@@ -112,6 +113,7 @@ def _trip(user, trip):
             {
                 "date": day.isoformat(),
                 "cities": [city.display_name for city in cities],
+                "weather": weather.day_spot(cities, stops, todays),
                 "items": _items(trip, day, todays, can_edit),
             }
         )

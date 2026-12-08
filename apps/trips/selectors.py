@@ -118,3 +118,80 @@ def shared_with(user, saved_pk):
         if saved is not None:
             return saved, trip
     return None
+
+
+def travels(user):
+    """Where the person has been: the cities of their past trips and the places they marked
+    visited, grouped by country and city, with a point for the map where one is known."""
+    from apps.places.models import SavedPlace
+
+    today = timezone.localdate()
+    cities = {}
+
+    def entry(country, city):
+        key = (search_key(country) or "?", search_key(city))
+        return cities.setdefault(
+            key, {"country": country, "city": city, "visited": 0, "points": [], "trips": set()}
+        )
+
+    # Saved places often don't say their country: take it from a trip city of the same name.
+    countries_by_city = {}
+    for trip in trips_for(user):
+        for stop in trip.stops.select_related("city"):
+            for name in (stop.city.name_el, stop.city.name_en):
+                if name and stop.city.country:
+                    countries_by_city[search_key(name)] = stop.city.country
+
+    for trip in trips_for(user).filter(ends_on__lt=today):
+        for stop in trip.stops.select_related("city"):
+            found = entry(stop.city.country, stop.city.display_name)
+            found["trips"].add(trip.pk)
+            if stop.has_stay:
+                found["points"].append((stop.stay_lat, stop.stay_lon))
+    visited = SavedPlace.objects.filter(user=user, status=SavedPlace.Status.VISITED).select_related(
+        "place"
+    )
+    for saved in visited:
+        place = saved.place
+        if not place.locality:
+            continue
+        key_city = search_key(place.locality)
+        match = next(
+            (
+                value
+                for (_c, city), value in cities.items()
+                if city and (city in key_city or key_city in city)
+            ),
+            None,
+        )
+        country = place.country or next(
+            (
+                known
+                for city, known in countries_by_city.items()
+                if city in key_city or key_city in city
+            ),
+            "",
+        )
+        found = match or entry(country, place.locality)
+        found["visited"] += 1
+        if place.lat is not None:
+            found["points"].append((place.lat, place.lon))
+    result = []
+    for found in cities.values():
+        points = found.pop("points")
+        found["lat"] = sum(p[0] for p in points) / len(points) if points else None
+        found["lon"] = sum(p[1] for p in points) / len(points) if points else None
+        found["trips"] = len(found["trips"])
+        result.append(found)
+    countries = {}
+    for found in result:
+        country = countries.setdefault(
+            search_key(found["country"]) or "?",
+            {"name": found["country"], "cities": [], "visited": 0},
+        )
+        country["cities"].append(found)
+        country["visited"] += found["visited"]
+    ordered = sorted(countries.values(), key=lambda c: (-len(c["cities"]), c["name"]))
+    for country in ordered:
+        country["cities"].sort(key=lambda c: (-c["visited"], c["city"]))
+    return ordered

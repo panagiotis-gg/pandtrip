@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Packing list" %} · {{ trip.name }}{% endblock %}
+{% block content %}
+  <a class="app-back" href="{% url 'trips:detail' trip.pk %}"><span>{{ trip.name }}</span></a>
+  <h1 class="app-title">{% translate "Packing list" %}</h1>
+  {% if items %}
+    <p class="text-body-secondary" data-packed-count data-template="{% blocktranslate with packed="__P__" count="__C__" %}{{ packed }} of {{ count }} packed{% endblocktranslate %}" data-count="{{ items|length }}">{% blocktranslate with packed=packed count=items|length %}{{ packed }} of {{ count }} packed{% endblocktranslate %}</p>
+    <ul class="app-group app-packing list-unstyled">
+      {% for item in items %}
+        <li class="app-link-row app-pack-row{% if item.packed %} is-packed{% endif %}" id="pack-{{ item.pk }}">
+          {% if membership.can_edit %}
+            <form method="post" action="{% url 'trips:packing_toggle' trip.pk item.pk %}" class="app-plan-check" data-quiet>
+              {% csrf_token %}
+              <input type="hidden" name="packed" value="{% if item.packed %}0{% else %}1{% endif %}">
+              <button type="submit"{% if item.packed %} class="is-on"{% endif %} aria-pressed="{% if item.packed %}true{% else %}false{% endif %}" aria-label="{% blocktranslate with name=item.text %}Packed: {{ name }}{% endblocktranslate %}">✓</button>
+            </form>
+          {% else %}
+            <span aria-hidden="true">{% if item.packed %}✓{% else %}○{% endif %}</span>
+          {% endif %}
+          <span class="app-pack-text text-break flex-fill">{{ item.text }}</span>
+          {% if membership.can_edit %}
+            <form method="post" action="{% url 'trips:packing_remove' trip.pk item.pk %}">
+              {% csrf_token %}
+              <button class="app-icon-button app-pack-remove" type="submit" aria-label="{% blocktranslate with name=item.text %}Remove {{ name }}{% endblocktranslate %}">✕</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="app-section-note">{% translate "One list for everyone on the trip. Tick things as they go in the bag." %}</p>
+  {% else %}
+    {% translate "Nothing on the list yet. Start from a ready-made one below, or add your own." as text %}
+    {% include "_empty.html" with icon="🧳" url="" %}
+  {% endif %}
+
+  {% if membership.can_edit %}
+    <h2 class="h6" id="add">{% translate "Add" %}</h2>
+    <form class="app-card mb-3" method="post">
+      {% csrf_token %}
+      <label class="visually-hidden" for="pack-text">{% translate "What to take" %}</label>
+      <div class="d-flex gap-2">
+        <input class="form-control" id="pack-text" name="text" maxlength="100" placeholder="{% translate 'Something to take' %}" required autocomplete="off">
+        <button class="btn btn-primary" type="submit">{% translate "Add" %}</button>
+      </div>
+    </form>
+    <p class="app-section-label">{% translate "Start from a list" %}</p>
+    <form class="app-group" method="post">
+      {% csrf_token %}
+      {% for key, name in templates %}
+        <button class="app-link-row app-action-row" type="submit" name="template" value="{{ key }}">{% blocktranslate %}Add “{{ name }}”{% endblocktranslate %}</button>
+      {% endfor %}
+    </form>
+    <p class="app-section-note">{% translate "Things already on the list aren't added twice." %}</p>
+    {% if packed %}
+      <form method="post" action="{% url 'trips:packing_clear' trip.pk %}" class="mb-3">
+        {% csrf_token %}
+        <button class="btn btn-outline-secondary btn-sm w-100" type="submit">{% translate "Untick everything for the way back" %}</button>
+      </form>
+    {% endif %}
+  {% endif %}
+{% endblock %}

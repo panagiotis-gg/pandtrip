@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load i18n lookup %}
+{% block title %}{% translate "Best order" %} · {{ day|date:"l j" }}{% endblock %}
+{% block content %}
+  <a class="app-back" href="{% url 'trips:day' trip.pk day.isoformat %}"><span>{{ day|date:"l j" }}</span></a>
+  <h1 class="app-title">{% translate "Best order" %}</h1>
+  {% if proposal.worth_it %}
+    <p class="text-body-secondary">{% blocktranslate with saved=proposal.saved_metres|distance before=proposal.metres_before|distance after=proposal.metres_after|distance %}About {{ saved }} less getting around: {{ after }} instead of {{ before }}, as the crow flies.{% endblocktranslate %}</p>
+    <p class="small text-body-secondary">{% translate "Flights, trains, and stops done or skipped stay where they are. Each stop keeps how long it lasts." %}</p>
+    <ol class="app-group app-order-list">
+      {% for item in proposal.items %}
+        <li class="app-link-row{% if item.status != 'planned' or item.is_transport %} is-fixed{% endif %}">
+          <span class="app-plan-time">{{ item.new_starts_at|time:"H:i" }}<span>{{ item.new_ends_at|time:"H:i" }}</span></span>
+          <span class="text-break flex-fill">
+            <span class="app-row-title">{{ item.display_name }}</span>
+            {% if item.new_starts_at != item.starts_at %}<span class="small text-body-secondary">{% blocktranslate with time=item.starts_at|time:"H:i" %}was at {{ time }}{% endblocktranslate %}</span>{% elif item.status != "planned" or item.is_transport %}<span class="small text-body-secondary">{% translate "stays as it is" %}</span>{% endif %}
+          </span>
+        </li>
+      {% endfor %}
+    </ol>
+    <form method="post">
+      {% csrf_token %}
+      {% for item in items %}<input type="hidden" name="v-{{ item.pk }}" value="{{ item.version }}">{% endfor %}
+      <button class="btn btn-primary w-100 mb-2" type="submit">{% translate "Use this order" %}</button>
+    </form>
+    <a class="btn btn-link w-100" href="{% url 'trips:day' trip.pk day.isoformat %}">{% translate "Keep it as it is" %}</a>
+  {% else %}
+    {% translate "This day is already in a good order." as text %}{% translate "Back to the day" as label %}
+    {% url 'trips:day' trip.pk day.isoformat as back_url %}
+    {% include "_empty.html" with icon="🧭" url=back_url %}
+  {% endif %}
+{% endblock %}

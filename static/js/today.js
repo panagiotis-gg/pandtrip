@@ -41,6 +41,14 @@
     }
     return svg;
   };
+  // The day's forecast, filled in when it arrives; nothing shows offline without a kept answer.
+  const weatherLine = (day) => {
+    const node = el("span", { class: "app-weather", hidden: true });
+    if (day.weather && window.appWeather) {
+      window.appWeather.day(day.weather, day.date).then((found) => window.appWeather.render(node, found, { outdoor: day.weather.outdoor }));
+    }
+    return node;
+  };
   // A screen part with nothing in it yet: a picture, a short line, and the one thing to do next.
   const emptyState = (icon, text, url, label) =>
     el(
@@ -469,6 +477,7 @@
           {},
           el("p", { class: "app-eyebrow", text: `${fill(t.day_of, { day: index + 1, days: trip.days.length })} · ${shortDay}` }),
           el("h1", { class: "app-title", text: day.cities.join(" → ") || trip.name }),
+          weatherLine(day),
         ),
         el(
           "span",

@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from apps.changelog.models import ChangeLog
 from apps.changelog.services import record, snapshot
 
-from .models import City, Trip, TripCity, TripMember
+from .models import City, JournalEntry, PackingItem, Trip, TripCity, TripMember
 
 TRIP_FIELDS = ["name"]
 STOP_FIELDS = ["city", "starts_on", "ends_on"]
@@ -374,3 +374,91 @@ def clear_stay(actor, stop):
         after=snapshot(stop, STAY_FIELDS),
     )
     return stop
+
+
+@transaction.atomic
+def calendar_link(actor, trip, *, on):
+    """This person's private calendar link for the trip: made when they turn it on, gone when they
+    turn it off, so a link that reached someone else can be stopped."""
+    membership = TripMember.objects.select_for_update().get(pk=_membership(actor, trip).pk)
+    membership.calendar_token = (membership.calendar_token or _new_token()) if on else None
+    membership.save(update_fields=["calendar_token"])
+    return membership
+
+
+def calendar_member(token):
+    """Whose calendar link this is, while they're still on a trip that still exists."""
+    if not token:
+        return None
+    return (
+        TripMember.objects.filter(
+            calendar_token=token, left_at__isnull=True, trip__deleted_at__isnull=True
+        )
+        .select_related("trip", "user")
+        .first()
+    )
+
+
+@transaction.atomic
+def share_story(actor, trip, *, on):
+    """A read-only link to the trip's story. Off empties it; on again makes a new one."""
+    _require_editor(actor, trip)
+    trip = Trip.objects.select_for_update().get(pk=trip.pk)
+    trip.story_token = (trip.story_token or _new_token()) if on else None
+    trip.save(update_fields=["story_token"])
+    return trip
+
+
+def shared_story(token):
+    if not token:
+        return None
+    return Trip.objects.filter(story_token=token, deleted_at__isnull=True).first()
+
+
+# Packing: one shared list per trip. Anyone on the trip who can edit it adds and ticks things.
+PACKING_LIMIT = 300
+
+
+def add_packing(actor, trip, texts):
+    """Add things to take, skipping ones already on the list. Returns how many were added."""
+    _require_editor(actor, trip)
+    have = {text.casefold() for text in trip.packing.values_list("text", flat=True)}
+    room = PACKING_LIMIT - len(have)
+    added = []
+    for text in texts:
+        text = " ".join(text.split())[:100]
+        if text and text.casefold() not in have and len(added) < room:
+            have.add(text.casefold())
+            added.append(PackingItem(trip=trip, text=text, added_by=actor))
+    PackingItem.objects.bulk_create(added)
+    return len(added)
+
+
+def set_packed(actor, item, *, packed):
+    _require_editor(actor, item.trip)
+    PackingItem.objects.filter(pk=item.pk).update(packed=packed)
+
+
+def remove_packing(actor, item):
+    _require_editor(actor, item.trip)
+    item.delete()
+
+
+def clear_packed(actor, trip):
+    """Untick everything, for the way back."""
+    _require_editor(actor, trip)
+    trip.packing.update(packed=False)
+
+
+@transaction.atomic
+def save_journal(actor, trip, day, text):
+    """The day's journal entry; empty text removes it."""
+    _require_editor(actor, trip)
+    text = text.strip()[: JournalEntry._meta.get_field("text").max_length]
+    if not text:
+        JournalEntry.objects.filter(trip=trip, date=day).delete()
+        return None
+    entry, _created = JournalEntry.objects.update_or_create(
+        trip=trip, date=day, defaults={"text": text, "updated_by": actor}
+    )
+    return entry

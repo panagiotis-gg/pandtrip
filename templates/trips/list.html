@@ -5,6 +5,7 @@
   <header class="app-title-bar">
     <h1 class="app-title">{% translate "Trips" %}</h1>
     <span class="app-head-actions">
+      <a class="app-round-button" href="{% url 'trips:travels' %}" aria-label="{% translate 'Your travels' %}"><span aria-hidden="true">🌍</span></a>
       <a class="app-round-button" href="{% url 'trips:new' %}" aria-label="{% translate 'New trip' %}"><span aria-hidden="true">+</span></a>
       {% include "_avatar.html" %}
     </span>

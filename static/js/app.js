@@ -67,6 +67,48 @@ document.addEventListener(
   true,
 );
 
+// Ticks that save without leaving the page, such as the packing list: <form data-quiet> with a
+// hidden "packed" value to flip. Without a connection, or if anything goes wrong, the form is sent
+// the ordinary way.
+document.addEventListener(
+  "submit",
+  (event) => {
+    const form = event.target;
+    if (!form.matches("form[data-quiet]")) return;
+    event.preventDefault();
+    const button = form.querySelector("button");
+    const field = form.querySelector('input[name="packed"]');
+    const on = field.value === "1";
+    const row = form.closest("li");
+    const show = (packed) => {
+      button.classList.toggle("is-on", packed);
+      button.setAttribute("aria-pressed", String(packed));
+      row?.classList.toggle("is-packed", packed);
+      field.value = packed ? "0" : "1";
+      const counter = document.querySelector("[data-packed-count]");
+      if (counter) {
+        const packedCount = document.querySelectorAll(".app-pack-row.is-packed").length;
+        counter.textContent = counter.dataset.template
+          .replace("__P__", packedCount)
+          .replace("__C__", counter.dataset.count);
+      }
+    };
+    // Read what to send before the tick flips the hidden value for next time.
+    const body = new FormData(form, button);
+    show(on);
+    window.appHaptic?.();
+    fetch(form.action, { method: "POST", body, headers: { "X-Quiet": "1" }, credentials: "same-origin" })
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+      })
+      .catch(() => {
+        show(!on);
+        HTMLFormElement.prototype.submit.call(form);
+      });
+  },
+  true,
+);
+
 // Stops a double tap on a slow connection from saving the same thing twice. Waits a tick, because
 // the browser skips disabled buttons when it collects the values to send.
 document.addEventListener("submit", (event) => {

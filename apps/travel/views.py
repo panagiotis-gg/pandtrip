@@ -12,6 +12,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.places.models import Category
+from apps.trips import weather
 
 from . import snapshot, sync
 from .models import PushSubscription
@@ -169,6 +170,7 @@ def screen_text():
         "compass_sw": _("to the south-west"),
         "compass_w": _("to the west"),
         "compass_nw": _("to the north-west"),
+        "weather_text": weather.text(),
     }
 
 

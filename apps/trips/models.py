@@ -55,6 +55,9 @@ class Trip(models.Model):
     # The secret part of the link the owner shares to let people join. Making a new one makes the
     # old link stop working.
     invite_token = models.CharField(max_length=43, unique=True, null=True, blank=True)
+    # The secret part of a read-only link to the trip's story: its days, what the group did and
+    # the journal. Turning it off empties the token.
+    story_token = models.CharField(max_length=43, unique=True, null=True, blank=True)
 
     def __str__(self):
         return self.name
@@ -122,6 +125,9 @@ class TripMember(models.Model):
     # The person's saved places in the trip's cities, still to visit, show to everyone on the trip.
     # On unless they switch it off; their notes and tags stay private either way.
     share_places = models.BooleanField(default=True)
+    # The secret part of this person's calendar link, which the phone's calendar keeps reading so
+    # the trip there follows the plan. Personal, so leaving the trip ends it.
+    calendar_token = models.CharField(max_length=43, unique=True, null=True, blank=True)
     # Leaving keeps the row, so the change history still says who made each change.
     left_at = models.DateTimeField(null=True, blank=True)
 
@@ -273,3 +279,42 @@ class ItineraryItem(models.Model):
     @property
     def arrives_next_day(self):
         return self.is_transport and self.ends_at < self.starts_at
+
+
+class PackingItem(models.Model):
+    """One thing to take, on the trip's shared list."""
+
+    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="packing")
+    text = models.CharField(_("what to take"), max_length=100)
+    packed = models.BooleanField(default=False)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["packed", "created_at", "id"]
+
+    def __str__(self):
+        return self.text
+
+
+class JournalEntry(models.Model):
+    """What the group wants to remember about one day of the trip."""
+
+    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="journal")
+    date = models.DateField(_("day"))
+    text = models.TextField(_("journal"), max_length=4000)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["date"]
+        constraints = [
+            models.UniqueConstraint(fields=["trip", "date"], name="one_journal_entry_per_day"),
+        ]
+
+    def __str__(self):
+        return f"{self.trip} on {self.date}"

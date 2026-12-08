@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% load i18n static %}
 {% block title %}{{ trip.name }}{% endblock %}
-{% block extra_head %}{% if push_enabled %}<script src="{% static 'js/push.js' %}" defer></script>{% endif %}{% endblock %}
+{% block extra_head %}<script src="{% static 'js/weather.js' %}" defer></script>{% if push_enabled %}<script src="{% static 'js/push.js' %}" defer></script>{% endif %}{% endblock %}
 {% block content %}
+  {{ weather_text|json_script:"weather-text" }}
   <a class="app-back" href="{% url 'trips:list' %}"><span>{% translate "Trips" %}</span></a>
   <header class="app-title-bar">
     <h1 class="app-title text-break">{{ trip.name }}</h1>
@@ -23,11 +24,23 @@
           <span class="small text-body-secondary">{% for city in day.cities %}{{ city.display_name }}{% if not forloop.last %} → {% endif %}{% endfor %}</span>
         </span>
         <span class="app-row-end small">
+          {% include "trips/_weather.html" with date=day.date spot=day.weather short=True %}
           {% if day.count %}{% blocktranslate count count=day.count %}{{ count }} stop{% plural %}{{ count }} stops{% endblocktranslate %}{% else %}<span class="text-body-secondary">{% translate "Free" %}</span>{% endif %}
           {% if day.problems %}<span class="app-warning-count d-block">⚠ {% blocktranslate count count=day.problems %}{{ count }} to check{% plural %}{{ count }} to check{% endblocktranslate %}</span>{% endif %}
         </span>
       </a>
     {% endfor %}
+  </div>
+
+  <h2 class="h6">{% translate "For the trip" %}</h2>
+  <div class="app-group">
+    <a class="app-link-row" href="{% url 'trips:packing' trip.pk %}">
+      <span><span aria-hidden="true">🧳 </span>{% translate "Packing list" %}</span>
+      <span class="app-row-end small text-body-secondary">{% if packing_count %}{% blocktranslate with packed=packed_count count=packing_count %}{{ packed }} of {{ count }}{% endblocktranslate %}{% endif %}</span>
+    </a>
+    {% if has_phrases %}
+      <a class="app-link-row" href="{% url 'trips:phrases' trip.pk %}"><span><span aria-hidden="true">💬 </span>{% translate "Phrasebook" %}</span></a>
+    {% endif %}
   </div>
 
   {% if missing_maps %}
@@ -119,6 +132,51 @@
       <button class="btn btn-sm btn-primary" type="submit" name="on" value="1">{% translate "Share" %}</button>
     {% endif %}
   </form>
+
+  <h2 class="h6" id="calendar">{% translate "Calendar" %}</h2>
+  <section class="app-card mb-3">
+    {% if webcal_url %}
+      <p class="small mb-2">{% translate "Your calendar follows the plan: when it changes here, it changes there within a few hours. The link is only yours." %}</p>
+      <a class="btn btn-primary btn-sm w-100 mb-2" href="{{ webcal_url }}">{% translate "Add to Calendar" %}</a>
+      <input class="form-control form-control-sm mb-2" type="text" readonly value="{{ calendar_url }}" aria-label="{% translate 'Calendar link, for Google Calendar or Outlook' %}">
+      <p class="small text-body-secondary mb-2">{% translate "For Google Calendar or Outlook, add this link as a calendar from a URL." %}</p>
+      <form method="post" action="{% url 'trips:calendar_link' trip.pk %}" data-confirm="{% translate 'Turn off the calendar link? The trip disappears from any calendar using it.' %}">
+        {% csrf_token %}
+        <button class="btn btn-link btn-sm px-0" type="submit" name="on" value="0">{% translate "Turn off the link" %}</button>
+      </form>
+    {% else %}
+      <p class="small mb-2">{% translate "Put every stop, flight and train in your phone's calendar, with a reminder before each one." %}</p>
+      <form method="post" action="{% url 'trips:calendar_link' trip.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-primary btn-sm" type="submit" name="on" value="1">{% translate "Make a calendar link" %}</button>
+      </form>
+    {% endif %}
+  </section>
+
+  {% if membership.can_edit or story_url %}
+    <h2 class="h6" id="story">{% translate "The trip's story" %}</h2>
+    <section class="app-card mb-3">
+      <p class="small mb-2">{% translate "A page with the days, the places you went to and the journal, for anyone with the link. No notes on stops and no names." %}</p>
+      {% if story_url %}
+        <input class="form-control form-control-sm mb-2" type="text" readonly value="{{ story_url }}" aria-label="{% translate 'Link to the trip story' %}">
+        <div class="d-flex gap-2 mb-1">
+          <button class="btn btn-primary btn-sm flex-fill" type="button" data-share-url="{{ story_url }}" data-share-title="{{ trip.name }}" data-copied="{% translate 'Link copied' %}">{% translate "Share link" %}</button>
+          <a class="btn btn-outline-secondary btn-sm flex-fill" href="{{ story_url }}">{% translate "Open" %}</a>
+        </div>
+        {% if membership.can_edit %}
+          <form method="post" action="{% url 'trips:story_share' trip.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-link btn-sm px-0" type="submit" name="on" value="0">{% translate "Stop sharing" %}</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <form method="post" action="{% url 'trips:story_share' trip.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-primary btn-sm" type="submit" name="on" value="1">{% translate "Make a link" %}</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
 
   {% if push_enabled %}
     <h2 class="h6">{% translate "Morning summary" %}</h2>
