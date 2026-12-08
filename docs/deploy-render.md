@@ -37,6 +37,8 @@ Both plans can change, so check them now and then.
      driving times instead of estimates. Leave it empty to start.
    - `GOOGLE_PLACES_API_KEY` (optional): shows Google ratings on your places, see below. Leave it
      empty to start.
+   - `PLAN_AI_API_KEY` (optional): a free Gemini key from aistudio.google.com lets an AI pick and
+     explain suggested day plans. Without it, suggestions are put together by simpler rules.
    - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (optional): for morning summaries, see
      below. Leave them empty to start.
 4. Click **Apply** and wait for the deploy to finish. The first one takes several minutes.

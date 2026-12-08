@@ -51,6 +51,20 @@
     {% endif %}
   </div>
 
+  {% if membership.can_edit and stops %}
+    <h2 class="h6">{% translate "Ideas for your days" %}</h2>
+    <div class="app-group">
+      {% for stop in stops %}
+        <a class="app-link-row" href="{% url 'plans:start' trip.pk stop.pk %}">
+          <span class="text-break">
+            <span class="app-row-title"><span aria-hidden="true">✨ </span>{% blocktranslate with city=stop.city.display_name %}Suggest a plan for {{ city }}{% endblocktranslate %}</span>
+            <span class="small text-body-secondary">{% translate "Sights, food and drinks, also where locals go. You review it first." %}</span>
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
   <h2 class="h6">{% translate "Plan" %}</h2>
   <div class="app-group">
     {% for day in days %}

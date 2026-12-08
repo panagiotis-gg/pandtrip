@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate with city=stop.city.display_name %}Suggest a plan for {{ city }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+  <header class="app-head">
+    <a class="app-back" href="{% url 'trips:detail' trip.pk %}">‹ {{ trip.name }}</a>
+    <h1 class="app-title">{{ stop.city.display_name }}</h1>
+    <p class="app-subtitle">{{ stop.starts_on|date:"j M" }} – {{ stop.ends_on|date:"j M Y" }}</p>
+  </header>
+
+  {% if open_draft %}
+    <section class="app-card mb-3">
+      <p class="mb-2">{% translate "You have suggestions for this city that you haven't added yet." %}</p>
+      <a class="btn btn-primary w-100" href="{% url 'plans:draft' open_draft.pk %}">{% translate "Continue reviewing" %}</a>
+    </section>
+  {% endif %}
+
+  <section class="app-card mb-3">
+    <p class="mb-2">{% translate "Get a plan for each day here: highlights, museums, places to eat and drink, including the everyday spots locals like. The ideas come from Wikivoyage and your own saved places." %}</p>
+    <p class="small text-body-secondary mb-3">
+      {% if by_ai %}{% translate "An AI picks a balanced mix for each day and says why." %}{% else %}{% translate "The most notable places are picked, close to each other, with food and drinks nearby." %}{% endif %}
+      {% translate "Nothing changes in your plan until you review it and confirm." %}
+    </p>
+    <form method="post">
+      {% csrf_token %}
+      <fieldset class="mb-3">
+        <legend class="form-label small">{% translate "Pace" %}</legend>
+        <div class="app-segmented" role="radiogroup">
+          {% for value, label in paces %}
+            <label><input type="radio" name="pace" value="{{ value }}"{% if forloop.first %} checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <button class="btn btn-primary w-100" type="submit">{% if open_draft %}{% translate "Suggest again" %}{% else %}{% translate "Suggest a plan" %}{% endif %}</button>
+      <p class="form-text text-center">{% translate "This can take up to half a minute." %}</p>
+    </form>
+  </section>
+{% endblock %}

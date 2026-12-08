@@ -11,6 +11,7 @@ urlpatterns = [
     path("places/", include("apps.places.urls")),
     path("imports/", include("apps.imports.urls")),
     path("today/", include("apps.travel.urls")),
+    path("plans/", include("apps.plans.urls")),
     path("map/", travel_map, name="map"),
     path("admin/", admin.site.urls),
     path("healthz/", healthz, name="healthz"),

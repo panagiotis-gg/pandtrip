@@ -1903,3 +1903,205 @@ msgstr ""
 
 msgid "1 selected"
 msgstr "1 επιλεγμένο"
+
+msgid "Add to day"
+msgstr "Προσθήκη στη μέρα"
+
+msgid "Add to my plan"
+msgstr "Προσθήκη στο πλάνο μου"
+
+msgid "An AI picks a balanced mix for each day and says why."
+msgstr ""
+"Ένα AI διαλέγει έναν ισορροπημένο συνδυασμό για κάθε μέρα και εξηγεί γιατί."
+
+msgid "Check opening times before you go, especially on holidays."
+msgstr "Ελέγξτε τις ώρες λειτουργίας πριν πάτε, ειδικά τις αργίες."
+
+msgid "Choose a day."
+msgstr "Επιλέξτε μέρα."
+
+msgid "Confirmed"
+msgstr "Επιβεβαιωμένο"
+
+msgid "Continue reviewing"
+msgstr "Συνέχεια ελέγχου"
+
+msgid "Dinner"
+msgstr "Βραδινό"
+
+msgid "Discard"
+msgstr "Απόρριψη"
+
+msgid "Discard these suggestions? Your plan stays as it is."
+msgstr "Απόρριψη αυτών των προτάσεων; Το πλάνο σας μένει όπως είναι."
+
+msgid "Draft"
+msgstr "Πρόχειρο"
+
+msgid "Drinks"
+msgstr "Ποτό"
+
+msgid "Food"
+msgstr "Φαγητό"
+
+msgid ""
+"Get a plan for each day here: highlights, museums, places to eat and drink, "
+"including the everyday spots locals like. The ideas come from Wikivoyage and"
+" your own saved places."
+msgstr ""
+"Πάρτε ένα πλάνο για κάθε μέρα εδώ: τα σημαντικότερα αξιοθέατα, μουσεία, μέρη"
+" για φαγητό και ποτό, μαζί με τα καθημερινά στέκια που αγαπούν οι ντόπιοι. "
+"Οι ιδέες έρχονται από το Wikivoyage και τα δικά σας αποθηκευμένα μέρη."
+
+msgid "Give a start and an end time."
+msgstr "Δώστε ώρα έναρξης και λήξης."
+
+msgid "Good to know"
+msgstr "Καλό να ξέρετε"
+
+msgid "Ideas for your days"
+msgstr "Ιδέες για τις μέρες σας"
+
+msgid "Ideas from"
+msgstr "Ιδέες από"
+
+msgid "It has to end after it starts."
+msgstr "Πρέπει να τελειώνει μετά την έναρξη."
+
+msgid "Lunch"
+msgstr "Μεσημεριανό"
+
+msgid "More ideas"
+msgstr "Περισσότερες ιδέες"
+
+msgid "Move to day"
+msgstr "Μετακίνηση σε μέρα"
+
+msgid "Normal"
+msgstr "Κανονικός"
+
+msgid "Nothing changes in your plan until you review it and confirm."
+msgstr ""
+"Τίποτα δεν αλλάζει στο πλάνο σας μέχρι να το ελέγξετε και να το "
+"επιβεβαιώσετε."
+
+msgid "Nothing suggested for this day. Add something from the ideas below."
+msgstr ""
+"Δεν υπάρχει πρόταση για αυτή τη μέρα. Προσθέστε κάτι από τις ιδέες παρακάτω."
+
+msgid "Pace"
+msgstr "Ρυθμός"
+
+msgid "Packed"
+msgstr "Γεμάτος"
+
+msgid "Picked by AI from"
+msgstr "Επιλογή από AI, με ιδέες από"
+
+msgid "Put it on a day first."
+msgstr "Βάλτε το πρώτα σε μια μέρα."
+
+msgid "Relaxed"
+msgstr "Χαλαρός"
+
+msgid ""
+"Remove, swap, move or re-time anything. When it looks right, add it: the "
+"places are saved to your places and the map, and go on their days."
+msgstr ""
+"Αφαιρέστε, αλλάξτε, μετακινήστε ή αλλάξτε ώρα σε οτιδήποτε. Όταν σας αρέσει,"
+" προσθέστε το: τα μέρη αποθηκεύονται στα μέρη σας και στον χάρτη, και "
+"μπαίνουν στις μέρες τους."
+
+msgid "See or do"
+msgstr "Αξιοθέατο"
+
+msgid "Set time"
+msgstr "Ορισμός ώρας"
+
+msgid "Sights and things to do"
+msgstr "Αξιοθέατα και δραστηριότητες"
+
+msgid "Sights, food and drinks, also where locals go. You review it first."
+msgstr ""
+"Αξιοθέατα, φαγητό και ποτό, και εκεί που πάνε οι ντόπιοι. Το ελέγχετε πρώτα."
+
+msgid "Suggest a plan"
+msgstr "Πρόταση πλάνου"
+
+msgid "Suggest a plan for %(city)s"
+msgstr "Πρόταση πλάνου για %(city)s"
+
+msgid "Suggest again"
+msgstr "Νέα πρόταση"
+
+msgid "Suggested plan for %(city)s"
+msgstr "Προτεινόμενο πλάνο για %(city)s"
+
+msgid "Suggested plan · not added yet"
+msgstr "Προτεινόμενο πλάνο · δεν έχει προστεθεί ακόμα"
+
+msgid "Suggestions discarded. Your plan wasn't changed."
+msgstr "Οι προτάσεις απορρίφθηκαν. Το πλάνο σας δεν άλλαξε."
+
+msgid "Swap for another"
+msgstr "Αλλαγή με άλλο"
+
+msgid "That day isn't part of this city's stay."
+msgstr "Αυτή η μέρα δεν είναι μέρος της διαμονής σε αυτή την πόλη."
+
+msgid "That's a lot of plans in a short time. Please try again later."
+msgstr "Πολλά πλάνα σε λίγο χρόνο. Δοκιμάστε ξανά αργότερα."
+
+msgid "The AI wasn't available, so these were picked by simpler rules."
+msgstr ""
+"Το AI δεν ήταν διαθέσιμο, οπότε αυτά επιλέχθηκαν με απλούστερους κανόνες."
+
+msgid ""
+"The most notable places are picked, close to each other, with food and "
+"drinks nearby."
+msgstr ""
+"Επιλέγονται τα πιο αξιόλογα μέρη, κοντά μεταξύ τους, με φαγητό και ποτό εκεί"
+" κοντά."
+
+msgid "There are no more ideas like this one."
+msgstr "Δεν υπάρχουν άλλες παρόμοιες ιδέες."
+
+msgid "There's nothing on the days to add."
+msgstr "Δεν υπάρχει τίποτα στις μέρες για προσθήκη."
+
+msgid "This can take up to half a minute."
+msgstr "Μπορεί να πάρει έως μισό λεπτό."
+
+msgid "This plan was already added to the trip."
+msgstr "Αυτό το πλάνο έχει ήδη προστεθεί στο ταξίδι."
+
+msgid "You have suggestions for this city that you haven't added yet."
+msgstr "Έχετε προτάσεις για αυτή την πόλη που δεν έχετε προσθέσει ακόμα."
+
+msgid "on your list"
+msgstr "στη λίστα σας"
+
+msgid "partly busy"
+msgstr "εν μέρει πιασμένη"
+
+msgid ""
+"No ideas could be found for this city. Add where you stay, or save a place "
+"there, and try again."
+msgstr ""
+"Δεν βρέθηκαν ιδέες για αυτή την πόλη. Προσθέστε πού μένετε ή αποθηκεύστε ένα"
+" μέρος εκεί και δοκιμάστε ξανά."
+
+msgid "Add %(count)s stop to your plan and save it to your places?"
+msgid_plural "Add %(count)s stops to your plan and save them to your places?"
+msgstr[0] ""
+"Προσθήκη %(count)s στάσης στο πλάνο σας και αποθήκευση στα μέρη σας;"
+msgstr[1] ""
+"Προσθήκη %(count)s στάσεων στο πλάνο σας και αποθήκευση στα μέρη σας;"
+
+msgid "Added %(count)s stop to the plan and saved it to your places."
+msgid_plural ""
+"Added %(count)s stops to the plan and saved them to your places."
+msgstr[0] ""
+"Προστέθηκε %(count)s στάση στο πλάνο και αποθηκεύτηκε στα μέρη σας."
+msgstr[1] ""
+"Προστέθηκαν %(count)s στάσεις στο πλάνο και αποθηκεύτηκαν στα μέρη σας."

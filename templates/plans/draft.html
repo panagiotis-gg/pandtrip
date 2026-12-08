@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate with city=stop.city.display_name %}Suggested plan for {{ city }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+  <header class="app-head">
+    <a class="app-back" href="{% url 'trips:detail' trip.pk %}">‹ {{ trip.name }}</a>
+    <h1 class="app-title">{{ stop.city.display_name }}</h1>
+    <p class="app-subtitle">{% translate "Suggested plan · not added yet" %}</p>
+  </header>
+
+  <p class="small text-body-secondary">{% translate "Remove, swap, move or re-time anything. When it looks right, add it: the places are saved to your places and the map, and go on their days." %}</p>
+
+  {% if draft.tips %}
+    <section class="app-card app-plan-tips mb-3">
+      <h2 class="h6 mb-2">{% translate "Good to know" %}</h2>
+      <ul class="mb-0 small">{% for tip in draft.tips %}<li>{{ tip }}</li>{% endfor %}</ul>
+    </section>
+  {% endif %}
+
+  {% for day in days %}
+    <section class="mb-4" id="day-{{ day.date.isoformat }}">
+      <h2 class="h6 app-plan-day">{{ day.date|date:"l j E" }}{% if day.light %} <span class="small text-body-secondary fw-normal">· {% translate "partly busy" %}</span>{% endif %}</h2>
+      {% if day.items %}
+        <ol class="app-plan-list">
+          {% for item in day.items %}
+            <li class="app-card app-plan-item">
+              <div class="app-plan-time">{{ item.starts_at|time:"H:i" }}<span>{{ item.ends_at|time:"H:i" }}</span></div>
+              <div class="app-plan-body">
+                <p class="app-plan-slot">{{ item.get_slot_display }}{% if item.district %} · {{ item.district }}{% endif %}{% if item.saved_place_id %} · <span class="text-primary">{% translate "on your list" %}</span>{% endif %}</p>
+                <p class="app-plan-name">{{ item.name }}</p>
+                {% if item.why %}<p class="app-plan-why app-selectable">{{ item.why }}</p>{% endif %}
+                {% if item.details %}<p class="app-plan-details app-selectable">{{ item.details }}</p>{% endif %}
+                <details class="app-plan-more">
+                  <summary>{% translate "Change" %}</summary>
+                  <div class="app-plan-actions">
+                    <form method="post" action="{% url 'plans:item_swap' draft.pk item.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">{% translate "Swap for another" %}</button></form>
+                    <form method="post" action="{% url 'plans:item_remove' draft.pk item.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">{% translate "Remove" %}</button></form>
+                    <a class="btn btn-sm btn-outline-secondary" href="https://www.google.com/maps/search/?api=1&amp;query={{ item.lat }},{{ item.lon }}" rel="noopener" target="_blank">{% translate "Map" %}</a>
+                  </div>
+                  <form method="post" action="{% url 'plans:item_day' draft.pk item.pk %}" class="app-plan-row">
+                    {% csrf_token %}
+                    <label class="visually-hidden" for="day-{{ item.pk }}">{% translate "Move to day" %}</label>
+                    <select class="form-select form-select-sm" id="day-{{ item.pk }}" name="day">
+                      {% for choice in day_choices %}<option value="{{ choice.isoformat }}"{% if choice == item.date %} selected{% endif %}>{{ choice|date:"D j M" }}</option>{% endfor %}
+                    </select>
+                    <button class="btn btn-sm btn-outline-primary" type="submit">{% translate "Move" %}</button>
+                  </form>
+                  <form method="post" action="{% url 'plans:item_time' draft.pk item.pk %}" class="app-plan-row">
+                    {% csrf_token %}
+                    <label class="visually-hidden" for="start-{{ item.pk }}">{% translate "from" %}</label>
+                    <input class="form-control form-control-sm" type="time" id="start-{{ item.pk }}" name="starts_at" value="{{ item.starts_at|time:'H:i' }}" required>
+                    <label class="visually-hidden" for="end-{{ item.pk }}">{% translate "until" %}</label>
+                    <input class="form-control form-control-sm" type="time" id="end-{{ item.pk }}" name="ends_at" value="{{ item.ends_at|time:'H:i' }}" required>
+                    <button class="btn btn-sm btn-outline-primary" type="submit">{% translate "Set time" %}</button>
+                  </form>
+                </details>
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="small text-body-secondary">{% translate "Nothing suggested for this day. Add something from the ideas below." %}</p>
+      {% endif %}
+    </section>
+  {% endfor %}
+
+  <h2 class="h5 mt-4">{% translate "More ideas" %}</h2>
+  {% for label, group in ideas %}
+    {% if group %}
+      <details class="app-plan-ideas mb-3">
+        <summary class="h6">{{ label }} <span class="text-body-secondary fw-normal">({{ group|length }})</span></summary>
+        <ul class="app-plan-list">
+          {% for item in group %}
+            <li class="app-card app-plan-item">
+              <div class="app-plan-body">
+                <p class="app-plan-slot">{{ item.get_category_display }}{% if item.district %} · {{ item.district }}{% endif %}</p>
+                <p class="app-plan-name">{{ item.name }}</p>
+                {% if item.why %}<p class="app-plan-why app-selectable">{{ item.why }}</p>{% endif %}
+                {% if item.details %}<p class="app-plan-details app-selectable">{{ item.details }}</p>{% endif %}
+                <form method="post" action="{% url 'plans:item_day' draft.pk item.pk %}" class="app-plan-row">
+                  {% csrf_token %}
+                  <label class="visually-hidden" for="add-{{ item.pk }}">{% translate "Day" %}</label>
+                  <select class="form-select form-select-sm" id="add-{{ item.pk }}" name="day">
+                    {% for choice in day_choices %}<option value="{{ choice.isoformat }}">{{ choice|date:"D j M" }}</option>{% endfor %}
+                  </select>
+                  <button class="btn btn-sm btn-outline-primary" type="submit">{% translate "Add to day" %}</button>
+                </form>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+  {% endfor %}
+
+  <p class="small text-body-secondary mt-3">
+    {% if draft.by_ai %}{% translate "Picked by AI from" %}{% else %}{% translate "Ideas from" %}{% endif %}
+    <a href="https://en.wikivoyage.org/wiki/{{ draft.source_title|urlencode }}" rel="noopener" target="_blank">Wikivoyage</a> (CC BY-SA).
+    {% translate "Check opening times before you go, especially on holidays." %}
+  </p>
+
+  <div class="app-plan-confirm">
+    <form method="post" action="{% url 'plans:confirm' draft.pk %}" data-confirm="{% blocktranslate count count=count %}Add {{ count }} stop to your plan and save it to your places?{% plural %}Add {{ count }} stops to your plan and save them to your places?{% endblocktranslate %}">
+      {% csrf_token %}
+      <button class="btn btn-primary w-100" type="submit"{% if not count %} disabled{% endif %}>{% translate "Add to my plan" %}</button>
+    </form>
+    <form method="post" action="{% url 'plans:discard' draft.pk %}" data-confirm="{% translate 'Discard these suggestions? Your plan stays as it is.' %}">
+      {% csrf_token %}
+      <button class="btn btn-link w-100" type="submit">{% translate "Discard" %}</button>
+    </form>
+  </div>
+{% endblock %}

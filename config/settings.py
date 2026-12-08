@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "apps.places",
     "apps.imports",
     "apps.travel",
+    "apps.plans",
 ]
 
 MIDDLEWARE = [
@@ -140,6 +141,13 @@ ORS_API_KEY = env.str("ORS_API_KEY", default="")
 # billable request; Google gives 1,000 a month free, so the whole app stops at this many a day.
 GOOGLE_PLACES_API_KEY = env.str("GOOGLE_PLACES_API_KEY", default="")
 GOOGLE_RATINGS_PER_DAY = env.int("GOOGLE_RATINGS_PER_DAY", default=30)
+# Optional AI for suggested day plans: a free key from Google AI Studio (Gemini) or Groq. Any
+# service with an OpenAI-style chat API works; without a key, plans are put together by rules.
+PLAN_AI_API_KEY = env.str("PLAN_AI_API_KEY", default="")
+PLAN_AI_BASE_URL = env.str(
+    "PLAN_AI_BASE_URL", default="https://generativelanguage.googleapis.com/v1beta/openai"
+)
+PLAN_AI_MODEL = env.str("PLAN_AI_MODEL", default="gemini-2.5-flash")
 
 # Morning summaries by web push. Generate the keys once with `manage.py vapid_keys`. The subject is
 # a way to reach whoever runs the app, as push services ask: "mailto:you@example.com" or a URL.

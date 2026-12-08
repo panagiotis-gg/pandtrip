@@ -249,3 +249,19 @@ def address_at(lat, lon, *, language="en"):
     except SearchUnavailable:
         address = {}
     return _street_address(address), _locality(address), address.get("country", "")
+
+
+def city_wikidata(lat, lon):
+    """The Wikidata id of the city or town around a spot, such as Q31487 for Kraków."""
+    lat, lon = round(float(lat), 2), round(float(lon), 2)
+    key = f"osm-city:{lat}:{lon}"
+    cached = cache.get(key)
+    if cached is None:
+        data = _fetch(
+            {"lat": lat, "lon": lon, "format": "jsonv2", "zoom": 10, "extratags": 1},
+            "en",
+            endpoint="reverse",
+        )
+        cached = _wikidata(((data or {}).get("extratags") or {}).get("wikidata", ""))
+        cache.set(key, cached, CACHE_SECONDS)
+    return cached

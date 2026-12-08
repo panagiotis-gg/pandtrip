@@ -124,6 +124,33 @@ def save_sight(user, sight, *, locality):
 
 
 @transaction.atomic
+def save_suggested(
+    user, *, name, category, lat, lon, address, locality, country, website, wikidata, note
+):
+    """Save a place suggested for a plan. One the app already knows by its Wikidata id, such as
+    one from the map, is reused; otherwise it's added with the suggestion's position."""
+    place = Place.objects.filter(wikidata=wikidata).first() if wikidata else None
+    if place is None:
+        place = Place.objects.create(
+            name=name.strip()[:200],
+            category=category,
+            lat=lat,
+            lon=lon,
+            address=address.strip()[:300],
+            locality=locality.strip()[:100],
+            country=country.strip()[:100],
+            website=website if website.startswith(("https://", "http://")) else "",
+            wikidata=wikidata,
+            source=Place.Source.WIKIVOYAGE,
+        )
+    saved, created = _save(user, place, category=category)
+    if created and note.strip():
+        saved.note = note.strip()
+        saved.save(update_fields=["note"])
+    return saved
+
+
+@transaction.atomic
 def add_own_place(user, *, name, category, locality, country, address, note, lat=None, lon=None):
     place = Place.objects.create(
         name=name.strip(),

@@ -34,6 +34,7 @@ class Place(models.Model):
         OWN = "own", _("Added by hand")
         GOOGLE = "google", _("Imported from Google Maps")
         WIKIPEDIA = "wiki", "Wikipedia"
+        WIKIVOYAGE = "voyage", "Wikivoyage"
 
     name = models.CharField(_("name"), max_length=200)
     name_el = models.CharField(max_length=200, blank=True)
