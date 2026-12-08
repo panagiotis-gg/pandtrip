@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{{ item.display_name }}{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'trips:day' trip.pk item.date.isoformat %}">‹ {{ item.date|date:"l j E" }}</a></p>
+  <a class="app-back" href="{% url 'trips:day' trip.pk item.date.isoformat %}"><span>{{ item.date|date:"l j E" }}</span></a>
   <h1 class="h4 text-break">{{ item.display_name }}</h1>
   <form method="post" class="mb-3">
     {% include "_form.html" %}

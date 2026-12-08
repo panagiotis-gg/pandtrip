@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Import from Google Maps" %}{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'places:list' %}">‹ {% translate "Places" %}</a></p>
+  <a class="app-back" href="{% url 'places:list' %}"><span>{% translate "Places" %}</span></a>
   <h1 class="h4">{% translate "Import from Google Maps" %}</h1>
 
   <h2 class="h6">{% translate "1. Download your saved places" %}</h2>

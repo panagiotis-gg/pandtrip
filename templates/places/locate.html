@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Find it on the map" %}{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'places:detail' saved.pk %}">‹ {{ place.display_name }}</a></p>
+  <a class="app-back" href="{% url 'places:detail' saved.pk %}"><span>{{ place.display_name }}</span></a>
   <h1 class="h4">{% translate "Find it on the map" %}</h1>
   <p class="small text-body-secondary px-1">{% translate "Choose the right place. Your status, notes and plans stay; the map adds its position, address and opening hours." %}</p>
   <form method="get" class="mb-3" role="search">

@@ -3,7 +3,7 @@
 {% block title %}{{ place.display_name }}{% endblock %}
 {% block extra_head %}<script src="{% static 'js/listen.js' %}" defer></script>{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'trips:detail' trip.pk %}#group-places">‹ {{ trip.name }}</a></p>
+  <a class="app-back" href="{% url 'trips:detail' trip.pk %}#group-places"><span>{{ trip.name }}</span></a>
   <header class="app-title-bar">
     <div>
       <p class="app-eyebrow mb-1">{% blocktranslate with name=saved.user.display_name %}Saved by {{ name }}{% endblocktranslate %}</p>

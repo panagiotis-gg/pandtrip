@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Remove from my places" %}{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'places:detail' saved.pk %}">‹ {{ saved.place.display_name }}</a></p>
+  <a class="app-back" href="{% url 'places:detail' saved.pk %}"><span>{{ saved.place.display_name }}</span></a>
   <h1 class="h4">{% translate "Remove from my places" %}</h1>
   <p>{% blocktranslate with name=saved.place.display_name %}Remove “{{ name }}” and your notes about it? To keep it but stop seeing it, mark it as “Not going” instead.{% endblocktranslate %}</p>
   <form method="post">

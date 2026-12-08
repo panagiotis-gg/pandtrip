@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Add a place" %}{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'places:list' %}">‹ {% translate "Places" %}</a></p>
+  <a class="app-back" href="{% url 'places:list' %}"><span>{% translate "Places" %}</span></a>
   <h1 class="h4">{% translate "Add a place" %}</h1>
   <form method="get" class="mb-3" role="search">
     <div class="app-group">

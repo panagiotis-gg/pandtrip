@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "New trip" %}{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'trips:list' %}">‹ {% translate "Trips" %}</a></p>
+  <a class="app-back" href="{% url 'trips:list' %}"><span>{% translate "Trips" %}</span></a>
   <h1 class="h4">{% translate "New trip" %}</h1>
   <p class="text-body-secondary">{% translate "Start with the first city. You can add more cities afterwards." %}</p>
   <form method="post">

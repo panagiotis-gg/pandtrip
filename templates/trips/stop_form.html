@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% if stop %}{% translate "Edit city" %}{% else %}{% translate "Add a city" %}{% endif %}{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'trips:detail' trip.pk %}">‹ {{ trip.name }}</a></p>
+  <a class="app-back" href="{% url 'trips:detail' trip.pk %}"><span>{{ trip.name }}</span></a>
   <h1 class="h4">{% if stop %}{% translate "Edit city" %}{% else %}{% translate "Add a city" %}{% endif %}</h1>
   <form method="post" class="mb-3">
     {% include "_form.html" %}

@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Delete trip" %}{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'trips:detail' trip.pk %}">‹ {{ trip.name }}</a></p>
+  <a class="app-back" href="{% url 'trips:detail' trip.pk %}"><span>{{ trip.name }}</span></a>
   <h1 class="h4">{% translate "Delete trip" %}</h1>
   <p>{% blocktranslate with name=trip.name %}Delete “{{ name }}”? It disappears for everyone on the trip.{% endblocktranslate %}</p>
   <form method="post">

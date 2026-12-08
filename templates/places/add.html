@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Add a place by hand" %}{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'places:search' %}">‹ {% translate "Add a place" %}</a></p>
+  <a class="app-back" href="{% url 'places:search' %}"><span>{% translate "Add a place" %}</span></a>
   <h1 class="h4">{% translate "Add a place by hand" %}</h1>
   <p class="text-body-secondary">{% translate "For places the map doesn't know. You can add opening hours later." %}</p>
   <form method="post">

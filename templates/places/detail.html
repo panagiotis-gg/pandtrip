@@ -3,7 +3,7 @@
 {% block title %}{{ place.display_name }}{% endblock %}
 {% block extra_head %}{% load static %}<script src="{% static 'js/listen.js' %}" defer></script><script src="{% static 'js/position.js' %}" defer></script>{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'places:list' %}">‹ {% translate "Places" %}</a></p>
+  <a class="app-back" href="{% url 'places:list' %}"><span>{% translate "Places" %}</span></a>
   {% if place.image_url %}
     <figure class="app-hero">
       <img src="{{ place.image_url }}" alt="{% blocktranslate with name=place.display_name %}Photo of {{ name }}{% endblocktranslate %}" loading="lazy" referrerpolicy="no-referrer">

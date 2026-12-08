@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% if item %}{{ item.display_name }}{% else %}{% translate "Flight, train or ferry" %}{% endif %}{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'trips:day' trip.pk day.isoformat %}">‹ {{ day|date:"l j E" }}</a></p>
+  <a class="app-back" href="{% url 'trips:day' trip.pk day.isoformat %}"><span>{{ day|date:"l j E" }}</span></a>
   <h1 class="h4 text-break">{% if item %}{{ item.display_name }}{% else %}{% translate "Flight, train or ferry" %}{% endif %}</h1>
   <p class="small text-body-secondary px-1">{% translate "The plan then shows when to be there and when to leave, and warns when a stop runs too close." %}</p>
   <form method="post" class="mb-3">

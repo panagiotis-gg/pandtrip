@@ -88,7 +88,9 @@
         front.style.transform = `translateX(${Math.max(-160, Math.min(160, allowed))}px)`;
         row.classList.toggle("is-right", dx > 0);
         row.classList.toggle("is-left", dx < 0);
-        row.classList.toggle("is-armed", Math.abs(dx) > THRESHOLD);
+        const armed = Math.abs(dx) > THRESHOLD;
+        if (armed !== row.classList.contains("is-armed")) window.appHaptic?.();
+        row.classList.toggle("is-armed", armed);
       },
       onEnd: (dx) => {
         swallowClick = Math.abs(dx) > 8;
@@ -100,6 +102,7 @@
           chosen();
           return;
         }
+        if (chosen) window.appSetDirection?.("fade");
         if (chosen && submit(chosen)) {
           front.style.transform = `translateX(${dx > 0 ? 110 : -110}%)`;
           return;
@@ -131,6 +134,7 @@
         if (target) {
           pager.style.transform = `translateX(${dx > 0 ? 40 : -40}%)`;
           pager.style.opacity = "0";
+          window.appSetDirection?.(dx > 0 ? "back" : "forward");
           window.appLoader?.show();
           window.location.assign(target);
           return;

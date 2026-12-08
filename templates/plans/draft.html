@@ -3,7 +3,7 @@
 {% block title %}{% blocktranslate with city=stop.city.display_name %}Suggested plan for {{ city }}{% endblocktranslate %}{% endblock %}
 {% block content %}
   <header class="app-head">
-    <a class="app-back" href="{% url 'trips:detail' trip.pk %}">‹ {{ trip.name }}</a>
+    <a class="app-back" href="{% url 'trips:detail' trip.pk %}"><span>{{ trip.name }}</span></a>
     <h1 class="app-title">{{ stop.city.display_name }}</h1>
     <p class="app-subtitle">{% translate "Suggested plan · not added yet" %}</p>
   </header>

@@ -3,7 +3,7 @@
 {% block title %}{{ trip.name }}{% endblock %}
 {% block extra_head %}{% if push_enabled %}<script src="{% static 'js/push.js' %}" defer></script>{% endif %}{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'trips:list' %}">‹ {% translate "Trips" %}</a></p>
+  <a class="app-back" href="{% url 'trips:list' %}"><span>{% translate "Trips" %}</span></a>
   <header class="app-title-bar">
     <h1 class="app-title text-break">{{ trip.name }}</h1>
     <span class="app-head-actions">

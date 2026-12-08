@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Import from Google Maps" %}{% endblock %}
 {% block content %}
-  <p class="mb-2"><a href="{% url 'imports:upload' %}">‹ {% translate "Import from Google Maps" %}</a></p>
+  <a class="app-back" href="{% url 'imports:upload' %}"><span>{% translate "Import from Google Maps" %}</span></a>
   <h1 class="h4 text-break">{{ batch.file_name }}</h1>
 
   {% if not batch.lists_ready %}

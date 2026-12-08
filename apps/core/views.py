@@ -50,6 +50,7 @@ OFFLINE_FILES = (
     "js/theme.js",
     "js/app.js",
     "js/gestures.js",
+    "js/ios.js",
     "js/travel-logic.js",
     "js/travel-store.js",
     "js/travel-sync.js",
