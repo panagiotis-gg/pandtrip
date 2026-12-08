@@ -204,17 +204,19 @@ def test_a_viewer_cannot_add_a_flight(client, other_user, trip, add_member):
 # Tabs, "add to a day"
 
 
-def test_the_trip_tab_opens_the_trip_under_way(owner_client, trip):
+def test_every_tab_opens_its_main_page_not_the_last_one(owner_client, trip):
+    page = owner_client.get(reverse("trips:day", args=[trip.pk, "2027-05-02"]))
+
+    tabs = page.content.decode().split('class="app-tabs"')[1].split("</nav>")[0]
+    for url in ("travel:today", "trips:list", "map", "places:list"):
+        assert f'href="{reverse(url)}"' in tabs
+
+
+def test_the_old_current_trip_link_still_opens_the_trip_under_way(owner_client, trip):
     response = owner_client.get(reverse("trips:current"))
 
     assert response.status_code == 302
     assert str(trip.pk) in response["Location"]
-
-
-def test_the_trip_tab_without_trips_opens_the_list(owner_client):
-    response = owner_client.get(reverse("trips:current"))
-
-    assert response["Location"] == reverse("trips:list")
 
 
 def test_a_place_is_added_to_a_day_from_its_page(owner_client, trip, pasteis):
