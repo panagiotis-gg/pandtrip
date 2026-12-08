@@ -9,6 +9,7 @@ from django.utils.translation import gettext as _
 from apps.changelog.models import ChangeLog
 from apps.changelog.services import record, snapshot
 
+from . import wiki
 from .models import Category, Place, SavedPlace
 
 SAVED_FIELDS = ["status", "must_see", "category", "note", "tags"]
@@ -40,10 +41,9 @@ def clean_tags(text):
 
 def _place_from_osm(found):
     """The shared place for an OpenStreetMap object, refreshed with what the map says now."""
+    [found] = wiki.with_names([found])
     fields = {
         "name": found.name[:200],
-        "name_el": found.name_el[:200],
-        "name_en": found.name_en[:200],
         "category": found.category,
         "lat": found.lat,
         "lon": found.lon,
@@ -55,7 +55,11 @@ def _place_from_osm(found):
         "source": Place.Source.OSM,
         "refreshed_at": timezone.now(),
     }
-    # Wikipedia links only ever get added: a search result without them doesn't erase them.
+    # Names and Wikipedia links only ever get added: a result without them doesn't erase them.
+    if found.name_el:
+        fields["name_el"] = found.name_el[:200]
+    if found.name_en:
+        fields["name_en"] = found.name_en[:200]
     if found.wikidata:
         fields["wikidata"] = found.wikidata
     if found.wikipedia:

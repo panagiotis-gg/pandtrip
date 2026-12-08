@@ -71,8 +71,10 @@ def _search(request, form):
         return [], _("Too many searches in a short time. Please wait a minute.")
     try:
         return (
-            osm.search(
-                form.cleaned_data["q"], near=form.cleaned_data["near"], language=get_language()
+            wiki.with_names(
+                osm.search(
+                    form.cleaned_data["q"], near=form.cleaned_data["near"], language=get_language()
+                )
             ),
             None,
         )
@@ -369,7 +371,8 @@ def _map_results(request, data):
     if not _within_limit(request, "search"):
         return [], _("Too many searches in a short time. Please wait a minute.")
     try:
-        return osm.search(text, language=get_language(), view=_map_view(data)), None
+        found = osm.search(text, language=get_language(), view=_map_view(data))
+        return wiki.with_names(found), None
     except osm.SearchUnavailable:
         return [], _("Search isn't available right now. Please try again later.")
 

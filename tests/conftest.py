@@ -1,4 +1,5 @@
 from datetime import date
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -8,6 +9,13 @@ from apps.trips import services
 from apps.trips.models import TripMember
 
 PASSWORD = "correct-horse-battery-9"
+
+
+@pytest.fixture(autouse=True)
+def no_wikidata_names():
+    """Tests never reach Wikidata for names; the ones about names give their own answers."""
+    with patch("apps.places.wiki._fetch_labels", return_value={}):
+        yield
 
 
 def make_user(name):

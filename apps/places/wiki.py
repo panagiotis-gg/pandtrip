@@ -9,6 +9,7 @@ to their Commons page for the credit; descriptions link to their Wikipedia artic
 for an identifying User-Agent, which WIKIMEDIA_USER_AGENT gives.
 """
 
+import dataclasses
 import hashlib
 import json
 import logging
@@ -17,6 +18,7 @@ import urllib.parse
 import urllib.request
 
 from django.conf import settings
+from django.core.cache import cache
 from django.utils import timezone
 
 from . import osm
@@ -170,6 +172,7 @@ def enrich(place, *, force=False):
             (entry["url"] for entry in descriptions.values() if entry["thumb"]), ""
         )
     place.info_checked_at = timezone.now()
+    fill_names([place])
     place.save(
         update_fields=[
             "wikidata",
@@ -181,6 +184,99 @@ def enrich(place, *, force=False):
         ]
     )
     return bool(place.image_url or place.descriptions)
+
+
+# Names change rarely, and a search shows the same places again and again.
+LABEL_CACHE_SECONDS = 30 * 24 * 60 * 60
+LABEL_BATCH = 50
+
+
+def _fetch_labels(qids):
+    """Wikidata's Greek and English names for up to 50 items, as its API returns them."""
+    return _get_json(
+        "https://www.wikidata.org/w/api.php?"
+        + urllib.parse.urlencode(
+            {
+                "action": "wbgetentities",
+                "ids": "|".join(qids),
+                "props": "labels",
+                "languages": "|".join(LANGUAGES),
+                "format": "json",
+            }
+        )
+    )
+
+
+def labels(qids):
+    """The Greek and English names Wikidata has for items: {qid: {"el": ..., "en": ...}}.
+    OpenStreetMap often has only the local name, such as Polish, while Wikidata has the others.
+    Without Wikidata the answer is simply shorter: names are a nicety, never a reason to fail."""
+    names, missing = {}, []
+    for qid in dict.fromkeys(qids):
+        if not qid:
+            continue
+        kept = cache.get(f"wikidata-labels:{qid}")
+        if kept is None:
+            missing.append(qid)
+        else:
+            names[qid] = kept
+    for start in range(0, len(missing), LABEL_BATCH):
+        chunk = missing[start : start + LABEL_BATCH]
+        try:
+            data = _fetch_labels(chunk) or {}
+        except Unavailable:
+            logger.warning("Couldn't look up names on Wikidata")
+            break
+        entities = data.get("entities") or {}
+        for qid in chunk:
+            if qid not in entities:
+                continue
+            found = entities[qid].get("labels") or {}
+            names[qid] = {
+                lang: ((found.get(lang) or {}).get("value") or "")[:200] for lang in LANGUAGES
+            }
+            cache.set(f"wikidata-labels:{qid}", names[qid], LABEL_CACHE_SECONDS)
+    return names
+
+
+def with_names(results):
+    """Map results with Greek and English names filled in from Wikidata where the map has none."""
+    wanted = [
+        found.wikidata
+        for found in results
+        if found.wikidata and not (found.name_el and found.name_en)
+    ]
+    if not wanted:
+        return results
+    names = labels(wanted)
+    return [
+        dataclasses.replace(
+            found,
+            name_el=found.name_el or names[found.wikidata]["el"],
+            name_en=found.name_en or names[found.wikidata]["en"],
+        )
+        if found.wikidata in names
+        else found
+        for found in results
+    ]
+
+
+def fill_names(places):
+    """Give saved places the Greek and English names Wikidata has, where they have none. Returns
+    how many changed."""
+    places = [place for place in places if place.wikidata and not (place.name_el and place.name_en)]
+    names = labels([place.wikidata for place in places])
+    changed = 0
+    for place in places:
+        found = names.get(place.wikidata)
+        if not found:
+            continue
+        name_el, name_en = place.name_el or found["el"], place.name_en or found["en"]
+        if (name_el, name_en) != (place.name_el, place.name_en):
+            place.name_el, place.name_en = name_el, name_en
+            place.save(update_fields=["name_el", "name_en", "search_key"])
+            changed += 1
+    return changed
 
 
 def images_for(qids):
