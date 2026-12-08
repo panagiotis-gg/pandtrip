@@ -5,7 +5,7 @@
   <p class="app-card-text" id="card-description-{{ saved.pk }}" lang="{{ description_language }}">{{ description }}</p>
   {% if description_language != current_language %}<p class="small text-body-secondary mb-2">{% translate "Not available in your language yet." %}</p>{% endif %}
   <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-    <button class="btn btn-sm btn-outline-primary" type="button" data-listen="card-description-{{ saved.pk }}" data-listen-lang="{{ description_language }}" data-stop-label="{% translate 'Stop' %}" data-no-voice="{% translate 'This phone has no voice for this language.' %}" hidden>{% translate "Listen" %}</button>
+    <button class="btn btn-sm btn-outline-primary" type="button" data-listen="card-description-{{ saved.pk }}" data-listen-lang="{{ description_language }}" data-stop-label="{% translate 'Stop' %}" data-no-voice="{% translate 'This phone has no voice for this language.' %}" data-failed="{% translate 'It didn’t play. Turn the volume up and check the phone isn’t on silent.' %}" hidden>{% translate "Listen" %}</button>
     {% if description_url %}<a class="small" href="{{ description_url }}" rel="noopener" target="_blank">{% translate "Read more on Wikipedia" %}</a>{% endif %}
   </div>
 {% endif %}

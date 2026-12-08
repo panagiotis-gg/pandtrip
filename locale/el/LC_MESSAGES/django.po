@@ -2213,3 +2213,9 @@ msgstr "Τι είναι εδώ;"
 
 msgid "Clear filters"
 msgstr "Καθαρισμός φίλτρων"
+
+msgid ""
+"It didn’t play. Turn the volume up and check the phone isn’t on silent."
+msgstr ""
+"Δεν ακούστηκε. Ανεβάστε την ένταση και ελέγξτε ότι το κινητό δεν είναι στο "
+"αθόρυβο."
