@@ -290,3 +290,17 @@ def test_places_in_the_plan_open_their_details_for_everyone_on_the_trip(user, fr
         theirs,
         reverse("places:detail", args=[mine.pk]),
     ]
+
+
+def test_a_place_s_page_links_to_its_reviews_on_google(user, friend, trip):
+    cafe = own_place(friend, "Café Lisboa")
+    mine = own_place(user, "Tile Museum")
+    me = browser(user)
+
+    reviews = "https://www.google.com/maps/search/?api=1&amp;query=Caf%C3%A9+Lisboa%2C+Lisbon"
+    assert (
+        reviews in me.get(reverse("trips:shared_place", args=[trip.pk, cafe.pk])).content.decode()
+    )
+    page = me.get(reverse("places:detail", args=[mine.pk])).content.decode()
+    assert "query=Tile+Museum%2C+Lisbon" in page
+    assert "Reviews on Google" in page

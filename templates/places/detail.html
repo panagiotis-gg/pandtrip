@@ -19,6 +19,7 @@
     <a class="btn btn-primary flex-fill" href="{{ place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions" %}</a>
     <a class="btn btn-outline-primary flex-fill" href="{{ place.open_url }}" rel="noopener" target="_blank">{% translate "Open in Google Maps" %}</a>
   </div>
+  <a class="btn btn-outline-secondary w-100 mb-3 app-reviews-button" href="{{ place.reviews_url }}" rel="noopener" target="_blank"><span aria-hidden="true">★</span> {% translate "Reviews on Google" %}</a>
 
   {% if plan %}
     <section id="plan" aria-labelledby="plan-title" class="mb-3">

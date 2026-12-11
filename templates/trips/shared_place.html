@@ -15,7 +15,10 @@
 
   <section class="app-card mb-3">
     {% include "places/_card.html" %}
-    {% if place.has_location %}<a class="btn btn-sm btn-outline-primary" href="{{ place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions" %}</a>{% endif %}
+    <div class="d-flex flex-wrap gap-2">
+      {% if place.has_location %}<a class="btn btn-sm btn-outline-primary" href="{{ place.directions_url }}" rel="noopener" target="_blank">{% translate "Directions" %}</a>{% endif %}
+      <a class="btn btn-sm btn-outline-secondary app-reviews-button" href="{{ place.reviews_url }}" rel="noopener" target="_blank"><span aria-hidden="true">★</span> {% translate "Reviews on Google" %}</a>
+    </div>
   </section>
 
   {% if membership.can_edit %}

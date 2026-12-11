@@ -2782,3 +2782,6 @@ msgstr "Όχι ακόμη"
 
 msgid "Back"
 msgstr "Πίσω"
+
+msgid "Reviews on Google"
+msgstr "Κριτικές στο Google"

@@ -119,6 +119,16 @@ class Place(models.Model):
         )
 
     @property
+    def reviews_url(self):
+        """The place's own listing in Google Maps, with its reviews and photos: found by its name
+        and where it is, since a bare position only drops a pin."""
+        if self.google_maps_url:
+            return self.google_maps_url
+        where = self.address or self.locality
+        query = ", ".join(filter(None, (self.name, where, self.country if not where else "")))
+        return "https://www.google.com/maps/search/?" + urlencode({"api": 1, "query": query})
+
+    @property
     def directions_url(self):
         """Google Maps directions from wherever the phone is. Opens the app when installed."""
         if self.has_location:

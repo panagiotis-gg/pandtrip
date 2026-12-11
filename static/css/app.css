@@ -3921,3 +3921,9 @@ a.app-details-link::after {
   content: " ›";
   color: var(--bs-secondary-color);
 }
+
+/* Reviews on Google: the star in Google's rating colour. */
+.app-reviews-button span {
+  margin-right: 0.3rem;
+  color: #f5a623;
+}
