@@ -21,11 +21,13 @@ from apps.places.models import Category, SavedPlace
 from apps.places.selectors import saved_places_for
 from apps.trips import routing
 from apps.trips.models import ItineraryItem
-from apps.trips.selectors import in_cities
+from apps.trips.selectors import in_cities, shared_places
 
 from . import ai, wikivoyage
 from .models import PlanDraft, PlanItem
 
+# A saved place to eat is kept for a meal near the day's places, within this distance.
+NEAR_KM = 3.0
 SIGHTS_PER_DAY = {"relaxed": 3, "normal": 4, "packed": 6}
 # How many ideas beyond the plan are kept to swap in or add, per kind.
 SPARE = {"sight": 18, "eat": 14, "drink": 8}
@@ -157,13 +159,25 @@ def _spot(stop, saved):
     return None
 
 
-def _saved_in(user, stop):
+def saved_in(user, stop):
+    """The places still to visit in the city: the person's own, then those the others on the trip
+    share, once per place."""
     keys = [search_key(stop.city.name_el, stop.city.name_en)]
-    return [
+    own = [
         saved
         for saved in saved_places_for(user).filter(status=SavedPlace.Status.WANT)
         if saved.place.lat is not None and in_cities(saved.place, keys)
     ]
+    seen = {saved.place_id for saved in own}
+    theirs = [
+        saved
+        for saved in shared_places(stop.trip, viewer=user)
+        if saved.status == SavedPlace.Status.WANT
+        and saved.place.lat is not None
+        and saved.place_id not in seen
+        and in_cities(saved.place, keys)
+    ]
+    return own + theirs
 
 
 def _category(listing):
@@ -205,24 +219,30 @@ def _details(listing):
 
 
 def ideas_for(user, stop):
-    """Every idea for the city, best first within each kind. Raises NoGuide."""
-    saved = _saved_in(user, stop)
+    """Every idea for the city, best first within each kind. The saved places come first; without
+    a guide they're the only ideas. Raises NoGuide when there's nothing at all."""
+    saved = saved_in(user, stop)
     spot = _spot(stop, saved)
     if spot is None:
         raise NoGuide
     try:
         title = wikivoyage.city_title(*spot)
+        for name in (stop.city.name_en, stop.city.name_el):
+            title = title or wikivoyage.title_by_name(name)
         listings = wikivoyage.listings(title) if title else []
     except wikivoyage.Unavailable as error:
-        raise NoGuide from error
-    if not listings:
+        if not saved:
+            raise NoGuide from error
+        title, listings = "", []
+    if not listings and not saved:
         raise NoGuide
     sights = [listing for listing in listings if listing.kind in ("see", "do")]
-    found_ids = wikivoyage.wikidata_by_name(sights)
+    found_ids = wikivoyage.wikidata_by_name(sights) if sights else {}
     qid_of = {
         listing.key: listing.wikidata or found_ids.get(listing.key, "") for listing in listings
     }
-    known = wikivoyage.fame([qid for qid in qid_of.values() if qid])
+    qids = [qid for qid in qid_of.values() if qid]
+    known = wikivoyage.fame(qids) if qids else {}
     ideas, taken = [], set()
     for entry in saved:
         place = entry.place
@@ -327,37 +347,141 @@ def _nearest(pool, near, *, used, weight=2.5, seen=()):
     return best[1] if best else None
 
 
+# The part of the day sights are planned in, and the time one takes with getting there.
+DAY_ENDS = time(20, 0)
+MINUTES_PER_SIGHT = 100
+
+
+def _minutes(value):
+    return value.hour * 60 + value.minute
+
+
+def free_minutes(day):
+    """Free time between the day's start and evening, counting only stretches long enough for a
+    visit, so a day already full gets nothing squeezed in after dark."""
+    start, end = _minutes(DAY_STARTS), _minutes(DAY_ENDS)
+    free, cursor = 0, start
+    for taken_start, taken_end in sorted(day.busy):
+        gap = min(_minutes(taken_start), end) - cursor
+        if gap >= MINUTES_PER_SIGHT:
+            free += gap
+        cursor = max(cursor, _minutes(taken_end) + GAP_MINUTES)
+    if end - cursor >= MINUTES_PER_SIGHT:
+        free += end - cursor
+    return free
+
+
+def sights_for(day, pace):
+    """How many sights the day has room for, at this pace and with what's already planned."""
+    wanted = max(1, SIGHTS_PER_DAY[pace] // 2) if day.light else SIGHTS_PER_DAY[pace]
+    return min(wanted, free_minutes(day) // MINUTES_PER_SIGHT)
+
+
+# When each meal is usually had: a day whose plan already has something then has it covered.
+MEAL_TIMES = {"lunch": (time(12, 30), time(14, 30)), "dinner": (time(19, 0), time(21, 30))}
+
+
+def meals_for(day):
+    """The meals and drinks to suggest: none at a time the day's plan already covers, such as a
+    lunch already booked, and no lunch on a day spent partly travelling."""
+    wanted = []
+    for slot in ("lunch", "dinner"):
+        if slot == "lunch" and day.light:
+            continue
+        start, end = MEAL_TIMES[slot]
+        if any(taken_start < end and start < taken_end for taken_start, taken_end in day.busy):
+            continue
+        wanted.append(slot)
+    if "dinner" in wanted:
+        wanted.append("drink")
+    return wanted
+
+
+def _mine(pool):
+    return [idea for idea in pool if idea.saved_place is not None]
+
+
 def choose_by_rules(days, ideas, pace):
-    """{date: [(idea, slot, why)]}: notable sights close together, with food and drink nearby."""
+    """{date: [(idea, slot, why)]}: the saved places first, a few close together on each day, then
+    notable sights near them for the time left, with food and drink nearby, the saved ones first.
+    """
     sights = [idea for idea in ideas if idea.kind == "sight"]
     eats = [idea for idea in ideas if idea.kind == "eat"]
     drinks = [idea for idea in ideas if idea.kind == "drink"]
-    used, plan = set(), {}
+    count_for = {day.date: sights_for(day, pace) for day in days}
+    used, chosen_on = set(), {day.date: [] for day in days}
+    # The saved sights, the must-sees first, grouped by how close they are.
     for day in days:
-        count = SIGHTS_PER_DAY[pace]
-        if day.light:
-            count = max(1, count // 2)
-        chosen = []
-        anchor = next((idea for idea in sights if idea.key not in used), None)
-        while anchor is not None and len(chosen) < count:
+        chosen = chosen_on[day.date]
+        anchor = next((idea for idea in _mine(sights) if idea.key not in used), None)
+        while anchor is not None and len(chosen) < count_for[day.date]:
             chosen.append(anchor)
             used.add(anchor.key)
-            anchor = _nearest(sights, anchor, used=used, seen=[type_of(idea) for idea in chosen])
-        day_plan = [(idea, "sight", idea.why or _first_sentence(idea.content)) for idea in chosen]
+            anchor = _nearest(_mine(sights), anchor, used=used)
+    # Free time left: the guide's sights, near what the day already has.
+    for day in days:
+        chosen = chosen_on[day.date]
         if chosen:
-            meals = (
-                []
-                if day.light
-                else [("lunch", chosen[len(chosen) // 2 - 1 if len(chosen) > 1 else 0], eats)]
-            )
-            meals += [("dinner", chosen[-1], eats), ("drink", chosen[-1], drinks)]
+            anchor = _nearest(sights, chosen[-1], used=used, seen=[type_of(i) for i in chosen])
+        else:
+            anchor = next((idea for idea in sights if idea.key not in used), None)
+        while anchor is not None and len(chosen) < count_for[day.date]:
+            chosen.append(anchor)
+            used.add(anchor.key)
+            anchor = _nearest(sights, anchor, used=used, seen=[type_of(i) for i in chosen])
+    plan = {}
+    for day in days:
+        chosen = chosen_on[day.date]
+        day_plan = [(idea, "sight", idea.why or _first_sentence(idea.content)) for idea in chosen]
+        # A day with no sights still gets a saved place to eat at, if there's one left.
+        around = chosen or [idea for idea in _mine(eats) if idea.key not in used][:1]
+        if around:
+            middle = around[len(around) // 2 - 1 if len(around) > 1 else 0]
+            wanted = meals_for(day)
+            meals = [("lunch", middle, eats)] if "lunch" in wanted else []
+            meals += [("dinner", around[-1], eats)] if "dinner" in wanted else []
+            meals += [("drink", around[-1], drinks)] if "drink" in wanted else []
             for slot, near, pool in meals:
-                found = _nearest(pool, near, used=used)
+                mine = [idea for idea in _mine(pool) if _km(idea, near) <= NEAR_KM]
+                others = [idea for idea in pool if idea.saved_place is None]
+                found = _nearest(mine, near, used=used) or _nearest(others, near, used=used)
                 if found is not None:
                     used.add(found.key)
                     day_plan.append((found, slot, found.why or _first_sentence(found.content)))
         plan[day.date] = day_plan
+    _fit_saved_meals(days, plan, eats, used)
     return plan, []
+
+
+def _fit_saved_meals(days, plan, eats, used):
+    """Saved places to eat still left go on the day whose places are closest: in a free meal, or
+    instead of a meal the guide suggested."""
+    for idea in _mine(eats):
+        if idea.key in used:
+            continue
+        best = None
+        for day in days:
+            picks = plan[day.date]
+            meals = [slot for slot in meals_for(day) if slot != "drink"]
+            taken = {slot: index for index, (_i, slot, _w) in enumerate(picks)}
+            free = [slot for slot in meals if slot not in taken]
+            theirs = [
+                slot
+                for slot in meals
+                if slot in taken and picks[taken[slot]][0].saved_place is None
+            ]
+            if not free and not theirs:
+                continue
+            distance = min((_km(idea, pick) for pick, _s, _w in picks), default=0)
+            if best is None or distance < best[0]:
+                best = (distance, day.date, free[0] if free else theirs[0])
+        if best is None:
+            continue
+        _distance, day, slot = best
+        picks = plan[day]
+        picks[:] = [pick for pick in picks if pick[1] != slot]
+        picks.append((idea, slot, idea.why or _first_sentence(idea.content)))
+        used.add(idea.key)
 
 
 # Choosing with the AI
@@ -401,8 +525,8 @@ def _prompt(stop, days, ideas, pace, language):
         {
             "date": day.date.isoformat(),
             "weekday": day.date.strftime("%A"),
-            "sights": max(1, SIGHTS_PER_DAY[pace] // 2) if day.light else SIGHTS_PER_DAY[pace],
-            "meals": ["dinner", "drink"] if day.light else ["lunch", "dinner", "drink"],
+            "sights": sights_for(day, pace),
+            "meals": meals_for(day),
             "already_busy": [f"{start:%H:%M}-{end:%H:%M}" for start, end in day.busy],
         }
         for day in days
@@ -416,7 +540,8 @@ def _prompt(stop, days, ideas, pace, language):
         "asked for: lunch and dinner from kind eat, drink from kind drink or eat. Keep each day's "
         "places close together, ideally one or two areas. Mix famous highlights with places locals "
         "use: traditional and cheap eateries, milk bars, markets, neighbourhood bars. Put ideas "
-        "that are on their list first where they fit. Think about opening days, and public "
+        "that are on their list first: include every one of them if the days have room, before any "
+        "other idea. Think about opening days, and public "
         "holidays on these dates, when places may be closed. Never use an idea twice.\n"
         f"For every choice write a short reason, at most 20 words, in {language_name}, saying "
         "what makes it worth it (what to try, what to see, why locals like it).\n"
@@ -603,9 +728,13 @@ def build(user, stop, *, pace):
             rows.append(_item(draft, idea, slot=slot, why=why, day=day, position=position))
     spare = dict.fromkeys(SPARE, 0)
     for idea in ideas:
-        if idea.key in chosen or spare[idea.kind] >= SPARE[idea.kind]:
+        if idea.key in chosen:
             continue
-        spare[idea.kind] += 1
+        # Saved places that didn't fit are always kept, to show clearly and swap in.
+        if idea.saved_place is None:
+            if spare[idea.kind] >= SPARE[idea.kind]:
+                continue
+            spare[idea.kind] += 1
         why = _first_sentence(idea.content)
         rows.append(_item(draft, idea, slot=_spare_slot(idea), why=why))
     PlanItem.objects.bulk_create(rows)

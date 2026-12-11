@@ -1,0 +1,19 @@
+{% load i18n %}
+<form method="post" action="{% url 'plans:item_day' draft.pk item.pk %}" class="app-plan-row">
+  {% csrf_token %}
+  <label class="visually-hidden" for="add-{{ item.pk }}">{% translate "Day" %}</label>
+  <select class="form-select form-select-sm" id="add-{{ item.pk }}" name="day">
+    {% for choice in day_choices %}<option value="{{ choice.isoformat }}">{{ choice|date:"D j M" }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-sm btn-outline-primary" type="submit">{% translate "Add to day" %}</button>
+</form>
+{% if planned %}
+  <form method="post" action="{% url 'plans:item_replace' draft.pk item.pk %}" class="app-plan-row">
+    {% csrf_token %}
+    <label class="visually-hidden" for="swap-{{ item.pk }}">{% blocktranslate with name=item.name %}Put {{ name }} instead of{% endblocktranslate %}</label>
+    <select class="form-select form-select-sm" id="swap-{{ item.pk }}" name="with">
+      {% for other in planned %}<option value="{{ other.pk }}">{{ other.date|date:"D j" }} · {{ other.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm btn-outline-secondary" type="submit">{% translate "Swap" %}</button>
+  </form>
+{% endif %}

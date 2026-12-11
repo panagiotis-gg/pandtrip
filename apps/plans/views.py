@@ -80,32 +80,39 @@ def plan_start(request, pk, stop_pk):
             "paces": PlanDraft.Pace.choices,
             "by_ai": ai.enabled(),
             "nights": (stop.ends_on - stop.starts_on).days,
+            "saved_count": len(builder.saved_in(request.user, stop)),
         },
     )
 
 
 def _sections(draft):
-    items = list(draft.items.all())
+    items = list(draft.items.select_related("saved_place__user"))
     days = []
     for day in builder.days_of(draft.stop):
         planned = [item for item in items if item.date == day.date]
         planned.sort(key=lambda item: (item.starts_at or time(0), item.position))
         days.append({"date": day.date, "light": day.light, "items": planned})
     ideas = {slot: [] for slot in ("sight", "eat", "drink")}
+    left_out = []
     for item in sorted((item for item in items if item.date is None), key=lambda i: -i.score):
+        if item.saved_place_id:
+            left_out.append(item)
+            continue
         kind = (
             "sight"
             if item.slot == PlanItem.Slot.SIGHT
             else ("drink" if item.slot == PlanItem.Slot.DRINK else "eat")
         )
         ideas[kind].append(item)
-    return days, ideas
+    return days, ideas, left_out
 
 
 @login_required
 def draft_detail(request, draft_pk):
     draft = _draft_for(request.user, draft_pk)
-    days, ideas = _sections(draft)
+    days, ideas, left_out = _sections(draft)
+    planned = [item for day in days for item in day["items"]]
+    saved_in_plan = sum(1 for item in planned if item.saved_place_id)
     return render(
         request,
         "plans/draft.html",
@@ -120,7 +127,11 @@ def draft_detail(request, draft_pk):
                 (_("Drinks"), ideas["drink"]),
             ],
             "day_choices": [day["date"] for day in days],
-            "count": sum(len(day["items"]) for day in days),
+            "count": len(planned),
+            "planned": planned,
+            "left_out": left_out,
+            "saved_in_plan": saved_in_plan,
+            "saved_total": saved_in_plan + len(left_out),
         },
     )
 
@@ -175,6 +186,21 @@ def item_day(request, draft_pk, item_pk):
         return _back(item)
     _act(request, lambda: services.place_on(request.user, item, day=day))
     return _back(item, day)
+
+
+@login_required
+@require_POST
+def item_replace(request, draft_pk, item_pk):
+    """Swap an idea, or a saved place that didn't fit, for something on a day."""
+    idea = _item_for(request, draft_pk, item_pk)
+    try:
+        target = idea.draft.items.get(pk=int(request.POST.get("with", "")))
+    except ValueError, PlanItem.DoesNotExist:
+        messages.error(request, _("Choose something on a day to swap with."))
+        return _back(idea)
+    day = target.date
+    _act(request, lambda: services.replace(request.user, idea, target))
+    return _back(idea, day)
 
 
 def _time(text):

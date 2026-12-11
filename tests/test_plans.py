@@ -58,6 +58,7 @@ def stop(trip):
 def guide(listings):
     with (
         patch("apps.plans.wikivoyage.city_title", return_value="Lisbon"),
+        patch("apps.plans.wikivoyage.title_by_name", return_value=""),
         patch("apps.plans.wikivoyage.listings", return_value=listings),
         patch("apps.plans.wikivoyage.wikidata_by_name", return_value={}),
         patch("apps.plans.wikivoyage.fame", return_value={"Q1": 60}),
@@ -284,3 +285,121 @@ def test_the_gap_between_stops_follows_the_distance():
     assert builder.travel_minutes(near, close_by) == builder.GAP_MINUTES
     assert builder.travel_minutes(near, far) > builder.GAP_MINUTES
     assert builder.travel_minutes(near, far) % 5 == 0
+
+
+def saved(user, name, *, category="see", lat=38.713, lon=-9.135, must_see=False):
+    place = Place.objects.create(
+        name=name, category=category, lat=lat, lon=lon, locality="Lisbon", source="own"
+    )
+    return SavedPlace.objects.create(user=user, place=place, category=category, must_see=must_see)
+
+
+def test_every_saved_place_goes_in_before_the_guide_s_ideas(user, stop):
+    # Far from the guide's sights and from each other, they still all go in.
+    far = [saved(user, f"Far {n}", lat=38.75 + n / 100, lon=-9.2) for n in range(4)]
+    lunch = saved(user, "Our tasca", category="eat", lat=38.80, lon=-9.3)
+
+    draft = builder.build(user, stop, pace="relaxed")
+
+    for place in [*far, lunch]:
+        assert draft.items.get(saved_place=place).date is not None
+    # The free time has the guide's suggestions.
+    assert draft.items.filter(date__isnull=False, saved_place__isnull=True, slot="sight").exists()
+
+
+def test_saved_places_that_don_t_fit_are_shown_apart_and_can_be_swapped_in(
+    owner_client, user, stop
+):
+    # Relaxed is 3 sights a day for 4 days: 14 can't all fit.
+    places = [saved(user, f"Sight {n:02}", lat=38.71 + n / 1000) for n in range(14)]
+
+    draft = builder.build(user, stop, pace="relaxed")
+
+    left = draft.items.filter(date__isnull=True, saved_place__isnull=False)
+    assert left.count() == 2
+    assert set(
+        draft.items.filter(saved_place__in=places).values_list("saved_place", flat=True)
+    ) == {p.pk for p in places}
+    page = owner_client.get(reverse("plans:draft", args=[draft.pk])).content.decode()
+    assert "12 of your 14 saved places here are in the plan." in page
+    assert "Not in the plan: 2 saved places" in page
+    assert 'id="left-out"' in page
+
+    idea = left.first()
+    target = draft.items.filter(date=stop.starts_on, slot="sight").first()
+    owner_client.post(reverse("plans:item_replace", args=[draft.pk, idea.pk]), {"with": target.pk})
+
+    idea.refresh_from_db()
+    target.refresh_from_db()
+    assert idea.date == stop.starts_on and idea.starts_at is not None
+    assert target.date is None
+    # What was swapped out is now the one shown as left out.
+    page = owner_client.get(reverse("plans:draft", args=[draft.pk])).content.decode()
+    left_part = page.split('id="left-out"', 1)[1].split("More ideas", 1)[0]
+    names = [part.split("</p>", 1)[0] for part in left_part.split('class="app-plan-name">')[1:]]
+    assert target.name in names and idea.name not in names
+
+
+def test_places_the_others_on_the_trip_share_go_in_too(user, other_user, stop, trip):
+    TripMember.objects.create(trip=trip, user=other_user, role="editor")
+    theirs = saved(other_user, "Their viewpoint")
+
+    draft = builder.build(user, stop, pace="relaxed")
+
+    assert draft.items.get(saved_place=theirs).date is not None
+
+
+def test_without_a_guide_the_saved_places_still_make_a_plan(user, stop):
+    mine = saved(user, "Only mine")
+
+    with patch("apps.plans.wikivoyage.listings", return_value=[]):
+        draft = builder.build(user, stop, pace="relaxed")
+
+    assert draft.items.get(saved_place=mine).date == stop.starts_on
+
+
+def test_a_saved_place_to_eat_goes_on_the_day_near_it(user, stop):
+    for n in range(3):
+        saved(user, f"West {n}", lat=38.69 + n / 1000, lon=-9.21)
+    east = [saved(user, f"East {n}", lat=38.75 + n / 1000, lon=-9.10) for n in range(3)]
+    tasca = saved(user, "Tasca by the east", category="eat", lat=38.752, lon=-9.101)
+
+    draft = builder.build(user, stop, pace="relaxed")
+
+    east_day = draft.items.get(saved_place=east[0]).date
+    assert draft.items.get(saved_place=tasca).date == east_day
+
+
+def test_a_day_already_full_gets_no_more_sights(user, stop, trip):
+    for start, end in [(10, 12), (13, 15), (16, 19)]:
+        itinerary.add_item(
+            user, trip, date=stop.starts_on, starts_at=time(start), ends_at=time(end), title="Busy"
+        )
+    places = [saved(user, f"Sight {n}") for n in range(3)]
+
+    draft = builder.build(user, stop, pace="relaxed")
+
+    assert not draft.items.filter(date=stop.starts_on, slot="sight").exists()
+    assert all(draft.items.get(saved_place=p).date != stop.starts_on for p in places)
+
+
+def test_the_guide_is_found_by_the_city_s_name_when_the_area_has_none(user, stop):
+    with (
+        patch("apps.plans.wikivoyage.city_title", return_value=""),
+        patch("apps.plans.wikivoyage.title_by_name", return_value="Lisbon") as by_name,
+    ):
+        draft = builder.build(user, stop, pace="relaxed")
+
+    by_name.assert_called_once()
+    assert draft.source_title == "Lisbon"
+
+
+def test_no_second_lunch_when_the_day_already_has_one(user, stop, trip):
+    itinerary.add_item(
+        user, trip, date=stop.starts_on, starts_at=time(13), ends_at=time(14), title="Lunch booked"
+    )
+
+    draft = builder.build(user, stop, pace="relaxed")
+
+    slots = list(draft.items.filter(date=stop.starts_on).values_list("slot", flat=True))
+    assert "lunch" not in slots and "dinner" in slots

@@ -10,6 +10,17 @@
 
   <p class="small text-body-secondary">{% translate "Remove, swap, move or re-time anything. When it looks right, add it: the places are saved to your places and the map, and go on their days." %}</p>
 
+  {% if saved_total %}
+    <section class="app-card app-plan-saved mb-3{% if left_out %} has-left-out{% endif %}">
+      <p class="mb-1 fw-semibold">{% blocktranslate count total=saved_total with done=saved_in_plan %}{{ done }} of your {{ total }} saved place here is in the plan.{% plural %}{{ done }} of your {{ total }} saved places here are in the plan.{% endblocktranslate %}</p>
+      {% if left_out %}
+        <a class="small" href="#left-out">{% blocktranslate count count=left_out|length %}{{ count }} didn't fit: see which, and swap it in{% plural %}{{ count }} didn't fit: see which, and swap them in{% endblocktranslate %} ↓</a>
+      {% else %}
+        <p class="small text-body-secondary mb-0">{% translate "The rest of the time has suggestions near them." %}</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
   {% if draft.tips %}
     <section class="app-card app-plan-tips mb-3">
       <h2 class="h6 mb-2">{% translate "Good to know" %}</h2>
@@ -26,7 +37,7 @@
             <li class="app-card app-plan-item">
               <div class="app-plan-time">{{ item.starts_at|time:"H:i" }}<span>{{ item.ends_at|time:"H:i" }}</span></div>
               <div class="app-plan-body">
-                <p class="app-plan-slot">{{ item.get_slot_display }}{% if item.district %} · {{ item.district }}{% endif %}{% if item.saved_place_id %} · <span class="text-primary">{% translate "on your list" %}</span>{% endif %}</p>
+                <p class="app-plan-slot">{{ item.get_slot_display }}{% if item.district %} · {{ item.district }}{% endif %}{% if item.saved_place_id %} · <span class="app-plan-mine">★ {% if item.saved_place.user_id == user.pk %}{% translate "on your list" %}{% else %}{% blocktranslate with name=item.saved_place.user.display_name %}saved by {{ name }}{% endblocktranslate %}{% endif %}</span>{% endif %}</p>
                 <p class="app-plan-name">{{ item.name }}</p>
                 {% if item.why %}<p class="app-plan-why app-selectable">{{ item.why }}</p>{% endif %}
                 {% if item.details %}<p class="app-plan-details app-selectable">{{ item.details }}</p>{% endif %}
@@ -64,6 +75,24 @@
     </section>
   {% endfor %}
 
+  {% if left_out %}
+    <section class="app-plan-left-out mb-4" id="left-out" aria-labelledby="left-out-title">
+      <h2 class="h5 mb-1" id="left-out-title"><span aria-hidden="true">⚠</span> {% blocktranslate count count=left_out|length %}Not in the plan: {{ count }} saved place{% plural %}Not in the plan: {{ count }} saved places{% endblocktranslate %}</h2>
+      <p class="small mb-2">{% translate "There wasn't room for these at this pace. Add one to a day, or swap it for something in the plan." %}</p>
+      <ul class="app-plan-list">
+        {% for item in left_out %}
+          <li class="app-card app-plan-item">
+            <div class="app-plan-body">
+              <p class="app-plan-slot">{{ item.get_category_display }}{% if item.saved_place.user_id != user.pk %} · {% blocktranslate with name=item.saved_place.user.display_name %}saved by {{ name }}{% endblocktranslate %}{% endif %}</p>
+              <p class="app-plan-name">{{ item.name }}</p>
+              {% include "plans/_idea_actions.html" %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
   <h2 class="h5 mt-4">{% translate "More ideas" %}</h2>
   {% for label, group in ideas %}
     {% if group %}
@@ -77,14 +106,7 @@
                 <p class="app-plan-name">{{ item.name }}</p>
                 {% if item.why %}<p class="app-plan-why app-selectable">{{ item.why }}</p>{% endif %}
                 {% if item.details %}<p class="app-plan-details app-selectable">{{ item.details }}</p>{% endif %}
-                <form method="post" action="{% url 'plans:item_day' draft.pk item.pk %}" class="app-plan-row">
-                  {% csrf_token %}
-                  <label class="visually-hidden" for="add-{{ item.pk }}">{% translate "Day" %}</label>
-                  <select class="form-select form-select-sm" id="add-{{ item.pk }}" name="day">
-                    {% for choice in day_choices %}<option value="{{ choice.isoformat }}">{{ choice|date:"D j M" }}</option>{% endfor %}
-                  </select>
-                  <button class="btn btn-sm btn-outline-primary" type="submit">{% translate "Add to day" %}</button>
-                </form>
+                {% include "plans/_idea_actions.html" %}
               </div>
             </li>
           {% endfor %}

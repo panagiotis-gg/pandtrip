@@ -2785,3 +2785,52 @@ msgstr "Πίσω"
 
 msgid "Reviews on Google"
 msgstr "Κριτικές στο Google"
+
+msgid "Choose something on a day to swap with."
+msgstr "Διαλέξτε κάτι από μια μέρα για να το αλλάξετε."
+
+msgid "Put %(name)s instead of"
+msgstr "Βάλτε το %(name)s στη θέση του"
+
+msgid "Swap"
+msgstr "Αλλαγή"
+
+msgid "The rest of the time has suggestions near them."
+msgstr "Ο υπόλοιπος χρόνος έχει προτάσεις κοντά τους."
+
+msgid ""
+"There wasn't room for these at this pace. Add one to a day, or swap it for "
+"something in the plan."
+msgstr ""
+"Δεν χώρεσαν με αυτόν τον ρυθμό. Βάλτε ένα σε μια μέρα ή αλλάξτε το με κάτι "
+"από το πλάνο."
+
+msgid "%(count)s didn't fit: see which, and swap it in"
+msgid_plural "%(count)s didn't fit: see which, and swap them in"
+msgstr[0] "%(count)s δεν χώρεσε: δείτε ποιο και βάλτε το"
+msgstr[1] "%(count)s δεν χώρεσαν: δείτε ποια και βάλτε τα"
+
+msgid "%(done)s of your %(total)s saved place here is in the plan."
+msgid_plural "%(done)s of your %(total)s saved places here are in the plan."
+msgstr[0] ""
+"%(done)s από το %(total)s αποθηκευμένο μέρος σας εδώ είναι στο πλάνο."
+msgstr[1] ""
+"%(done)s από τα %(total)s αποθηκευμένα μέρη σας εδώ είναι στο πλάνο."
+
+msgid "Not in the plan: %(count)s saved place"
+msgid_plural "Not in the plan: %(count)s saved places"
+msgstr[0] "Εκτός πλάνου: %(count)s αποθηκευμένο μέρος"
+msgstr[1] "Εκτός πλάνου: %(count)s αποθηκευμένα μέρη"
+
+msgid ""
+"Your %(count)s saved place here goes in first; the free time gets "
+"suggestions."
+msgid_plural ""
+"Your %(count)s saved places here go in first; the free time gets "
+"suggestions."
+msgstr[0] ""
+"Το %(count)s αποθηκευμένο μέρος σας εδώ μπαίνει πρώτο· ο ελεύθερος χρόνος "
+"γεμίζει με προτάσεις."
+msgstr[1] ""
+"Τα %(count)s αποθηκευμένα μέρη σας εδώ μπαίνουν πρώτα· ο ελεύθερος χρόνος "
+"γεμίζει με προτάσεις."

@@ -12,5 +12,6 @@ urlpatterns = [
     path("<int:draft_pk>/items/<int:item_pk>/remove/", views.item_remove, name="item_remove"),
     path("<int:draft_pk>/items/<int:item_pk>/swap/", views.item_swap, name="item_swap"),
     path("<int:draft_pk>/items/<int:item_pk>/day/", views.item_day, name="item_day"),
+    path("<int:draft_pk>/items/<int:item_pk>/replace/", views.item_replace, name="item_replace"),
     path("<int:draft_pk>/items/<int:item_pk>/time/", views.item_time, name="item_time"),
 ]

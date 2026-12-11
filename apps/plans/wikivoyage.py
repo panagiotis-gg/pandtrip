@@ -83,6 +83,19 @@ def title_for(qid):
     return ((item.get("sitelinks") or {}).get("enwikivoyage") or {}).get("title", "")
 
 
+def title_by_name(name):
+    """The guide with the city's own name, such as "Lisbon", when the map's area around a spot
+    is only a district without one. "" when there's no such guide."""
+    if not name:
+        return ""
+    data = _get({"action": "query", "titles": name, "redirects": 1})
+    pages = ((data or {}).get("query") or {}).get("pages") or {}
+    page = next(iter(pages.values()), {})
+    if "missing" in page or "invalid" in page:
+        return ""
+    return page.get("title", "")
+
+
 # A Wikipedia article with the listing's name only counts if it's about something this close.
 SAME_PLACE_METRES = 3000
 

@@ -17,6 +17,7 @@
 
   <section class="app-card mb-3">
     <p class="mb-2">{% translate "Get a plan for each day here: highlights, museums, places to eat and drink, including the everyday spots locals like. The ideas come from Wikivoyage and your own saved places." %}</p>
+    {% if saved_count %}<p class="mb-2 fw-semibold"><span aria-hidden="true">★</span> {% blocktranslate count count=saved_count %}Your {{ count }} saved place here goes in first; the free time gets suggestions.{% plural %}Your {{ count }} saved places here go in first; the free time gets suggestions.{% endblocktranslate %}</p>{% endif %}
     <p class="small text-body-secondary mb-3">
       {% if by_ai %}{% translate "An AI picks a balanced mix for each day and says why." %}{% else %}{% translate "The most notable places are picked, close to each other, with food and drinks nearby." %}{% endif %}
       {% translate "Nothing changes in your plan until you review it and confirm." %}

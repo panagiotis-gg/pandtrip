@@ -117,6 +117,26 @@ def swap(actor, item):
 
 
 @transaction.atomic
+def replace(actor, idea, target):
+    """Put an idea in the place of something on a day, at its turn; that one goes back among the
+    ideas, so it shows as left out and can be swapped back."""
+    draft = idea.draft
+    _check_open(actor, draft)
+    if target.draft_id != draft.pk or target.date is None or idea.date is not None:
+        raise PlanError(_("Choose something on a day to swap with."))
+    day = target.date
+    if idea.slot != PlanItem.Slot.SIGHT and target.slot != PlanItem.Slot.SIGHT:
+        idea.slot = target.slot
+    idea.date, idea.position, idea.time_fixed = day, target.position, False
+    idea.save(update_fields=["slot", "date", "position", "time_fixed"])
+    target.date = target.starts_at = target.ends_at = None
+    target.time_fixed = False
+    target.save(update_fields=["date", "starts_at", "ends_at", "time_fixed"])
+    builder.retime(draft, day)
+    return target
+
+
+@transaction.atomic
 def set_time(actor, item, *, starts_at, ends_at):
     _check_open(actor, item.draft)
     if item.date is None:

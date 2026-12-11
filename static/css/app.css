@@ -2621,6 +2621,19 @@ html {
 .app-plan-row .form-select {
   flex: 1 1 6rem;
   width: auto;
+  /* Long place names in a choice mustn't make the card wider than the screen. */
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+.app-plan-body {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.app-plan-list > li {
+  min-width: 0;
 }
 
 .app-plan-confirm {
@@ -3926,4 +3939,29 @@ a.app-details-link::after {
 .app-reviews-button span {
   margin-right: 0.3rem;
   color: #f5a623;
+}
+
+/* A suggested plan: how many saved places made it, and the ones that didn't, set apart. */
+.app-plan-saved {
+  border-left: 4px solid var(--bs-success);
+}
+
+.app-plan-saved.has-left-out {
+  border-left-color: #f5a623;
+}
+
+.app-plan-mine {
+  font-weight: 600;
+  color: var(--bs-primary);
+}
+
+.app-plan-left-out {
+  padding: 0.9rem;
+  border: 2px solid #f5a623;
+  border-radius: 1rem;
+  background: rgb(245 166 35 / 10%);
+}
+
+.app-plan-left-out .app-card {
+  margin-bottom: 0.6rem;
 }
