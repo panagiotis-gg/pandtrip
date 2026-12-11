@@ -319,3 +319,28 @@ def test_searches_are_limited_per_person(owner_client, settings):
     assert search.call_count == 20
     assert "Too many searches" in response.content.decode()
     cache.clear()
+
+
+def test_the_list_is_in_sections_by_category(owner_client, user):
+    for name, category in [("Zoo cafe", "eat"), ("Castle", "see"), ("Art museum", "museum")]:
+        services.add_own_place(
+            user,
+            name=name,
+            category=category,
+            locality="Lisbon",
+            country="Portugal",
+            address="",
+            note="",
+            lat=38.71,
+            lon=-9.14,
+        )
+
+    page = owner_client.get(reverse("places:list")).content.decode()
+
+    # Food first, then sights, then museums, whatever the names.
+    def section(label):
+        return page.index(f'app-place-section">{label}')
+
+    assert section("Eat and drink") < page.index("Zoo cafe") < section("Sights")
+    assert section("Sights") < page.index("Castle") < section("Museums")
+    assert section("Museums") < page.index("Art museum")

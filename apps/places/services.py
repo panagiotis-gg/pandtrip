@@ -360,6 +360,20 @@ def set_status(user, saved, *, version, status):
 
 
 @transaction.atomic
+def set_shared_status(actor, saved, *, version, status):
+    """Someone on a trip marks a place another member shared with it. The trips app checks they
+    may see it; the change shows for its owner too, so the whole group knows it's been visited."""
+    if status not in (SavedPlace.Status.WANT, SavedPlace.Status.VISITED):
+        raise PlaceError(_("That status can't be chosen here."))
+    current = SavedPlace.objects.select_for_update().get(pk=saved.pk)
+    if current.version != version:
+        raise StaleEdit(_("Someone changed this in the meantime. Please check it and try again."))
+    before = snapshot(current, SAVED_FIELDS)
+    current.status = status
+    return _changed(actor, current, before)
+
+
+@transaction.atomic
 def follow_plan(saved, *, event, still_planned=False):
     """Keep a saved place's status in step with the trip plan, so nothing slips off the list.
 

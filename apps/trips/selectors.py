@@ -79,8 +79,9 @@ def in_cities(place, keys):
     return bool(locality) and any(locality in key or key in locality for key in keys)
 
 
-def shared_places(trip, *, viewer):
+def shared_places(trip, *, viewer, with_visited=False):
     """What the others on the trip saved in its cities and still want to see, once per place.
+    with_visited adds the ones already visited, last, so the group sees them ticked.
 
     Places the viewer saved too are left out: their own copy already shows. Only for people who
     share, and never their notes or tags, which stay private.
@@ -93,7 +94,10 @@ def shared_places(trip, *, viewer):
     found, seen = [], set()
     candidates = (
         SavedPlace.objects.filter(
-            user_id__in=sharing.values("user_id"), status__in=SavedPlace.OPEN_STATUSES
+            user_id__in=sharing.values("user_id"),
+            status__in=[*SavedPlace.OPEN_STATUSES, SavedPlace.Status.VISITED]
+            if with_visited
+            else SavedPlace.OPEN_STATUSES,
         )
         .select_related("place", "user")
         .order_by("-must_see", "place__name", "id")
@@ -103,12 +107,14 @@ def shared_places(trip, *, viewer):
             continue
         seen.add(saved.place_id)
         found.append(saved)
+    found.sort(key=lambda saved: saved.status == SavedPlace.Status.VISITED)
     return found
 
 
 def shared_place(user, trip, saved_pk):
     """One place someone else on the trip shares with this user, or None."""
-    return next((saved for saved in shared_places(trip, viewer=user) if saved.pk == saved_pk), None)
+    shared = shared_places(trip, viewer=user, with_visited=True)
+    return next((saved for saved in shared if saved.pk == saved_pk), None)
 
 
 def shared_with(user, saved_pk):

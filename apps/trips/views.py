@@ -19,7 +19,7 @@ from apps.core.text import search_key
 from apps.places import maplinks, ratings, wiki
 from apps.places import services as place_services
 from apps.places.models import SavedPlace
-from apps.places.selectors import saved_places_for
+from apps.places.selectors import by_category, saved_places_for
 
 from . import (
     calendar,
@@ -93,7 +93,7 @@ def trip_detail(request, pk):
     trip = selectors.trip_for(request.user, pk)
     membership = selectors.membership_of(request.user, trip)
     invite_url = None
-    if membership.is_owner:
+    if membership.can_edit:
         token = services.invite_token(request.user, trip)
         invite_url = request.build_absolute_uri(reverse("trips:join", args=[token]))
     calendar_url, webcal_url = _calendar_urls(request, membership)
@@ -104,7 +104,9 @@ def trip_detail(request, pk):
             "trip": trip,
             "membership": membership,
             "invite_url": invite_url,
-            "shared_places": selectors.shared_places(trip, viewer=request.user),
+            "shared_places": by_category(
+                selectors.shared_places(trip, viewer=request.user, with_visited=True)
+            ),
             "stops": selectors.stops_of(trip),
             "members": selectors.active_members(trip),
             "days": _plan_overview(trip),
@@ -170,7 +172,7 @@ def trip_rename(request, pk):
 @require_http_methods(["GET", "POST"])
 def trip_delete(request, pk):
     trip = selectors.trip_for(request.user, pk)
-    if not selectors.membership_of(request.user, trip).is_owner:
+    if not selectors.membership_of(request.user, trip).can_edit:
         raise PermissionDenied
     form = VersionForm(request.POST or None, initial={"version": trip.version})
     if request.method == "POST" and form.is_valid():
@@ -757,7 +759,7 @@ def invite_renew(request, pk):
 @require_POST
 def member_remove(request, pk, member_pk):
     trip = selectors.trip_for(request.user, pk)
-    if not selectors.membership_of(request.user, trip).is_owner:
+    if not selectors.membership_of(request.user, trip).can_edit:
         raise PermissionDenied
     try:
         member = services.remove_member(request.user, trip, member_pk)
@@ -870,6 +872,29 @@ def shared_place_plan(request, pk, saved_pk):
         % {"day": date_format(day, "l j"), "time": starts_at.strftime("%H:%M")},
     )
     return redirect("trips:day", pk=trip.pk, day=day.isoformat())
+
+
+@login_required
+@require_POST
+def shared_place_status(request, pk, saved_pk):
+    """Mark a place someone else shared as visited, or back to want to go, for the whole group."""
+    trip, saved = _shared_or_404(request.user, pk, saved_pk)
+    if not selectors.membership_of(request.user, trip).can_edit:
+        raise PermissionDenied
+    try:
+        version = int(request.POST.get("version", ""))
+    except ValueError:
+        version = -1
+    try:
+        saved = place_services.set_shared_status(
+            request.user, saved, version=version, status=request.POST.get("status", "")
+        )
+    except place_services.PlaceError as error:
+        messages.error(request, str(error))
+    else:
+        visited = saved.status == SavedPlace.Status.VISITED
+        messages.success(request, _("Been there") if visited else _("Not visited yet"))
+    return redirect("trips:shared_place", pk=trip.pk, saved_pk=saved.pk)
 
 
 @login_required

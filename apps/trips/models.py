@@ -117,7 +117,7 @@ class TripMember(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="trip_memberships"
     )
-    role = models.CharField(max_length=10, choices=Role, default=Role.VIEWER)
+    role = models.CharField(max_length=10, choices=Role, default=Role.EDITOR)
     joined_at = models.DateTimeField(default=timezone.now)
     # Opt-in, per person and trip: a notification each morning of the trip with the day's plan
     # and the saved places near it.

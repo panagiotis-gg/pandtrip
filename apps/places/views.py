@@ -37,13 +37,15 @@ def place_list(request):
     city = request.GET.get("city", "")
     if city not in {name for name, _count in cities}:
         city = ""
+    places = list(
+        selectors.search_saved(request.user, status=status, category=category, text=text, city=city)
+    )
     return render(
         request,
         "places/list.html",
         {
-            "places": selectors.search_saved(
-                request.user, status=status, category=category, text=text, city=city
-            ),
+            "places": places,
+            "groups": selectors.by_category(places),
             "status": status,
             "category": category,
             "text": text,

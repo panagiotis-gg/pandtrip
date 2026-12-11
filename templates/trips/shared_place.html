@@ -10,7 +10,7 @@
       <h1 class="app-title text-break">{% if saved.must_see %}<span class="app-star" aria-hidden="true">★</span> {% endif %}{{ place.display_name }}</h1>
     </div>
   </header>
-  <p class="text-body-secondary">{{ saved.get_category_display }}{% if saved.must_see %} · {% translate "must see" %}{% endif %}{% if place.locality %} · {{ place.locality }}{% endif %}</p>
+  <p class="text-body-secondary">{% if saved.status == "visited" %}✓ {% translate "Been there" %} · {% endif %}{{ saved.get_category_display }}{% if saved.must_see %} · {% translate "must see" %}{% endif %}{% if place.locality %} · {{ place.locality }}{% endif %}</p>
 
   <section class="app-card mb-3">
     {% include "places/_card.html" %}
@@ -18,6 +18,15 @@
   </section>
 
   {% if membership.can_edit %}
+    <form class="mb-3" method="post" action="{% url 'trips:shared_place_status' trip.pk saved.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="version" value="{{ saved.version }}">
+      {% if saved.status == "visited" %}
+        <button class="btn btn-outline-secondary w-100" type="submit" name="status" value="want">{% translate "Not visited yet" %}</button>
+      {% else %}
+        <button class="btn btn-success w-100" type="submit" name="status" value="visited">✓ {% translate "Mark as visited" %}</button>
+      {% endif %}
+    </form>
     <h2 class="h6">{% translate "Add to a day" %}</h2>
     <form class="d-flex gap-2 mb-3" method="post" action="{% url 'trips:shared_place_plan' trip.pk saved.pk %}">
       {% csrf_token %}

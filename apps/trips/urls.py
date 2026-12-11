@@ -20,6 +20,11 @@ urlpatterns = [
     path("<int:pk>/share-places/", views.share_places, name="share_places"),
     path("<int:pk>/places/<int:saved_pk>/", views.shared_place, name="shared_place"),
     path("<int:pk>/places/<int:saved_pk>/plan/", views.shared_place_plan, name="shared_place_plan"),
+    path(
+        "<int:pk>/places/<int:saved_pk>/status/",
+        views.shared_place_status,
+        name="shared_place_status",
+    ),
     path("<int:pk>/places/<int:saved_pk>/save/", views.shared_place_save, name="shared_place_save"),
     path("<int:pk>/cities/add/", views.stop_add, name="stop_add"),
     path("<int:pk>/cities/<int:stop_pk>/", views.stop_edit, name="stop_edit"),

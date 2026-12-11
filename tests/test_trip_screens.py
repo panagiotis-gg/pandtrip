@@ -146,12 +146,13 @@ def test_deleting_a_trip_asks_first_then_hides_it(owner_client, user, trip):
     assert not selectors.trips_for(user).exists()
 
 
-def test_an_editor_cannot_delete_the_trip(client, other_user, trip, add_member):
+def test_everyone_on_the_trip_can_delete_it(client, other_user, trip, add_member):
     add_member(other_user, TripMember.Role.EDITOR)
     client.force_login(other_user)
 
-    assert client.post(reverse("trips:delete", args=[trip.pk]), {"version": 1}).status_code == 403
-    assert "Delete trip" not in client.get(reverse("trips:detail", args=[trip.pk])).content.decode()
+    assert "Delete trip" in client.get(reverse("trips:detail", args=[trip.pk])).content.decode()
+    response = client.post(reverse("trips:delete", args=[trip.pk]), {"version": 1})
+    assert response["Location"] == reverse("trips:list")
 
 
 def test_city_names_show_in_greek_for_greek_users(owner_client, user, make_trip):

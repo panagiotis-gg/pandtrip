@@ -197,3 +197,43 @@ def test_someone_else_s_place_cannot_be_marked_visited_from_a_phone(user, friend
     cafe.refresh_from_db()
     assert cafe.status == SavedPlace.Status.WANT
     assert result[0]["status"] != "applied"
+
+
+def test_anyone_on_the_trip_marks_a_shared_place_visited(user, friend, trip):
+    cafe = own_place(friend, "Café Lisboa")
+    museum = own_place(friend, "Tile Museum")
+    museum.category = "museum"
+    museum.save()
+    me = browser(user)
+    url = reverse("trips:shared_place_status", args=[trip.pk, cafe.pk])
+
+    response = me.post(url, {"status": "visited", "version": cafe.version})
+
+    assert response["Location"] == reverse("trips:shared_place", args=[trip.pk, cafe.pk])
+    cafe.refresh_from_db()
+    assert cafe.status == SavedPlace.Status.VISITED
+    # It stays on the trip page, ticked, in its own category's section, and can be undone.
+    page = me.get(reverse("trips:detail", args=[trip.pk])).content.decode()
+    assert "Café Lisboa" in page
+    assert page.index("Eat and drink") < page.index("Café Lisboa") < page.index("Museums")
+    assert "✓ Been there" in page
+    # Not offered for the plan any more.
+    assert (
+        "Café Lisboa"
+        not in me.get(reverse("trips:day", args=[trip.pk, DAY.isoformat()])).content.decode()
+    )
+    me.post(url, {"status": "want", "version": cafe.version})
+    cafe.refresh_from_db()
+    assert cafe.status == SavedPlace.Status.WANT
+
+
+def test_marking_a_shared_place_refuses_other_statuses_and_stale_pages(user, friend, trip):
+    cafe = own_place(friend, "Café Lisboa")
+    me = browser(user)
+    url = reverse("trips:shared_place_status", args=[trip.pk, cafe.pk])
+
+    me.post(url, {"status": "dismissed", "version": cafe.version})
+    me.post(url, {"status": "visited", "version": cafe.version + 5})
+
+    cafe.refresh_from_db()
+    assert cafe.status == SavedPlace.Status.WANT

@@ -68,7 +68,12 @@
       <p class="small text-body-secondary px-1 mb-0 app-swipe-hint" data-hint-once="places-v2">{% if status == "open" %}{% translate "Swipe right to plan it, left if you're not going." %} {% endif %}{% translate "Touch and hold a place for more." %}</p>
       <button class="btn btn-link btn-sm app-select-start" type="button" data-select-start hidden>{% translate "Select" %}</button>
     </div>
-    <ul class="app-place-list" role="list" id="place-list">{% for saved in places %}<li>{% include "places/_row.html" %}<input class="app-select-box" type="checkbox" name="ids" value="{{ saved.pk }}" form="remove-many" aria-label="{% blocktranslate with name=saved.place.display_name %}Select {{ name }}{% endblocktranslate %}" tabindex="-1"></li>{% endfor %}</ul>
+    <div class="app-place-sections" id="place-list">
+      {% for label, group in groups %}
+        <h2 class="app-section-label app-place-section">{{ label }} <span class="app-count">{{ group|length }}</span></h2>
+        <ul class="app-place-list" role="list">{% for saved in group %}<li>{% include "places/_row.html" %}<input class="app-select-box" type="checkbox" name="ids" value="{{ saved.pk }}" form="remove-many" aria-label="{% blocktranslate with name=saved.place.display_name %}Select {{ name }}{% endblocktranslate %}" tabindex="-1"></li>{% endfor %}</ul>
+      {% endfor %}
+    </div>
     <form id="remove-many" class="app-select-bar" method="post" action="{% url 'places:remove_many' %}" hidden
           data-confirm-one="{% translate 'Remove this place and your notes about it? Planned stops stay on their days.' %}"
           data-confirm-many="{% translate 'Remove these {count} places and your notes about them? Planned stops stay on their days.' %}"

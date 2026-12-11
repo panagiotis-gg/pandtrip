@@ -41,11 +41,6 @@ def _require_editor(actor, trip):
         raise TripError(_("You can view this trip but not change it."))
 
 
-def _require_owner(actor, trip):
-    if not _membership(actor, trip).is_owner:
-        raise TripError(_("Only the trip's owner can do this."))
-
-
 def _locked(model, pk, version):
     """Lock the row and confirm nobody changed it since the edit started."""
     instance = model.objects.select_for_update().get(pk=pk)
@@ -111,7 +106,7 @@ def rename_trip(actor, trip, *, version, name):
 @transaction.atomic
 def delete_trip(actor, trip, *, version):
     """Kept in the database but hidden everywhere, so a mistake can be undone by an admin."""
-    _require_owner(actor, trip)
+    _require_editor(actor, trip)
     trip = _locked(Trip, trip.pk, version)
     trip.deleted_at = timezone.now()
     trip.version += 1
@@ -210,8 +205,8 @@ def _new_token():
 
 @transaction.atomic
 def invite_token(actor, trip):
-    """The trip's current invitation link, made the first time the owner asks for it."""
-    _require_owner(actor, trip)
+    """The trip's current invitation link, made the first time someone on the trip asks for it."""
+    _require_editor(actor, trip)
     trip = Trip.objects.select_for_update().get(pk=trip.pk)
     if not trip.invite_token:
         trip.invite_token = _new_token()
@@ -222,7 +217,7 @@ def invite_token(actor, trip):
 @transaction.atomic
 def renew_invite_token(actor, trip):
     """A new link; the old one stops working, for when it reached the wrong people."""
-    _require_owner(actor, trip)
+    _require_editor(actor, trip)
     trip = Trip.objects.select_for_update().get(pk=trip.pk)
     trip.invite_token = _new_token()
     trip.save(update_fields=["invite_token"])
@@ -275,7 +270,7 @@ def _end_membership(actor, member):
 
 @transaction.atomic
 def remove_member(actor, trip, member_pk):
-    _require_owner(actor, trip)
+    _require_editor(actor, trip)
     member = trip.members.filter(pk=member_pk, left_at__isnull=True).first()
     if member is None:
         raise TripError(_("That person isn't part of this trip any more."))

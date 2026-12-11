@@ -12,6 +12,8 @@
   synth.addEventListener?.("voiceschanged", () => {
     voices = synth.getVoices();
   });
+  // iPhones and iPads, including iPads that present themselves as a Mac.
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const tag = (voice) => voice.lang.toLowerCase().replace("_", "-");
   const voiceFor = (lang) => {
     if (!voices.length) voices = synth.getVoices();
@@ -76,11 +78,24 @@
         fail(button.dataset.noVoice);
         return;
       }
+      // An iPhone mutes the voice when its ring switch is on silent, without any error; asking for
+      // "playback" sound (Safari 17 and later) lets it play like a video does.
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+      } catch {
+        // Older phones: the silent switch still applies, and the check below says so.
+      }
       const parts = pieces(text.textContent);
+      let started = false;
       speaking = parts.map((part, index) => {
         const utterance = new SpeechSynthesisUtterance(part);
+        // iPhones list better voices that aren't downloaded yet, and choosing one of those plays
+        // nothing, so the iPhone picks its own voice for the language. Other phones get the voice.
         utterance.lang = voice ? voice.lang.replace("_", "-") : lang;
-        if (voice) utterance.voice = voice;
+        if (voice && !apple) utterance.voice = voice;
+        utterance.onstart = () => {
+          started = true;
+        };
         if (index === parts.length - 1) utterance.onend = reset;
         utterance.onerror = (event) => {
           // Stopping on purpose also reports an error; only a real failure says so.
@@ -93,6 +108,13 @@
       button.textContent = button.dataset.stopLabel;
       button.setAttribute("aria-pressed", "true");
       speaking.forEach((utterance) => synth.speak(utterance));
+      // Some phones neither speak nor report an error; after a few seconds the button says so.
+      setTimeout(() => {
+        if (!started && active === button) {
+          synth.cancel();
+          fail(button.dataset.failed || button.dataset.noVoice);
+        }
+      }, 4000);
     });
     button.addEventListener("app-listen-reset", reset);
   };

@@ -110,16 +110,19 @@
 
   <h2 class="h6" id="group-places">{% translate "Places from the group" %}</h2>
   {% if shared_places %}
-    <div class="app-group">
-      {% for saved in shared_places %}
-        <a class="app-link-row" href="{% url 'trips:shared_place' trip.pk saved.pk %}">
-          <span class="text-break">
-            <span class="app-row-title">{% if saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ saved.place.display_name }}</span>
-            <span class="small text-body-secondary">{{ saved.get_category_display }}{% if saved.place.locality %} · {{ saved.place.locality }}{% endif %} · {% blocktranslate with name=saved.user.display_name %}saved by {{ name }}{% endblocktranslate %}</span>
-          </span>
-        </a>
-      {% endfor %}
-    </div>
+    {% for label, group in shared_places %}
+      <h3 class="app-section-label app-place-section">{{ label }} <span class="app-count">{{ group|length }}</span></h3>
+      <div class="app-group">
+        {% for saved in group %}
+          <a class="app-link-row" href="{% url 'trips:shared_place' trip.pk saved.pk %}">
+            <span class="text-break">
+              <span class="app-row-title">{% if saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ saved.place.display_name }}</span>
+              <span class="small text-body-secondary">{% if saved.status == "visited" %}✓ {% translate "Been there" %} · {% endif %}{% if saved.place.locality %}{{ saved.place.locality }} · {% endif %}{% blocktranslate with name=saved.user.display_name %}saved by {{ name }}{% endblocktranslate %}</span>
+            </span>
+          </a>
+        {% endfor %}
+      </div>
+    {% endfor %}
   {% else %}
     <p class="small text-body-secondary px-1">{% translate "When others on the trip save places in its cities, they show here." %}</p>
   {% endif %}
@@ -210,7 +213,7 @@
         <span class="text-break">{{ member.user.display_name }}{% if member.user == user %} ({% translate "you" %}){% endif %}
           <span class="small text-body-secondary d-block">{{ member.get_role_display }}</span>
         </span>
-        {% if membership.is_owner and not member.is_owner %}
+        {% if membership.can_edit and not member.is_owner and member.user != user %}
           <form method="post" action="{% url 'trips:member_remove' trip.pk member.pk %}"
                 data-confirm="{% blocktranslate with name=member.user.display_name %}Remove {{ name }} from the trip? They won't see it any more.{% endblocktranslate %}">
             {% csrf_token %}
@@ -241,10 +244,10 @@
     </form>
   {% endif %}
 
-  {% if membership.can_edit or membership.is_owner %}
+  {% if membership.can_edit %}
     <div class="app-group">
-      {% if membership.can_edit %}<a class="app-link-row" href="{% url 'trips:rename' trip.pk %}">{% translate "Rename trip" %}</a>{% endif %}
-      {% if membership.is_owner %}<a class="app-link-row text-danger" href="{% url 'trips:delete' trip.pk %}">{% translate "Delete trip" %}</a>{% endif %}
+      <a class="app-link-row" href="{% url 'trips:rename' trip.pk %}">{% translate "Rename trip" %}</a>
+      {% if membership.can_edit %}<a class="app-link-row text-danger" href="{% url 'trips:delete' trip.pk %}">{% translate "Delete trip" %}</a>{% endif %}
     </div>
   {% endif %}
 {% endblock %}

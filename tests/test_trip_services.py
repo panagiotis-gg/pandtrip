@@ -126,13 +126,10 @@ def test_someone_outside_the_trip_cannot_change_it(other_user, trip):
         services.rename_trip(other_user, trip, version=1, name="Not allowed")
 
 
-def test_only_the_owner_can_delete_a_trip(user, other_user, trip, add_member):
+def test_anyone_on_the_trip_can_delete_it(user, other_user, trip, add_member):
     add_member(other_user, TripMember.Role.EDITOR)
 
-    with pytest.raises(services.TripError):
-        services.delete_trip(other_user, trip, version=1)
-
-    services.delete_trip(user, trip, version=1)
+    services.delete_trip(other_user, trip, version=1)
     assert not selectors.trips_for(user).exists()
 
 

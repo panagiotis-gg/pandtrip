@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404
 
 from apps.core.text import search_key
 
-from .models import SavedPlace
+from .models import Category, SavedPlace
 
 # The list's status filter. "open" is the default, because the app exists to keep those in view.
 STATUS_FILTERS = {
@@ -63,3 +63,13 @@ def cities_of(user, *, status="open"):
         key=lambda pair: (pair[0] == NO_CITY, -pair[1], pair[0]),
     )
     return cities
+
+
+def by_category(places):
+    """The places in sections by category (food, sights, museums…), in a fixed order, keeping the
+    list's own order within each: [(category label, [places])]."""
+    groups = {value: [] for value in Category.values}
+    for saved in places:
+        groups.setdefault(saved.category, []).append(saved)
+    labels = dict(Category.choices)
+    return [(labels.get(value, value), found) for value, found in groups.items() if found]

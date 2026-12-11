@@ -109,16 +109,16 @@ def test_a_deleted_trip_cannot_be_joined(owner_client, friend_client, trip, user
     assert friend_client.post(url).status_code == 404
 
 
-def test_only_the_owner_sees_and_renews_the_link(owner_client, friend_client, trip):
+def test_everyone_on_the_trip_sees_and_renews_the_link(owner_client, friend_client, trip):
     url = link_of(owner_client, trip)
     friend_client.post(url)
     token = trip.invite_token
 
     page = friend_client.get(reverse("trips:detail", args=[trip.pk])).content.decode()
-    assert token not in page
-    assert friend_client.post(reverse("trips:invite_renew", args=[trip.pk])).status_code == 403
+    assert token in page
+    friend_client.post(reverse("trips:invite_renew", args=[trip.pk]))
     trip.refresh_from_db()
-    assert trip.invite_token == token
+    assert trip.invite_token != token
 
 
 def test_a_member_sees_and_changes_the_whole_plan(
@@ -169,19 +169,23 @@ def test_the_owner_removes_someone_and_they_lose_access(
     assert snapshot.build(other_user)["trips"] == []
 
 
-def test_the_owner_cannot_be_removed_and_others_cannot_remove(
+def test_the_owner_cannot_be_removed_but_members_remove_others(
     owner_client, friend_client, trip, user
 ):
     friend_client.post(link_of(owner_client, trip))
     owner = TripMember.objects.get(user=user)
-
-    assert (
-        friend_client.post(reverse("trips:member_remove", args=[trip.pk, owner.pk])).status_code
-        == 403
+    third = TripMember.objects.create(
+        trip=trip, user=make_user("Third"), role=TripMember.Role.EDITOR
     )
+
+    friend_client.post(reverse("trips:member_remove", args=[trip.pk, owner.pk]))
     owner_client.post(reverse("trips:member_remove", args=[trip.pk, owner.pk]))
     owner.refresh_from_db()
     assert owner.left_at is None
+
+    friend_client.post(reverse("trips:member_remove", args=[trip.pk, third.pk]))
+    third.refresh_from_db()
+    assert third.left_at is not None
 
 
 def test_a_member_leaves_and_can_join_again(owner_client, friend_client, trip, other_user):
