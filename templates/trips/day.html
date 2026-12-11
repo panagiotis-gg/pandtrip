@@ -149,8 +149,8 @@
 
   {% if suggestions %}
     <h2 class="h6" id="suggestions">{% if items %}{% translate "Saved places near this day's stops" %}{% else %}{% translate "Saved places in this city" %}{% endif %}</h2>
-    {% for label, group in suggestions %}
-    <h3 class="app-section-label app-place-section">{{ label }} <span class="app-count">{{ group|length }}</span></h3>
+    {% for category, label, group in suggestions %}
+    <h3 class="app-place-section" data-category="{{ category }}"><span class="app-place-section-name">{{ label }}</span> <span class="app-count">{{ group|length }}</span></h3>
     <div class="app-group">
       {% for suggestion in group %}
         <div class="app-result">

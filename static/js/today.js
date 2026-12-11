@@ -402,15 +402,19 @@
                 el(
                   "div",
                   { class: "text-break" },
-                  el("div", { class: "app-row-title", text: `${place.must_see ? "★ " : ""}${place.name}` }),
-                  el("div", {
-                    class: "small text-body-secondary",
-                    text: [
-                      `${logic.formatDistance(metres, decimal)}, ${t[`compass_${logic.compassPoint(here, place)}`]}`,
-                      place.category_label,
-                      place.shared_by ? place.status_label : "",
-                    ].filter(Boolean).join(" · "),
-                  }),
+                  el(
+                    "a",
+                    { class: "app-row-link", href: place.url },
+                    el("div", { class: "app-row-title", text: `${place.must_see ? "★ " : ""}${place.name}` }),
+                    el("div", {
+                      class: "small text-body-secondary",
+                      text: [
+                        `${logic.formatDistance(metres, decimal)}, ${t[`compass_${logic.compassPoint(here, place)}`]}`,
+                        place.category_label,
+                        place.shared_by ? place.status_label : "",
+                      ].filter(Boolean).join(" · "),
+                    }),
+                  ),
                   link(place.directions_url, t.directions),
                 ),
                 visitButton(snapshot, place),
@@ -701,11 +705,16 @@
         el(
           "div",
           { class: "text-break" },
-          el("div", { class: "app-row-title", text: `${visited ? "✓ " : place.must_see ? "★ " : ""}${place.name}` }),
-          el("div", {
-            class: "small text-body-secondary",
-            text: [visited ? t.been_there : place.status === "scheduled" ? t.scheduled : "", place.shared_by ? place.status_label : ""].filter(Boolean).join(" · "),
-          }),
+          // Tapping the place opens its page: photo, description, Listen, notes.
+          el(
+            "a",
+            { class: "app-row-link", href: place.url },
+            el("div", { class: "app-row-title", text: `${visited ? "✓ " : place.must_see ? "★ " : ""}${place.name}` }),
+            el("div", {
+              class: "small text-body-secondary",
+              text: [visited ? t.been_there : place.status === "scheduled" ? t.scheduled : "", place.shared_by ? place.status_label : ""].filter(Boolean).join(" · "),
+            }),
+          ),
           visited ? null : link(place.directions_url, t.directions),
         ),
         visitButton(snapshot, place),
@@ -716,7 +725,13 @@
       { "aria-labelledby": "places-title" },
       el("h2", { class: "h6", id: "places-title", text: fill(t.places_here, { count: open }) }),
       groups.flatMap((group) => [
-        el("h3", { class: "app-section-label app-place-section" }, group[0].category_label, " ", el("span", { class: "app-count", text: String(group.length) })),
+        el(
+          "h3",
+          { class: "app-place-section", "data-category": CATEGORIES.includes(group[0].category) ? group[0].category : "other" },
+          el("span", { class: "app-place-section-name", text: group[0].category_label }),
+          " ",
+          el("span", { class: "app-count", text: String(group.length) }),
+        ),
         el("div", { class: "app-group" }, group.map(row)),
       ]),
     );

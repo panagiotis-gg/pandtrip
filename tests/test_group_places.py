@@ -249,7 +249,7 @@ def test_the_day_page_suggests_places_in_sections_by_category(user, friend, trip
     page = browser(user).get(reverse("trips:day", args=[trip.pk, DAY.isoformat()])).content.decode()
 
     def section(label):
-        return page.index(f'app-place-section">{label}')
+        return page.index(f'app-place-section-name">{label}')
 
     assert section("Eat and drink") < page.index("Café Lisboa") < section("Museums")
     assert section("Museums") < page.index("Tile Museum")

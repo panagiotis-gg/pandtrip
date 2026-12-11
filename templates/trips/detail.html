@@ -110,8 +110,8 @@
 
   <h2 class="h6" id="group-places">{% translate "Places from the group" %}</h2>
   {% if shared_places %}
-    {% for label, group in shared_places %}
-      <h3 class="app-section-label app-place-section">{{ label }} <span class="app-count">{{ group|length }}</span></h3>
+    {% for category, label, group in shared_places %}
+      <h3 class="app-place-section" data-category="{{ category }}"><span class="app-place-section-name">{{ label }}</span> <span class="app-count">{{ group|length }}</span></h3>
       <div class="app-group">
         {% for saved in group %}
           <a class="app-link-row" href="{% url 'trips:shared_place' trip.pk saved.pk %}">

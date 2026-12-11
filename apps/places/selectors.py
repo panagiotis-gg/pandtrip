@@ -67,9 +67,9 @@ def cities_of(user, *, status="open"):
 
 def by_category(places, *, saved=lambda entry: entry):
     """The places in sections by category (food, sights, museums…), in a fixed order, keeping the
-    list's own order within each: [(category label, [places])]."""
+    list's own order within each: [(category, its label, [places])]."""
     groups = {value: [] for value in Category.values}
     for entry in places:
         groups.setdefault(saved(entry).category, []).append(entry)
     labels = dict(Category.choices)
-    return [(labels.get(value, value), found) for value, found in groups.items() if found]
+    return [(value, labels.get(value, value), found) for value, found in groups.items() if found]

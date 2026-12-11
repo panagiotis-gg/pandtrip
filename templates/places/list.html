@@ -69,8 +69,8 @@
       <button class="btn btn-link btn-sm app-select-start" type="button" data-select-start hidden>{% translate "Select" %}</button>
     </div>
     <div class="app-place-sections" id="place-list">
-      {% for label, group in groups %}
-        <h2 class="app-section-label app-place-section">{{ label }} <span class="app-count">{{ group|length }}</span></h2>
+      {% for category, label, group in groups %}
+        <h2 class="app-place-section" data-category="{{ category }}"><span class="app-place-section-name">{{ label }}</span> <span class="app-count">{{ group|length }}</span></h2>
         <ul class="app-place-list" role="list">{% for saved in group %}<li>{% include "places/_row.html" %}<input class="app-select-box" type="checkbox" name="ids" value="{{ saved.pk }}" form="remove-many" aria-label="{% blocktranslate with name=saved.place.display_name %}Select {{ name }}{% endblocktranslate %}" tabindex="-1"></li>{% endfor %}</ul>
       {% endfor %}
     </div>

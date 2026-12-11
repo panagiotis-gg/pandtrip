@@ -339,7 +339,7 @@ def test_the_list_is_in_sections_by_category(owner_client, user):
 
     # Food first, then sights, then museums, whatever the names.
     def section(label):
-        return page.index(f'app-place-section">{label}')
+        return page.index(f'app-place-section-name">{label}')
 
     assert section("Eat and drink") < page.index("Zoo cafe") < section("Sights")
     assert section("Sights") < page.index("Castle") < section("Museums")
