@@ -380,7 +380,9 @@ def day_detail(request, pk, day):
             "legs": _legs(items),
             "modes": routing.Mode.choices,
             "warnings": itinerary.day_warnings(items),
-            "suggestions": itinerary.suggestions(choices, items, days[day])
+            "suggestions": by_category(
+                itinerary.suggestions(choices, items, days[day]), saved=lambda s: s.saved
+            )
             if membership.can_edit
             else [],
             "membership": membership,

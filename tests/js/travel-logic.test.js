@@ -104,6 +104,11 @@ test("places still to visit in the day's city, ignoring accents and case", () =>
   assert.deepEqual(found, [5, 6]);
 });
 
+test("the visited places in the city can be kept too, to show them ticked", () => {
+  assert.deepEqual(logic.placesInCities(snapshot(), ["Lisbon", "Lisboa"]).map((p) => p.id), [5, 6]);
+  assert.deepEqual(logic.placesInCities(snapshot(), ["Lisbon", "Lisboa"], true).map((p) => p.id), [5, 6, 7]);
+});
+
 test("distance and direction back to a pin", () => {
   const hotel = { lat: 38.7139, lon: -9.1334 };
   const here = { lat: 38.7105, lon: -9.1365 };

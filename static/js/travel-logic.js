@@ -228,10 +228,12 @@
   }
 
   // Saved places in the day's cities that are still to visit.
-  function placesInCities(snapshot, cities) {
+  // withVisited keeps the ones already visited too, so they can show ticked.
+  function placesInCities(snapshot, cities, withVisited = false) {
     const names = cities.map(plain).filter(Boolean);
     return (snapshot.places || []).filter((place) => {
-      if (place.status !== "want" && place.status !== "scheduled") return false;
+      const open = place.status === "want" || place.status === "scheduled";
+      if (!open && !(withVisited && place.status === "visited")) return false;
       const locality = plain(place.locality);
       return locality && names.some((name) => name.includes(locality) || locality.includes(name));
     });

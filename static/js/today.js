@@ -9,6 +9,8 @@
   const sync = window.travelSync;
   const logic = window.travelLogic;
   const t = JSON.parse(document.getElementById("today-text").textContent);
+  // The order of the place sections, the same as on the Places tab.
+  const CATEGORIES = ["eat", "see", "museum", "nature", "shop", "other"];
   const decimal = t.decimal_separator || ".";
   let chosen = null;
   let snapshotTrips = [];
@@ -411,16 +413,7 @@
                   }),
                   link(place.directions_url, t.directions),
                 ),
-                place.shared_by
-                  ? null
-                  : el("button", {
-                      class: "btn btn-sm btn-outline-primary",
-                      type: "button",
-                      text: t.visited,
-                      "aria-label": fill(t.mark_visited, { name: place.name }),
-                      onclick: () =>
-                        sync.record({ kind: "place_status", saved_id: place.id, version: place.version, status: "visited", name: place.name }),
-                    }),
+                visitButton(snapshot, place),
               ),
             ),
           )
@@ -671,40 +664,61 @@
   }
 
   // Saved places in the day's cities still waiting for a visit.
+  // Visited, or back to not yet. Places others on the trip shared can be marked by anyone who
+  // can change the trip, and the whole group sees it.
+  function visitButton(snapshot, place) {
+    if (place.shared_by) {
+      const trip = (snapshot.trips || []).find((entry) => entry.id === place.trip_id);
+      if (!trip || !trip.can_edit) return null;
+    }
+    const visited = place.status === "visited";
+    const op = { kind: "place_status", saved_id: place.id, version: place.version, status: visited ? "want" : "visited", name: place.name };
+    if (place.shared_by) op.trip_id = place.trip_id;
+    return el("button", {
+      class: `btn btn-sm ${visited ? "btn-outline-secondary" : "btn-outline-primary"}`,
+      type: "button",
+      text: visited ? t.not_yet : t.visited,
+      "aria-label": fill(visited ? t.mark_not_visited : t.mark_visited, { name: place.name }),
+      onclick: () => sync.record(op),
+    });
+  }
+
+  // The places in the day's cities, in sections by category; the visited ones stay, ticked, last.
   function placesSection(snapshot, day) {
-    const places = logic.placesInCities(snapshot, day.cities);
+    const places = logic.placesInCities(snapshot, day.cities, true);
     if (!places.length) return null;
+    const open = places.filter((place) => place.status !== "visited").length;
+    const groups = CATEGORIES.map((category) =>
+      places
+        .filter((place) => (CATEGORIES.includes(place.category) ? place.category : "other") === category)
+        .sort((a, b) => (a.status === "visited") - (b.status === "visited")),
+    ).filter((group) => group.length);
+    const row = (place) => {
+      const visited = place.status === "visited";
+      return el(
+        "div",
+        { class: `app-result${visited ? " is-visited" : ""}` },
+        el(
+          "div",
+          { class: "text-break" },
+          el("div", { class: "app-row-title", text: `${visited ? "✓ " : place.must_see ? "★ " : ""}${place.name}` }),
+          el("div", {
+            class: "small text-body-secondary",
+            text: [visited ? t.been_there : place.status === "scheduled" ? t.scheduled : "", place.shared_by ? place.status_label : ""].filter(Boolean).join(" · "),
+          }),
+          visited ? null : link(place.directions_url, t.directions),
+        ),
+        visitButton(snapshot, place),
+      );
+    };
     return el(
       "section",
       { "aria-labelledby": "places-title" },
-      el("h2", { class: "h6", id: "places-title", text: fill(t.places_here, { count: places.length }) }),
-      el(
-        "div",
-        { class: "app-group" },
-        places.map((place) =>
-          el(
-            "div",
-            { class: "app-result" },
-            el(
-              "div",
-              { class: "text-break" },
-              el("div", { class: "app-row-title", text: `${place.must_see ? "★ " : ""}${place.name}` }),
-              el("div", { class: "small text-body-secondary", text: [place.category_label, place.status === "scheduled" ? t.scheduled : "", place.shared_by ? place.status_label : ""].filter(Boolean).join(" · ") }),
-              link(place.directions_url, t.directions),
-            ),
-            place.shared_by
-              ? null
-              : el("button", {
-                  class: "btn btn-sm btn-outline-primary",
-                  type: "button",
-                  text: t.visited,
-                  "aria-label": fill(t.mark_visited, { name: place.name }),
-                  onclick: () =>
-                    sync.record({ kind: "place_status", saved_id: place.id, version: place.version, status: "visited", name: place.name }),
-                }),
-          ),
-        ),
-      ),
+      el("h2", { class: "h6", id: "places-title", text: fill(t.places_here, { count: open }) }),
+      groups.flatMap((group) => [
+        el("h3", { class: "app-section-label app-place-section" }, group[0].category_label, " ", el("span", { class: "app-count", text: String(group.length) })),
+        el("div", { class: "app-group" }, group.map(row)),
+      ]),
     );
   }
 

@@ -194,6 +194,23 @@ def _apply(user, op):
         except trip_services.StaleEdit:
             return "conflict", _item_state(item)
         return "applied", _item_state(item)
+    if kind == "place_status" and op.get("trip_id"):
+        # A place someone else on the trip shared: anyone who can change the trip marks it.
+        trip = _trip(user, op)
+        if not selectors.membership_of(user, trip).can_edit:
+            raise Rejected(_("You can view this trip but not change it."))
+        saved = selectors.shared_place(user, trip, _int(op.get("saved_id")))
+        if saved is None:
+            raise Rejected(_("This place is no longer shared with the trip."))
+        try:
+            place_services.set_shared_status(
+                user, saved, version=_int(version), status=_text(op.get("status"), 20)
+            )
+        except place_services.StaleEdit:
+            return "conflict", _saved_state(saved)
+        except place_services.PlaceError as error:
+            raise Rejected(str(error)) from error
+        return "applied", _saved_state(saved)
     if kind == "place_status":
         saved = _saved(user, op)
         try:

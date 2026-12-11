@@ -3856,3 +3856,8 @@ button.app-link-row {
   margin-left: 0.25rem;
   font-weight: 500;
 }
+
+/* A place already visited stays in Today's list, ticked and quieter. */
+.app-result.is-visited .app-row-title {
+  color: var(--bs-secondary-color);
+}

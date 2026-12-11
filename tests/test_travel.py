@@ -432,3 +432,77 @@ def test_someone_outside_the_trip_cannot_reach_its_lists(other_user, trip):
     )
 
     assert result["status"] == "rejected"
+
+
+def test_marking_a_place_the_group_shared_visited_offline(user, other_user, trip, add_member):
+    add_member(other_user, TripMember.Role.EDITOR)
+    TripMember.objects.filter(user=user).update(share_places=True)
+    saved = place_services.add_own_place(
+        user,
+        name="Café Lisboa",
+        category="eat",
+        locality="Lisbon",
+        country="Portugal",
+        address="",
+        note="Private",
+        lat=38.71,
+        lon=-9.14,
+    )
+
+    [shared] = snapshot.build(other_user)["places"]
+    assert (shared["id"], shared["version"], shared["shared_by"]) == (
+        saved.pk,
+        saved.version,
+        "Owner",
+    )
+    [result] = sync.apply_all(
+        other_user,
+        [
+            op(
+                "place_status",
+                saved_id=saved.pk,
+                version=shared["version"],
+                status="visited",
+                trip_id=trip.pk,
+            )
+        ],
+    )
+
+    assert result["status"] == "applied"
+    saved.refresh_from_db()
+    assert saved.status == SavedPlace.Status.VISITED
+    # Still on the phone, ticked, so it can be undone.
+    assert snapshot.build(other_user)["places"][0]["status"] == "visited"
+
+
+def test_a_place_not_shared_with_the_trip_cannot_be_marked(user, other_user, trip, add_member):
+    add_member(other_user, TripMember.Role.EDITOR)
+    TripMember.objects.filter(user=user).update(share_places=False)
+    saved = place_services.add_own_place(
+        user,
+        name="Café Lisboa",
+        category="eat",
+        locality="Lisbon",
+        country="Portugal",
+        address="",
+        note="",
+        lat=38.71,
+        lon=-9.14,
+    )
+
+    [result] = sync.apply_all(
+        other_user,
+        [
+            op(
+                "place_status",
+                saved_id=saved.pk,
+                version=saved.version,
+                status="visited",
+                trip_id=trip.pk,
+            )
+        ],
+    )
+
+    assert result["status"] == "rejected"
+    saved.refresh_from_db()
+    assert saved.status == SavedPlace.Status.WANT

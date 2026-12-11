@@ -2770,3 +2770,12 @@ msgstr "Δεν το επισκεφτήκαμε ακόμη"
 
 msgid "Been there"
 msgstr "Το επισκεφτήκαμε"
+
+msgid "Mark %(name)s as not visited yet"
+msgstr "Σημείωση: δεν επισκεφθήκατε ακόμη το %(name)s"
+
+msgid "This place is no longer shared with the trip."
+msgstr "Αυτό το μέρος δεν είναι πια κοινό με το ταξίδι."
+
+msgid "Not yet"
+msgstr "Όχι ακόμη"

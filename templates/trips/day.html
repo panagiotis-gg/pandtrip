@@ -149,12 +149,14 @@
 
   {% if suggestions %}
     <h2 class="h6" id="suggestions">{% if items %}{% translate "Saved places near this day's stops" %}{% else %}{% translate "Saved places in this city" %}{% endif %}</h2>
+    {% for label, group in suggestions %}
+    <h3 class="app-section-label app-place-section">{{ label }} <span class="app-count">{{ group|length }}</span></h3>
     <div class="app-group">
-      {% for suggestion in suggestions %}
+      {% for suggestion in group %}
         <div class="app-result">
           <div class="text-break">
             <div class="app-row-title">{% if suggestion.saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ suggestion.saved.place.display_name }}</div>
-            <div class="small text-body-secondary">{{ suggestion.saved.get_category_display }}{% if suggestion.saved.shared_by %} · {% blocktranslate with name=suggestion.saved.shared_by %}saved by {{ name }}{% endblocktranslate %}{% endif %}{% if suggestion.after %} · {% blocktranslate with distance=suggestion.metres|distance name=suggestion.after.display_name %}{{ distance }} from {{ name }}{% endblocktranslate %}{% endif %}</div>
+            <div class="small text-body-secondary">{% if suggestion.saved.shared_by %}{% blocktranslate with name=suggestion.saved.shared_by %}saved by {{ name }}{% endblocktranslate %}{% endif %}{% if suggestion.after %} · {% blocktranslate with distance=suggestion.metres|distance name=suggestion.after.display_name %}{{ distance }} from {{ name }}{% endblocktranslate %}{% endif %}</div>
           </div>
           <form method="post">
             {% csrf_token %}
@@ -165,6 +167,7 @@
         </div>
       {% endfor %}
     </div>
+    {% endfor %}
   {% endif %}
 
   {% if membership.can_edit %}

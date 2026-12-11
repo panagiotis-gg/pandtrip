@@ -166,12 +166,14 @@ def _saved(saved):
 
 
 def _shared(saved, trip):
-    """A place someone else on the trip saved: what it is and who saved it, without their note,
-    tags or version, since it isn't this person's to change."""
+    """A place someone else on the trip saved: what it is and who saved it, without their note
+    or tags, which stay private."""
     place = saved.place
     by = saved.user.display_name
     return {
         "id": saved.pk,
+        # Anyone on the trip may mark it visited, so the phone needs its version too.
+        "version": saved.version,
         "status": saved.status,
         "status_label": _("Saved by %(name)s") % {"name": by},
         "shared_by": by,
@@ -195,7 +197,7 @@ def _shared(saved, trip):
 def _shared_places(user, trips):
     found, seen = [], set()
     for trip in trips:
-        for saved in selectors.shared_places(trip, viewer=user):
+        for saved in selectors.shared_places(trip, viewer=user, with_visited=True):
             if saved.pk not in seen:
                 seen.add(saved.pk)
                 found.append(_shared(saved, trip))

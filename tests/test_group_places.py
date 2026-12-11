@@ -169,7 +169,8 @@ def test_the_phone_gets_shared_places_without_private_details(user, friend, trip
     entry = next(place for place in places if place["id"] == cafe.pk)
     assert entry["shared_by"] == "Other"
     assert entry["note"] == "" and entry["tags"] == []
-    assert "version" not in entry
+    # The version lets anyone on the trip mark it visited from the phone.
+    assert entry["version"] == cafe.version
     assert entry["url"] == reverse("trips:shared_place", args=[trip.pk, cafe.pk])
     # The owner's own places carry no "shared_by".
     own_place(user, "Mine")
@@ -237,3 +238,18 @@ def test_marking_a_shared_place_refuses_other_statuses_and_stale_pages(user, fri
 
     cafe.refresh_from_db()
     assert cafe.status == SavedPlace.Status.WANT
+
+
+def test_the_day_page_suggests_places_in_sections_by_category(user, friend, trip):
+    own_place(friend, "Café Lisboa")
+    museum = own_place(friend, "Tile Museum")
+    museum.category = "museum"
+    museum.save()
+
+    page = browser(user).get(reverse("trips:day", args=[trip.pk, DAY.isoformat()])).content.decode()
+
+    def section(label):
+        return page.index(f'app-place-section">{label}')
+
+    assert section("Eat and drink") < page.index("Café Lisboa") < section("Museums")
+    assert section("Museums") < page.index("Tile Museum")
