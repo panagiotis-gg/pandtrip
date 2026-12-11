@@ -73,3 +73,18 @@ def by_category(places, *, saved=lambda entry: entry):
         groups.setdefault(saved(entry).category, []).append(entry)
     labels = dict(Category.choices)
     return [(value, labels.get(value, value), found) for value, found in groups.items() if found]
+
+
+def by_city(places, *, saved=lambda entry: entry, no_city=""):
+    """The places by city, then by category within each: [(city, how many, [(category, label,
+    [places])])]. Cities in alphabetical order; places with no city last, under `no_city`."""
+    cities = {}
+    for entry in places:
+        locality = (saved(entry).place.locality or "").strip()
+        key = search_key(locality) if locality else ""
+        cities.setdefault(key, [locality, []])[1].append(entry)
+    ordered = sorted(cities.items(), key=lambda item: (item[0] == "", item[0]))
+    return [
+        (name or no_city, len(found), by_category(found, saved=saved))
+        for _key, (name, found) in ordered
+    ]

@@ -9,6 +9,7 @@
   </header>
 
   <p class="small text-body-secondary">{% translate "Remove, swap, move or re-time anything. When it looks right, add it: the places are saved to your places and the map, and go on their days." %}</p>
+  {% if has_booked %}<p class="small app-plan-booked-note"><span aria-hidden="true">📌</span> {% translate "What's already in your plan stays as it is, at its time; the suggestions go around it." %}</p>{% endif %}
 
   {% if saved_total %}
     <section class="app-card app-plan-saved mb-3{% if left_out %} has-left-out{% endif %}">
@@ -31,9 +32,18 @@
   {% for day in days %}
     <section class="mb-4" id="day-{{ day.date.isoformat }}">
       <h2 class="h6 app-plan-day">{{ day.date|date:"l j E" }}{% if day.light %} <span class="small text-body-secondary fw-normal">· {% translate "partly busy" %}</span>{% endif %}</h2>
-      {% if day.items %}
+      {% if day.entries %}
         <ol class="app-plan-list">
-          {% for item in day.items %}
+          {% for item in day.entries %}
+            {% if item.booked %}
+            <li class="app-card app-plan-item is-booked">
+              <div class="app-plan-time">{{ item.starts_at|time:"H:i" }}<span>{{ item.ends_at|time:"H:i" }}</span></div>
+              <div class="app-plan-body">
+                <p class="app-plan-slot"><span aria-hidden="true">📌</span> {% translate "Already in your plan · stays at this time" %}{% if item.is_transport %} · {{ item.get_kind_display }}{% endif %}</p>
+                <p class="app-plan-name">{{ item.display_name }}</p>
+              </div>
+            </li>
+            {% else %}
             <li class="app-card app-plan-item">
               <div class="app-plan-time">{{ item.starts_at|time:"H:i" }}<span>{{ item.ends_at|time:"H:i" }}</span></div>
               <div class="app-plan-body">
@@ -67,6 +77,7 @@
                 </details>
               </div>
             </li>
+            {% endif %}
           {% endfor %}
         </ol>
       {% else %}

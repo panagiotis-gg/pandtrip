@@ -10,6 +10,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.core import throttle
 from apps.trips import selectors as trip_selectors
+from apps.trips.models import ItineraryItem
 from apps.trips.services import TripError
 
 from . import ai, builder, services
@@ -85,13 +86,30 @@ def plan_start(request, pk, stop_pk):
     )
 
 
+def _booked(draft):
+    """What the trip's plan already has on these days: shown in place, at its time, and never
+    moved or replaced by the suggestions."""
+    stop = draft.stop
+    booked = list(
+        draft.trip.items.filter(date__range=(stop.starts_on, stop.ends_on))
+        .exclude(status=ItineraryItem.Status.SKIPPED)
+        .select_related("place")
+    )
+    for item in booked:
+        item.booked = True
+    return booked
+
+
 def _sections(draft):
     items = list(draft.items.select_related("saved_place__user"))
+    booked = _booked(draft)
     days = []
     for day in builder.days_of(draft.stop):
         planned = [item for item in items if item.date == day.date]
         planned.sort(key=lambda item: (item.starts_at or time(0), item.position))
-        days.append({"date": day.date, "light": day.light, "items": planned})
+        entries = planned + [item for item in booked if item.date == day.date]
+        entries.sort(key=lambda item: item.starts_at or time(0))
+        days.append({"date": day.date, "light": day.light, "items": planned, "entries": entries})
     ideas = {slot: [] for slot in ("sight", "eat", "drink")}
     left_out = []
     for item in sorted((item for item in items if item.date is None), key=lambda i: -i.score):
@@ -131,6 +149,7 @@ def draft_detail(request, draft_pk):
             "planned": planned,
             "left_out": left_out,
             "saved_in_plan": saved_in_plan,
+            "has_booked": any(len(day["entries"]) > len(day["items"]) for day in days),
             "saved_total": saved_in_plan + len(left_out),
         },
     )

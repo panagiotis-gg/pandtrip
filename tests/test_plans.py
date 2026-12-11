@@ -403,3 +403,46 @@ def test_no_second_lunch_when_the_day_already_has_one(user, stop, trip):
 
     slots = list(draft.items.filter(date=stop.starts_on).values_list("slot", flat=True))
     assert "lunch" not in slots and "dinner" in slots
+
+
+def test_what_is_already_booked_stays_at_its_time_and_isnt_suggested_again(
+    owner_client, user, stop, trip
+):
+    castle = saved(user, "Castle", lat=38.7139, lon=-9.1334)
+    booked = itinerary.add_item(
+        user, trip, date=stop.starts_on, starts_at=time(15), ends_at=time(16), saved_place=castle
+    )
+
+    draft = builder.build(user, stop, pace="relaxed")
+
+    # The guide's own "Castle" isn't suggested, since it's already booked.
+    assert not draft.items.filter(name="Castle").exists()
+    page = owner_client.get(reverse("plans:draft", args=[draft.pk])).content.decode()
+    assert "Already in your plan · stays at this time" in page
+    day = page.split(f'id="day-{stop.starts_on.isoformat()}"', 1)[1].split("</section>", 1)[0]
+    assert "Castle" in day and "15:00" in day
+    # Confirming leaves it as it was.
+    services.confirm(user, draft)
+    booked.refresh_from_db()
+    assert (booked.starts_at, booked.ends_at) == (time(15), time(16))
+    assert ItineraryItem.objects.filter(saved_place=castle).count() == 1
+
+
+def test_the_places_list_is_by_city_then_category(owner_client, user):
+    for name, city, category in [
+        ("Porto café", "Porto", "eat"),
+        ("Lisbon museum", "Lisbon", "museum"),
+        ("Lisbon café", "Lisbon", "eat"),
+    ]:
+        place = Place.objects.create(
+            name=name, category=category, lat=38.7, lon=-9.1, locality=city, source="own"
+        )
+        SavedPlace.objects.create(user=user, place=place, category=category)
+
+    page = owner_client.get(reverse("places:list")).content.decode()
+
+    def city(name):
+        return page.index(f'app-city-section-name">{name}')
+
+    assert city("Lisbon") < page.index("Lisbon café") < page.index("Lisbon museum") < city("Porto")
+    assert city("Porto") < page.index("Porto café")

@@ -5,7 +5,7 @@
     {% if saved.place.image_url %}<img class="app-thumb" draggable="false" src="{{ saved.place.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="app-thumb app-thumb-icon" aria-hidden="true">{{ saved.category|category_icon }}</span>{% endif %}
     <span class="text-break">
       <span class="app-row-title">{% if saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ saved.place.display_name }}</span>
-      <span class="app-row-sub">{{ saved.get_category_display }}{% if saved.place.locality %} · {{ saved.place.locality }}{% endif %}{% if saved.status == "scheduled" %} · {% translate "Scheduled" %}{% endif %}{% if not saved.place.has_location %} · {% translate "no position" %}{% endif %}</span>
+      {% if saved.place.address or saved.status == "scheduled" or not saved.place.has_location %}<span class="app-row-sub">{% if saved.place.address %}{{ saved.place.address|truncatechars:40 }}{% endif %}{% if saved.status == "scheduled" %}{% if saved.place.address %} · {% endif %}{% translate "Scheduled" %}{% endif %}{% if not saved.place.has_location %}{% if saved.place.address or saved.status == "scheduled" %} · {% endif %}{% translate "no position" %}{% endif %}</span>{% endif %}
       <span id="rating-{{ saved.pk }}" class="app-row-rating"></span>
     </span>
   </a>

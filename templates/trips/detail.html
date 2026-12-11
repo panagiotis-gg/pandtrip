@@ -110,18 +110,21 @@
 
   <h2 class="h6" id="group-places">{% translate "Places from the group" %}</h2>
   {% if shared_places %}
-    {% for category, label, group in shared_places %}
-      <h3 class="app-place-section" data-category="{{ category }}"><span class="app-place-section-name">{{ label }}</span> <span class="app-count">{{ group|length }}</span></h3>
+    {% for city_name, city_count, groups in shared_places %}
+      <h3 class="app-city-section"><span class="app-city-section-name">{{ city_name }}</span> <span class="app-count">{{ city_count }}</span></h3>
+    {% for category, label, group in groups %}
+      <h4 class="app-place-section" data-category="{{ category }}"><span class="app-place-section-name">{{ label }}</span> <span class="app-count">{{ group|length }}</span></h4>
       <div class="app-group">
         {% for saved in group %}
           <a class="app-link-row" href="{% url 'trips:shared_place' trip.pk saved.pk %}">
             <span class="text-break">
               <span class="app-row-title">{% if saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ saved.place.display_name }}</span>
-              <span class="small text-body-secondary">{% if saved.status == "visited" %}✓ {% translate "Been there" %} · {% endif %}{% if saved.place.locality %}{{ saved.place.locality }} · {% endif %}{% blocktranslate with name=saved.user.display_name %}saved by {{ name }}{% endblocktranslate %}</span>
+              <span class="small text-body-secondary">{% if saved.status == "visited" %}✓ {% translate "Been there" %} · {% endif %}{% blocktranslate with name=saved.user.display_name %}saved by {{ name }}{% endblocktranslate %}</span>
             </span>
           </a>
         {% endfor %}
       </div>
+    {% endfor %}
     {% endfor %}
   {% else %}
     <p class="small text-body-secondary px-1">{% translate "When others on the trip save places in its cities, they show here." %}</p>

@@ -19,7 +19,7 @@ from apps.core.text import search_key
 from apps.places import maplinks, ratings, wiki
 from apps.places import services as place_services
 from apps.places.models import SavedPlace
-from apps.places.selectors import by_category, saved_places_for
+from apps.places.selectors import by_category, by_city, saved_places_for
 
 from . import (
     calendar,
@@ -104,8 +104,9 @@ def trip_detail(request, pk):
             "trip": trip,
             "membership": membership,
             "invite_url": invite_url,
-            "shared_places": by_category(
-                selectors.shared_places(trip, viewer=request.user, with_visited=True)
+            "shared_places": by_city(
+                selectors.shared_places(trip, viewer=request.user, with_visited=True),
+                no_city=_("Without a city"),
             ),
             "stops": selectors.stops_of(trip),
             "members": selectors.active_members(trip),

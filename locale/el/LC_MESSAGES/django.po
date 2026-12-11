@@ -2834,3 +2834,16 @@ msgstr[0] ""
 msgstr[1] ""
 "Τα %(count)s αποθηκευμένα μέρη σας εδώ μπαίνουν πρώτα· ο ελεύθερος χρόνος "
 "γεμίζει με προτάσεις."
+
+msgid "Already in your plan · stays at this time"
+msgstr "Ήδη στο πλάνο σας · μένει σε αυτή την ώρα"
+
+msgid ""
+"What's already in your plan stays as it is, at its time; the suggestions go "
+"around it."
+msgstr ""
+"Ό,τι έχετε ήδη στο πλάνο μένει όπως είναι, στην ώρα του· οι προτάσεις "
+"μπαίνουν γύρω του."
+
+msgid "Without a city"
+msgstr "Χωρίς πόλη"

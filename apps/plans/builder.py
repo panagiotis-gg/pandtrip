@@ -244,6 +244,13 @@ def ideas_for(user, stop):
     qids = [qid for qid in qid_of.values() if qid]
     known = wikivoyage.fame(qids) if qids else {}
     ideas, taken = [], set()
+    # What the trip's plan already has isn't suggested again.
+    for item in stop.trip.items.exclude(place=None).select_related("place"):
+        for name in (item.place.name, item.place.name_el, item.place.name_en):
+            if name:
+                taken.add(search_key(name))
+        if item.place.wikidata:
+            taken.add(item.place.wikidata)
     for entry in saved:
         place = entry.place
         kind = "eat" if entry.category == Category.EAT else "sight"

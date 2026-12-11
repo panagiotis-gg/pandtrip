@@ -45,7 +45,7 @@ def place_list(request):
         "places/list.html",
         {
             "places": places,
-            "groups": selectors.by_category(places),
+            "city_groups": selectors.by_city(places, no_city=_("Without a city")),
             "status": status,
             "category": category,
             "text": text,

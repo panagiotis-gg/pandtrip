@@ -3965,3 +3965,46 @@ a.app-details-link::after {
 .app-plan-left-out .app-card {
   margin-bottom: 0.6rem;
 }
+
+/* Places by city, then by category: the city heading stands above its categories. */
+.app-city-section {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin: 1.75rem 0 0.25rem;
+  padding: 0 0.25rem 0.35rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+  border-bottom: 2px solid var(--bs-primary);
+}
+
+.app-city-block:first-child .app-city-section,
+h2 + .app-city-section {
+  margin-top: 0.5rem;
+}
+
+.app-city-section::before {
+  content: "📍";
+  font-size: 1.05rem;
+}
+
+.app-city-section .app-count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+}
+
+.app-city-section + .app-place-section {
+  margin-top: 0.75rem;
+}
+
+/* Something already in the trip's plan, shown fixed among the suggestions. */
+.app-plan-item.is-booked {
+  border-left: 4px solid var(--bs-secondary-color);
+  background: var(--bs-tertiary-bg);
+}
+
+.app-plan-item.is-booked .app-plan-slot {
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
