@@ -1,6 +1,6 @@
 """Places the others on a trip saved in its cities show to everyone on it."""
 
-from datetime import date
+from datetime import date, time
 
 import pytest
 from django.test import Client
@@ -9,8 +9,10 @@ from django.urls import reverse
 from apps.places import services as place_services
 from apps.places.models import SavedPlace
 from apps.travel import snapshot
-from apps.trips import selectors
+from apps.trips import itinerary, selectors
 from apps.trips.models import ItineraryItem, TripMember
+
+from .conftest import make_user
 
 pytestmark = pytest.mark.django_db
 
@@ -253,3 +255,38 @@ def test_the_day_page_suggests_places_in_sections_by_category(user, friend, trip
 
     assert section("Eat and drink") < page.index("Café Lisboa") < section("Museums")
     assert section("Museums") < page.index("Tile Museum")
+
+
+def test_places_in_the_plan_open_their_details_for_everyone_on_the_trip(user, friend, trip):
+    TripMember.objects.filter(user=friend).update(share_places=False)
+    cafe = own_place(friend, "Café Lisboa")
+    mine = own_place(user, "Tile Museum")
+    itinerary.add_item(
+        friend, trip, date=DAY, starts_at=time(10), ends_at=time(11), saved_place=cafe
+    )
+    itinerary.add_item(user, trip, date=DAY, starts_at=time(12), ends_at=time(13), saved_place=mine)
+    me = browser(user)
+
+    page = me.get(reverse("trips:day", args=[trip.pk, DAY.isoformat()])).content.decode()
+
+    theirs = reverse("trips:shared_place", args=[trip.pk, cafe.pk])
+    day_url = reverse("trips:day", args=[trip.pk, DAY.isoformat()])
+    back = "?back=" + day_url.replace("/", "%2F")
+    assert f'href="{theirs}{back}"' in page
+    assert f'href="{reverse("places:detail", args=[mine.pk])}{back}"' in page
+    # The place's page leads back to the day it was opened from.
+    assert f'class="app-back" href="{day_url}"' in me.get(theirs + back).content.decode()
+    opened = me.get(reverse("places:detail", args=[mine.pk]) + back).content.decode()
+    assert f'class="app-back" href="{day_url}"' in opened
+    # Only this site's own pages.
+    elsewhere = me.get(theirs + "?back=//evil.example").content.decode()
+    assert "evil.example" not in elsewhere
+    # Someone who isn't on the trip doesn't see it.
+    stranger = browser(make_user("Stranger"))
+    assert stranger.get(theirs).status_code == 404
+    # Today's plan on the phone opens them too.
+    [day] = [d for d in snapshot.build(user)["trips"][0]["days"] if d["date"] == DAY.isoformat()]
+    assert [item["details_url"] for item in day["items"]] == [
+        theirs,
+        reverse("places:detail", args=[mine.pk]),
+    ]

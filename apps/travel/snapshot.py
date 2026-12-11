@@ -58,7 +58,16 @@ def _transport(item):
     }
 
 
-def _items(trip, day, items, can_edit):
+def _details_url(user, trip, saved):
+    """Where tapping a stop opens its place: the person's own page for it, or the trip's."""
+    if saved is None:
+        return None
+    if saved.user_id == user.pk:
+        return reverse("places:detail", args=[saved.pk])
+    return reverse("trips:shared_place", args=[trip.pk, saved.pk])
+
+
+def _items(user, trip, day, items, can_edit):
     itinerary.refresh_legs(items)
     warnings = itinerary.day_warnings(items)
     planned = [item for item in items if item.status != ItineraryItem.Status.SKIPPED]
@@ -97,6 +106,7 @@ def _items(trip, day, items, can_edit):
                 "leg": leg,
                 "warnings": warnings.get(item.pk, []),
                 "can_edit": can_edit,
+                "details_url": _details_url(user, trip, item.saved_place),
             }
         )
     return result
@@ -104,7 +114,7 @@ def _items(trip, day, items, can_edit):
 
 def _trip(user, trip):
     can_edit = selectors.membership_of(user, trip).can_edit
-    items = list(trip.items.select_related("place"))
+    items = list(trip.items.select_related("place", "saved_place"))
     stops = list(selectors.stops_of(trip))
     journal = {entry.date: entry.text for entry in trip.journal.all()}
     days = []
@@ -116,7 +126,7 @@ def _trip(user, trip):
                 "cities": [city.display_name for city in cities],
                 "weather": weather.day_spot(cities, stops, todays),
                 "journal": journal.get(day, ""),
-                "items": _items(trip, day, todays, can_edit),
+                "items": _items(user, trip, day, todays, can_edit),
             }
         )
     return {

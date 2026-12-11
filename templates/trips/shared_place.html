@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% load i18n static %}
+{% load i18n lookup static %}
 {% block title %}{{ place.display_name }}{% endblock %}
 {% block extra_head %}<script src="{% static 'js/listen.js' %}" defer></script>{% endblock %}
 {% block content %}
-  <a class="app-back" href="{% url 'trips:detail' trip.pk %}#group-places"><span>{{ trip.name }}</span></a>
+  {% back_from request as back %}
+  {% if back %}<a class="app-back" href="{{ back }}"><span>{% translate "Back" %}</span></a>{% else %}<a class="app-back" href="{% url 'trips:detail' trip.pk %}#group-places"><span>{{ trip.name }}</span></a>{% endif %}
   <header class="app-title-bar">
     <div>
       <p class="app-eyebrow mb-1">{% blocktranslate with name=saved.user.display_name %}Saved by {{ name }}{% endblocktranslate %}</p>

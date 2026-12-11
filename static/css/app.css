@@ -3910,3 +3910,14 @@ h2 + .app-place-section {
 .app-result.is-visited .app-row-title {
   color: var(--bs-secondary-color);
 }
+
+/* A place's name that opens its details. */
+a.app-details-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.app-details-link::after {
+  content: " ›";
+  color: var(--bs-secondary-color);
+}

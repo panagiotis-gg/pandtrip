@@ -260,7 +260,10 @@
       el(
         "div",
         { class: "app-plan-body text-break" },
-        el("span", { class: "app-row-title", text: item.name }),
+        // Tapping the name opens the place's page: photo, description, Listen.
+        item.details_url
+          ? el("a", { class: "app-row-title app-details-link", href: `${item.details_url}?back=/today/`, text: item.name })
+          : el("span", { class: "app-row-title", text: item.name }),
         place && place.locality ? el("span", { class: "small text-body-secondary d-block", text: place.locality }) : null,
         skipped ? el("span", { class: "small text-body-secondary d-block", text: t.skipped }) : null,
         item.note ? el("span", { class: "small d-block", text: item.note }) : null,
@@ -404,7 +407,7 @@
                   { class: "text-break" },
                   el(
                     "a",
-                    { class: "app-row-link", href: place.url },
+                    { class: "app-row-link", href: `${place.url}?back=/today/` },
                     el("div", { class: "app-row-title", text: `${place.must_see ? "★ " : ""}${place.name}` }),
                     el("div", {
                       class: "small text-body-secondary",
@@ -708,7 +711,7 @@
           // Tapping the place opens its page: photo, description, Listen, notes.
           el(
             "a",
-            { class: "app-row-link", href: place.url },
+            { class: "app-row-link", href: `${place.url}?back=/today/` },
             el("div", { class: "app-row-title", text: `${visited ? "✓ " : place.must_see ? "★ " : ""}${place.name}` }),
             el("div", {
               class: "small text-body-secondary",

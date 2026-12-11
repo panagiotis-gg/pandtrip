@@ -72,7 +72,7 @@
               <div class="app-swipe-front">
                 <div class="app-plan-time">{{ item.starts_at|time:"H:i" }}<span>{{ item.ends_at|time:"H:i" }}</span></div>
                 <div class="app-plan-body text-break">
-                  {% if membership.can_edit %}<a class="app-row-title" href="{% url 'trips:item_edit' trip.pk item.pk %}">{{ item.display_name }}</a>{% else %}<span class="app-row-title">{{ item.display_name }}</span>{% endif %}
+                  {% if item.saved_place %}<a class="app-row-title app-details-link" href="{% place_url item.saved_place user trip request.path %}">{{ item.display_name }}</a>{% elif membership.can_edit %}<a class="app-row-title" href="{% url 'trips:item_edit' trip.pk item.pk %}">{{ item.display_name }}</a>{% else %}<span class="app-row-title">{{ item.display_name }}</span>{% endif %}
                   {% if item.place %}<span class="app-row-sub">{{ item.place.locality }}{% if item.place.opening_hours %} · {{ item.place.opening_hours|truncatechars:40 }}{% endif %}</span>{% endif %}
                   {% if item.note %}<span class="small d-block">{{ item.note }}</span>{% endif %}
                   {% for warning in item_warnings %}<span class="app-warning" role="note"><span aria-hidden="true">⚠</span> {{ warning }}</span>{% endfor %}
@@ -155,7 +155,7 @@
       {% for suggestion in group %}
         <div class="app-result">
           <div class="text-break">
-            <div class="app-row-title">{% if suggestion.saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ suggestion.saved.place.display_name }}</div>
+            <a class="app-row-title app-details-link" href="{% place_url suggestion.saved user trip request.path %}">{% if suggestion.saved.must_see %}<span class="app-star" aria-hidden="true">★</span> <span class="visually-hidden">{% translate "must see" %}:</span>{% endif %}{{ suggestion.saved.place.display_name }}</a>
             <div class="small text-body-secondary">{% if suggestion.saved.shared_by %}{% blocktranslate with name=suggestion.saved.shared_by %}saved by {{ name }}{% endblocktranslate %}{% endif %}{% if suggestion.after %} · {% blocktranslate with distance=suggestion.metres|distance name=suggestion.after.display_name %}{{ distance }} from {{ name }}{% endblocktranslate %}{% endif %}</div>
           </div>
           <form method="post">

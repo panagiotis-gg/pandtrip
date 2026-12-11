@@ -2779,3 +2779,6 @@ msgstr "Αυτό το μέρος δεν είναι πια κοινό με το �
 
 msgid "Not yet"
 msgstr "Όχι ακόμη"
+
+msgid "Back"
+msgstr "Πίσω"

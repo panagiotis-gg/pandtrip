@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n lookup %}
 {% block title %}{{ place.display_name }}{% endblock %}
 {% block extra_head %}{% load static %}<script src="{% static 'js/listen.js' %}" defer></script><script src="{% static 'js/position.js' %}" defer></script>{% endblock %}
 {% block content %}
-  <a class="app-back" href="{% url 'places:list' %}"><span>{% translate "Places" %}</span></a>
+  {% back_from request as back %}
+  {% if back %}<a class="app-back" href="{{ back }}"><span>{% translate "Back" %}</span></a>{% else %}<a class="app-back" href="{% url 'places:list' %}"><span>{% translate "Places" %}</span></a>{% endif %}
   {% if place.image_url %}
     <figure class="app-hero">
       <img src="{{ place.image_url }}" alt="{% blocktranslate with name=place.display_name %}Photo of {{ name }}{% endblocktranslate %}" loading="lazy" referrerpolicy="no-referrer">

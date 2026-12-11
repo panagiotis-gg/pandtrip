@@ -112,9 +112,19 @@ def shared_places(trip, *, viewer, with_visited=False):
 
 
 def shared_place(user, trip, saved_pk):
-    """One place someone else on the trip shares with this user, or None."""
+    """One place someone else on the trip shares with this user, or one they put in the trip's
+    plan, which everyone on it sees anyway; else None."""
     shared = shared_places(trip, viewer=user, with_visited=True)
-    return next((saved for saved in shared if saved.pk == saved_pk), None)
+    found = next((saved for saved in shared if saved.pk == saved_pk), None)
+    if found is None:
+        item = (
+            trip.items.filter(saved_place_id=saved_pk)
+            .exclude(saved_place__user=user)
+            .select_related("saved_place__place", "saved_place__user")
+            .first()
+        )
+        found = item.saved_place if item else None
+    return found
 
 
 def shared_with(user, saved_pk):
