@@ -11,6 +11,7 @@ urlpatterns = [
     path("add-place/", views.add_place, name="add_place"),
     path("join/<str:token>/", views.trip_join, name="join"),
     path("<int:pk>/", views.trip_detail, name="detail"),
+    path("<int:pk>/tools/", views.trip_tools, name="tools"),
     path("<int:pk>/rename/", views.trip_rename, name="rename"),
     path("<int:pk>/morning-summary/", views.morning_summary, name="morning_summary"),
     path("<int:pk>/delete/", views.trip_delete, name="delete"),

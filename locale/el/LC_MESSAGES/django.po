@@ -753,10 +753,10 @@ msgid "How far is each pin from me?"
 msgstr "Πόσο μακριά είναι κάθε πινέζα;"
 
 msgid "Keep mine"
-msgstr "Κράτα τη δική μου"
+msgstr "Κρατήστε τη δική μου"
 
 msgid "Keep theirs"
-msgstr "Κράτα την άλλη"
+msgstr "Κρατήστε την άλλη"
 
 msgid "Mark %(name)s as visited"
 msgstr "Σημείωση: επισκεφθήκατε το %(name)s"
@@ -1253,7 +1253,7 @@ msgid "A3 4126"
 msgstr "A3 4126"
 
 msgid "Add how long it takes to get there, to see when to leave"
-msgstr "Πρόσθεσε πόση ώρα θέλεις για να φτάσεις, για να δεις πότε να φύγεις"
+msgstr "Προσθέστε πόση ώρα θέλετε για να φτάσετε, για να δείτε πότε να φύγετε"
 
 msgid "Add to %(day)s"
 msgstr "Προσθήκη στην %(day)s"
@@ -1283,7 +1283,7 @@ msgid "Athens"
 msgstr "Αθήνα"
 
 msgid "Choose a flight, train, ferry or coach."
-msgstr "Διάλεξε πτήση, τρένο, πλοίο ή λεωφορείο."
+msgstr "Διαλέξτε πτήση, τρένο, πλοίο ή λεωφορείο."
 
 msgid "Close"
 msgstr "Κλείσιμο"
@@ -1298,13 +1298,13 @@ msgid "Departs"
 msgstr "Αναχώρηση"
 
 msgid "Departure, arrival, and how early to be at the airport"
-msgstr "Αναχώρηση, άφιξη και πόσο νωρίτερα να είσαι στο αεροδρόμιο"
+msgstr "Αναχώρηση, άφιξη και πόσο νωρίτερα να είστε στο αεροδρόμιο"
 
 msgid "Departure, arrival, and how early to be there"
-msgstr "Αναχώρηση, άφιξη και πόσο νωρίτερα να είσαι εκεί"
+msgstr "Αναχώρηση, άφιξη και πόσο νωρίτερα να είστε εκεί"
 
 msgid "Drag the pin to the right spot, or tap the map there."
-msgstr "Σύρε την πινέζα στο σωστό σημείο ή πάτησε εκεί στον χάρτη."
+msgstr "Σύρετε την πινέζα στο σωστό σημείο ή πατήστε εκεί στον χάρτη."
 
 msgid "Edit"
 msgstr "Επεξεργασία"
@@ -1333,7 +1333,7 @@ msgstr "Βαθμολογία Google…"
 
 msgid "It goes at the day's next free time; you can move it there."
 msgstr ""
-"Μπαίνει στην επόμενη ελεύθερη ώρα της μέρας· μπορείς να το μετακινήσεις "
+"Μπαίνει στην επόμενη ελεύθερη ώρα της μέρας· μπορείτε να το μετακινήσετε "
 "εκεί."
 
 msgid "Kind"
@@ -1367,7 +1367,7 @@ msgid "Map"
 msgstr "Χάρτης"
 
 msgid "Map of your places and pins"
-msgstr "Χάρτης με τα μέρη και τις πινέζες σου"
+msgstr "Χάρτης με τα μέρη και τις πινέζες σας"
 
 msgid "More"
 msgstr "Περισσότερα"
@@ -1403,7 +1403,8 @@ msgid "Open"
 msgstr "Άνοιγμα"
 
 msgid "Open the app once with a connection to see your places here."
-msgstr "Άνοιξε την εφαρμογή μία φορά με σύνδεση για να δεις εδώ τα μέρη σου."
+msgstr ""
+"Ανοίξτε την εφαρμογή μία φορά με σύνδεση για να δείτε εδώ τα μέρη σας."
 
 msgid "Parking"
 msgstr "Πάρκινγκ"
@@ -1424,19 +1425,19 @@ msgid ""
 "Swipe a stop right when done, left to skip it. Swipe the day sideways for "
 "the next one."
 msgstr ""
-"Σύρε μια στάση δεξιά όταν τελειώσει, αριστερά για να την παραλείψεις. Σύρε "
-"τη μέρα στο πλάι για την επόμενη."
+"Σύρετε μια στάση δεξιά όταν τελειώσει, αριστερά για να την παραλείψετε. "
+"Σύρετε τη μέρα στο πλάι για την επόμενη."
 
 msgid "Swipe right to plan it, left if you're not going."
-msgstr "Σύρε δεξιά για να το βάλεις στο πλάνο, αριστερά αν δεν θα πας."
+msgstr "Σύρετε δεξιά για να το βάλετε στο πλάνο, αριστερά αν δεν θα πάτε."
 
 msgid "Swipe right when done"
-msgstr "Σύρε δεξιά όταν τελειώσει"
+msgstr "Σύρετε δεξιά όταν τελειώσει"
 
 msgid "Tap a pin for details. Touch and hold an empty spot to add a pin."
 msgstr ""
-"Πάτησε μια πινέζα για λεπτομέρειες. Κράτα πατημένο ένα κενό σημείο για νέα "
-"πινέζα."
+"Πατήστε μια πινέζα για λεπτομέρειες. Κρατήστε πατημένο ένα κενό σημείο για "
+"νέα πινέζα."
 
 msgid "That pin is no longer there."
 msgstr "Αυτή η πινέζα δεν υπάρχει πια."
@@ -1444,7 +1445,7 @@ msgstr "Αυτή η πινέζα δεν υπάρχει πια."
 msgid ""
 "The map needs a connection. Your pins and places are still listed here."
 msgstr ""
-"Ο χάρτης θέλει σύνδεση. Οι πινέζες και τα μέρη σου φαίνονται ακόμη εδώ."
+"Ο χάρτης θέλει σύνδεση. Οι πινέζες και τα μέρη σας φαίνονται ακόμη εδώ."
 
 msgid "The map needs scripts turned on."
 msgstr "Ο χάρτης χρειάζεται ενεργά scripts."
@@ -1456,7 +1457,7 @@ msgid ""
 "The plan then shows when to be there and when to leave, and warns when a "
 "stop runs too close."
 msgstr ""
-"Το πλάνο δείχνει τότε πότε να είσαι εκεί και πότε να φύγεις, και "
+"Το πλάνο δείχνει τότε πότε να είστε εκεί και πότε να φύγετε, και "
 "προειδοποιεί όταν μια στάση πέφτει πολύ κοντά."
 
 msgid "To make it, leave %(name)s by %(time)s."
@@ -1481,16 +1482,16 @@ msgid "You'll be out of %(name)s around %(time)s."
 msgstr "Θα βγεις από %(name)s γύρω στις %(time)s."
 
 msgid "Your day"
-msgstr "Η μέρα σου"
+msgstr "Η μέρα σας"
 
 msgid "Your pin"
-msgstr "Η πινέζα σου"
+msgstr "Η πινέζα σας"
 
 msgid "arrives at"
 msgstr "φτάνει στις"
 
 msgid "be there early, minutes"
-msgstr "να είσαι νωρίτερα, λεπτά"
+msgstr "να είστε νωρίτερα, λεπτά"
 
 msgid "day %(day)s of %(days)s"
 msgstr "μέρα %(day)s από %(days)s"
@@ -1546,16 +1547,16 @@ msgid "Move it there"
 msgstr "Μετακίνηση εκεί"
 
 msgid "Nothing of yours matches."
-msgstr "Κανένα από τα δικά σου δεν ταιριάζει."
+msgstr "Κανένα από τα δικά σας δεν ταιριάζει."
 
 msgid "Or paste a Google Maps link or the numbers"
-msgstr "Ή επικόλλησε σύνδεσμο Google Maps ή τους αριθμούς"
+msgstr "Ή επικολλήστε σύνδεσμο Google Maps ή τους αριθμούς"
 
 msgid "Search the map for “%(text)s”"
 msgstr "Αναζήτηση στον χάρτη για «%(text)s»"
 
 msgid "Search your places and pins"
-msgstr "Αναζήτηση στα μέρη και τις πινέζες σου"
+msgstr "Αναζήτηση στα μέρη και τις πινέζες σας"
 
 msgid "Search, or paste a Google Maps link"
 msgstr "Αναζήτηση ή σύνδεσμος Google Maps"
@@ -1564,11 +1565,11 @@ msgid ""
 "That link couldn't be opened just now. Try again, or copy the numbers "
 "instead."
 msgstr ""
-"Ο σύνδεσμος δεν άνοιξε αυτή τη στιγμή. Δοκίμασε ξανά ή αντέγραψε τους "
+"Ο σύνδεσμος δεν άνοιξε αυτή τη στιγμή. Δοκιμάστε ξανά ή αντιγράψτε τους "
 "αριθμούς."
 
 msgid "Tip: touch and hold the map to drop a pin."
-msgstr "Συμβουλή: κράτα πατημένο τον χάρτη για να βάλεις πινέζα."
+msgstr "Συμβουλή: κρατήστε πατημένο τον χάρτη για να βάλετε πινέζα."
 
 msgid "Too many tries in a short time. Please wait a minute."
 msgstr "Πολλές προσπάθειες σε λίγο χρόνο. Περίμενε ένα λεπτό."
@@ -1577,15 +1578,15 @@ msgid ""
 "That link doesn't say where the place is. In Google Maps, open the place and"
 " use Share → Copy link, or touch and hold the spot and copy the numbers."
 msgstr ""
-"Ο σύνδεσμος δεν λέει πού είναι το μέρος. Στο Google Maps άνοιξε το μέρος και"
-" πάτησε Κοινοποίηση → Αντιγραφή συνδέσμου, ή κράτα πατημένο το σημείο και "
-"αντέγραψε τους αριθμούς."
+"Ο σύνδεσμος δεν λέει πού είναι το μέρος. Στο Google Maps ανοίξτε το μέρος "
+"και πατήστε Κοινοποίηση → Αντιγραφή συνδέσμου, ή κρατήστε πατημένο το σημείο"
+" και αντιγράψτε τους αριθμούς."
 
 msgid ""
 "Paste a Google Maps link (Share → Copy link), or the numbers that appear "
 "when you touch and hold a spot in Google Maps."
 msgstr ""
-"Επικόλλησε σύνδεσμο Google Maps (Κοινοποίηση → Αντιγραφή συνδέσμου) ή τους "
+"Επικολλήστε σύνδεσμο Google Maps (Κοινοποίηση → Αντιγραφή συνδέσμου) ή τους "
 "αριθμούς που εμφανίζονται όταν κρατάς πατημένο ένα σημείο στο Google Maps."
 
 msgid "On OpenStreetMap"
@@ -1598,10 +1599,10 @@ msgid "Nothing found on the map."
 msgstr "Δεν βρέθηκε τίποτα στον χάρτη."
 
 msgid "In your places"
-msgstr "Στα μέρη σου"
+msgstr "Στα μέρη σας"
 
 msgid "Search isn't available right now. Please try again later."
-msgstr "Η αναζήτηση δεν είναι διαθέσιμη τώρα. Δοκίμασε ξανά αργότερα."
+msgstr "Η αναζήτηση δεν είναι διαθέσιμη τώρα. Δοκιμάστε ξανά αργότερα."
 
 msgid "Saving…"
 msgstr "Αποθήκευση…"
@@ -1616,7 +1617,7 @@ msgid "Category"
 msgstr "Κατηγορία"
 
 msgid "Give the place a name."
-msgstr "Δώσε ένα όνομα στο μέρος."
+msgstr "Δώστε ένα όνομα στο μέρος."
 
 msgid "Remove %(name)s from the plan?"
 msgstr "Να αφαιρεθεί το %(name)s από το πλάνο;"
@@ -2847,3 +2848,34 @@ msgstr ""
 
 msgid "Without a city"
 msgstr "Χωρίς πόλη"
+
+msgid "Directions from your stay"
+msgstr "Οδηγίες από τη διαμονή σας"
+
+#, python-format
+msgid "How to get to %(name)s: %(mode)s. Change"
+msgstr "Πώς θα πάτε στο %(name)s: %(mode)s. Αλλαγή"
+
+msgid "People, sharing, offline maps, calendar, story"
+msgstr "Άτομα, κοινή χρήση, χάρτες εκτός σύνδεσης, ημερολόγιο, ιστορία"
+
+msgid "Settings and tools"
+msgstr "Ρυθμίσεις και εργαλεία"
+
+#, python-format
+msgid "Tight: about %(minutes)s′ to get here, %(gap)s′ planned"
+msgstr "Δεν προλαβαίνετε: θέλει ~%(minutes)s′, έχετε %(gap)s′"
+
+msgid "Trip settings and tools"
+msgstr "Ρυθμίσεις και εργαλεία ταξιδιού"
+
+msgid "Write something about today"
+msgstr "Γράψτε κάτι για σήμερα"
+
+msgid "Your places on this trip"
+msgstr "Τα μέρη σας σε αυτό το ταξίδι"
+
+msgid "%(count)s map to download"
+msgid_plural "%(count)s maps to download"
+msgstr[0] "%(count)s χάρτης για λήψη"
+msgstr[1] "%(count)s χάρτες για λήψη"

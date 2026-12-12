@@ -418,13 +418,8 @@ def day_warnings(items):
         needed = item.leg_minutes if item.leg_from_id == previous.place_id else None
         if needed is not None and needed >= NOTICEABLE_MINUTES and needed > gap:
             warnings[item.pk].append(
-                _("About %(minutes)s minutes from %(name)s (%(mode)s), but only %(gap)s planned.")
-                % {
-                    "minutes": needed,
-                    "name": previous.display_name,
-                    "mode": item.get_travel_mode_display().lower(),
-                    "gap": round(gap),
-                }
+                _("Tight: about %(minutes)s′ to get here, %(gap)s′ planned")
+                % {"minutes": needed, "gap": round(gap)}
             )
     return warnings
 

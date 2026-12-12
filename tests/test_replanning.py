@@ -413,7 +413,7 @@ def test_switching_the_summary_on_and_off_is_per_person(
 
 def test_the_switch_shows_only_when_push_is_set_up(owner_client, trip, settings):
     settings.PUSH_ENABLED = False
-    url = reverse("trips:detail", args=[trip.pk])
+    url = reverse("trips:tools", args=[trip.pk])
     assert "Morning summary" not in owner_client.get(url).content.decode()
 
     settings.PUSH_ENABLED = True

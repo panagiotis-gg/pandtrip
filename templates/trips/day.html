@@ -30,6 +30,8 @@
               {% if item.leg_minutes is not None %}{% if leg.estimated %}<span aria-hidden="true">≈ </span><span class="visually-hidden">{% translate "(estimate)" %} </span>{% endif %}{% blocktranslate count minutes=item.leg_minutes %}{{ minutes }} min{% plural %}{{ minutes }} min{% endblocktranslate %} · {{ item.leg_metres|distance }}{% endif %}
             </span>
             {% if membership.can_edit %}
+              <details class="app-fold app-leg-fold">
+              <summary class="app-leg-summary" aria-label="{% blocktranslate with name=item.display_name mode=item.get_travel_mode_display %}How to get to {{ name }}: {{ mode }}. Change{% endblocktranslate %}">{{ item.get_travel_mode_display|lower }}</summary>
               <form method="post" action="{% url 'trips:item_mode' trip.pk item.pk %}" class="app-leg-mode" data-autosubmit>
                 {% csrf_token %}
                 <input type="hidden" name="version" value="{{ item.version }}">
@@ -39,10 +41,11 @@
                 </select>
                 <button class="btn btn-sm btn-outline-secondary app-no-js" type="submit">{% translate "Change" %}</button>
               </form>
+              </details>
             {% else %}
               <span>{{ item.get_travel_mode_display }}</span>
             {% endif %}
-            <a href="{{ leg.directions }}" rel="noopener" target="_blank">{% translate "Route" %}</a>{% if leg.ride %} · <a href="{{ leg.ride }}" rel="noopener" target="_blank">Uber</a>{% endif %}
+            <a class="app-tap-link" href="{{ leg.directions }}" rel="noopener" target="_blank">{% translate "Directions" %}</a>{% if leg.ride %} · <a class="app-tap-link" href="{{ leg.ride }}" rel="noopener" target="_blank">Uber</a>{% endif %}
           </li>
         {% endif %}
 

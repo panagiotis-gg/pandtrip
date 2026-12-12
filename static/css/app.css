@@ -453,7 +453,7 @@ a.app-link-row::after {
 }
 
 .app-count {
-  font-size: 0.8em;
+  font-size: max(0.8em, 0.78rem);
   font-weight: 500;
   color: var(--bs-secondary-color);
 }
@@ -663,9 +663,10 @@ a.app-link-row::after {
   text-decoration: none;
 }
 
-.app-plan-item.is-done .app-row-title {
-  color: var(--bs-secondary-color);
-  text-decoration: line-through;
+/* A done stop fades back but stays easy to read: no line through it. */
+.app-plan-item.is-done :is(.app-row-title, .app-plan-time, .app-row-sub, .small),
+.app-stop.is-done :is(.app-row-title, .app-plan-time, .app-row-sub, .small) {
+  opacity: 0.55;
 }
 
 .app-warning,
@@ -678,10 +679,20 @@ a.app-link-row::after {
   color: #fdba74;
 }
 
+/* A time warning is a short tag, not a sentence in red. */
 .app-warning {
-  display: block;
-  margin-top: 0.25rem;
-  font-size: 0.9rem;
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.35;
+  background: #ffedd5;
+  border-radius: 0.5rem;
+}
+
+[data-bs-theme="dark"] .app-warning {
+  background: rgb(154 52 18 / 35%);
 }
 
 .app-row-end .app-warning-count {
@@ -1199,11 +1210,6 @@ a.app-row-title,
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
-}
-
-.app-stop.is-done .app-row-title {
-  color: var(--bs-secondary-color);
-  text-decoration: line-through;
 }
 
 .app-stop.is-skipped .app-plan-time {
@@ -4007,4 +4013,138 @@ h2 + .app-city-section {
 .app-plan-item.is-booked .app-plan-slot {
   color: var(--bs-body-color);
   font-weight: 600;
+}
+
+/* Links you tap on the move are at least 44px tall, as Apple asks, without looking bigger. */
+.app-tap-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.35rem;
+  margin: -0.5rem -0.35rem;
+  font-weight: 600;
+}
+
+.app-leg-links .app-tap-link,
+.app-result .app-tap-link {
+  margin-top: -0.35rem;
+  margin-bottom: -0.35rem;
+}
+
+.app-row-link {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 2.75rem;
+}
+
+/* Folding sections on Today: one tappable line with a chevron, open to see the rest. */
+.app-fold > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.app-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-fold > summary::after {
+  content: "";
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-left: auto;
+  border-right: 2px solid var(--bs-secondary-color);
+  border-bottom: 2px solid var(--bs-secondary-color);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s;
+}
+
+.app-fold[open] > summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
+.app-place-fold > summary.app-place-section {
+  min-height: 2.75rem;
+  margin: 0.4rem 0;
+  padding: 0.35rem 1rem 0.35rem 0.5rem;
+  background: var(--app-surface);
+  border-radius: 0.9rem;
+}
+
+.app-place-fold[open] > summary.app-place-section {
+  margin-bottom: 0.5rem;
+}
+
+.app-journal-fold {
+  margin: 1.25rem 0;
+  background: var(--app-surface);
+  border-radius: 0.9rem;
+}
+
+.app-fold-summary {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.6rem 1rem;
+}
+
+.app-fold-title {
+  flex: none;
+  font-weight: 700;
+}
+
+.app-fold-preview {
+  overflow: hidden;
+  font-size: 0.9rem;
+  color: var(--bs-secondary-color);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-packing-today > :not(summary) {
+  margin-right: 1rem;
+  margin-left: 1rem;
+}
+
+.app-journal-fold form {
+  margin: 0 !important;
+  padding: 0 1rem 1rem;
+  background: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-fold > summary::after {
+    transition: none;
+  }
+}
+
+/* On a day, how you get to the next stop is one tappable word; the choice opens under it. */
+.app-leg-fold {
+  display: contents;
+}
+
+.app-leg-fold > summary.app-leg-summary {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  font-weight: 600;
+  color: var(--bs-body-color);
+  background: var(--app-surface);
+  border: 1px solid var(--app-separator);
+  border-radius: 999px;
+}
+
+.app-leg-fold > summary.app-leg-summary::after {
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: 0.1rem;
+}
+
+.app-leg-fold[open] > .app-leg-mode {
+  flex-basis: 100%;
 }

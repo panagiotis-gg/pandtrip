@@ -150,7 +150,7 @@ def test_everyone_on_the_trip_can_delete_it(client, other_user, trip, add_member
     add_member(other_user, TripMember.Role.EDITOR)
     client.force_login(other_user)
 
-    assert "Delete trip" in client.get(reverse("trips:detail", args=[trip.pk])).content.decode()
+    assert "Delete trip" in client.get(reverse("trips:tools", args=[trip.pk])).content.decode()
     response = client.post(reverse("trips:delete", args=[trip.pk]), {"version": 1})
     assert response["Location"] == reverse("trips:list")
 
@@ -166,3 +166,20 @@ def test_city_names_show_in_greek_for_greek_users(owner_client, user, make_trip)
     content = owner_client.get(reverse("trips:detail", args=[trip.pk])).content.decode()
 
     assert "Αθήνα" in content
+
+
+def test_the_trip_page_keeps_the_plan_and_moves_settings_to_their_own_page(owner_client, trip):
+    page = owner_client.get(reverse("trips:detail", args=[trip.pk])).content.decode()
+    tools_url = reverse("trips:tools", args=[trip.pk])
+
+    assert tools_url in page
+    assert "Invite people" not in page and "Delete trip" not in page
+
+    tools = owner_client.get(tools_url).content.decode()
+    assert "Invite people" in tools and "Delete trip" in tools and "People" in tools
+
+
+def test_the_settings_page_is_only_for_people_on_the_trip(client, other_user, trip):
+    client.force_login(other_user)
+
+    assert client.get(reverse("trips:tools", args=[trip.pk])).status_code == 404

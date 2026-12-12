@@ -60,7 +60,7 @@
       el("p", { class: "app-empty-text", text }),
       url ? el("a", { class: "btn btn-primary app-empty-action", href: url, text: label }) : null,
     );
-  const link = (href, text) => el("a", { href, rel: "noopener", target: "_blank", text });
+  const link = (href, text) => el("a", { class: "app-tap-link", href, rel: "noopener", target: "_blank", text });
   const fill = (template, values) =>
     template.replace(/%\((\w+)\)s/g, (_match, name) => (name in values ? values[name] : ""));
 
@@ -723,22 +723,32 @@
         visitButton(snapshot, place),
       );
     };
+    // Each category folds, so the day stays on top: tap a heading to see its places.
     return el(
       "section",
       { "aria-labelledby": "places-title" },
       el("h2", { class: "h6", id: "places-title", text: fill(t.places_here, { count: open }) }),
-      groups.flatMap((group) => [
-        el(
-          "h3",
-          { class: "app-place-section", "data-category": CATEGORIES.includes(group[0].category) ? group[0].category : "other" },
-          el("span", { class: "app-place-section-name", text: group[0].category_label }),
-          " ",
-          el("span", { class: "app-count", text: String(group.length) }),
-        ),
-        el("div", { class: "app-group" }, group.map(row)),
-      ]),
+      groups.map((group) => {
+        const category = CATEGORIES.includes(group[0].category) ? group[0].category : "other";
+        return el(
+          "details",
+          { class: "app-fold app-place-fold", open: openCategories.has(category), ontoggle: (event) => (event.currentTarget.open ? openCategories.add(category) : openCategories.delete(category)) },
+          el(
+            "summary",
+            { class: "app-place-section", "data-category": category },
+            el("span", { class: "app-place-section-name", text: group[0].category_label }),
+            " ",
+            el("span", { class: "app-count", text: String(group.length) }),
+          ),
+          el("div", { class: "app-group" }, group.map(row)),
+        );
+      }),
     );
   }
+
+  // What's folded open stays open when the page redraws after a change.
+  const openCategories = new Set();
+  let journalOpen = false;
 
   // The day's journal, written on the phone and sent when there's a connection.
   function journalSection(trip, day) {
@@ -750,10 +760,17 @@
     const area = el("textarea", { rows: "3", maxlength: "4000", class: "form-control mb-2", "aria-labelledby": "journal-title", placeholder: t.journal_placeholder });
     area.value = day.journal || "";
     const saved = el("span", { class: "small text-body-secondary", role: "status" });
+    // Folded to one line until tapped: what's written so far, or an invitation to write.
+    const preview = (day.journal || "").trim();
     return el(
-      "section",
-      { "aria-labelledby": "journal-title" },
-      heading,
+      "details",
+      { class: "app-fold app-journal-fold", open: journalOpen, ontoggle: (event) => (journalOpen = event.currentTarget.open) },
+      el(
+        "summary",
+        { class: "app-fold-summary" },
+        el("span", { class: "app-fold-title", id: "journal-title", text: `📝 ${t.journal}` }),
+        el("span", { class: "app-fold-preview", text: preview ? preview.slice(0, 60) + (preview.length > 60 ? "…" : "") : t.journal_add }),
+      ),
       el(
         "form",
         {
@@ -765,7 +782,7 @@
           },
         },
         area,
-        el("div", { class: "d-flex align-items-center justify-content-between gap-2" }, saved, el("button", { class: "btn btn-sm btn-primary", type: "submit", text: t.save })),
+        el("div", { class: "d-flex align-items-center justify-content-between gap-2" }, saved, el("button", { class: "btn btn-primary", type: "submit", text: t.save })),
       ),
     );
   }
@@ -783,8 +800,8 @@
     const input = el("input", { class: "form-control", maxlength: "100", placeholder: t.something_to_take, "aria-label": t.something_to_take, autocomplete: "off" });
     const box = el(
       "details",
-      { class: "app-packing-today", ontoggle: (event) => (packingOpen = event.currentTarget.open) },
-      el("summary", {}, el("span", { class: "app-row-title", text: t.packing_list }), el("span", { class: "small text-body-secondary", text: things.length ? fill(t.packed_count, { packed, count: things.length }) : "" })),
+      { class: "app-fold app-journal-fold app-packing-today", ontoggle: (event) => (packingOpen = event.currentTarget.open) },
+      el("summary", { class: "app-fold-summary" }, el("span", { class: "app-fold-title", text: `🧳 ${t.packing_list}` }), el("span", { class: "app-fold-preview", text: things.length ? fill(t.packed_count, { packed, count: things.length }) : "" })),
       things.length
         ? el(
             "ul",

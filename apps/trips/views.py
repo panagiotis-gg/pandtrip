@@ -90,6 +90,36 @@ def trip_new(request):
 
 @login_required
 def trip_detail(request, pk):
+    """The trip's plan, its cities and the group's places; settings live on their own page."""
+    trip = selectors.trip_for(request.user, pk)
+    membership = selectors.membership_of(request.user, trip)
+    return render(
+        request,
+        "trips/detail.html",
+        {
+            "trip": trip,
+            "membership": membership,
+            "shared_places": by_city(
+                selectors.shared_places(trip, viewer=request.user, with_visited=True),
+                no_city=_("Without a city"),
+            ),
+            "stops": selectors.stops_of(trip),
+            "days": _plan_overview(trip),
+            "weather_text": weather.text(),
+            "packing_count": trip.packing.count(),
+            "packed_count": trip.packing.filter(packed=True).count(),
+            "has_phrases": bool(
+                phrases.for_trip(selectors.stops_of(trip), own_language=get_language())
+            ),
+            "add_day": min(max(timezone.localdate(), trip.starts_on), trip.ends_on),
+            "missing_maps": [stop for stop in selectors.stops_of(trip) if not stop.offline_map_at],
+        },
+    )
+
+
+@login_required
+def trip_tools(request, pk):
+    """What's set once or rarely: people, sharing, offline maps, calendar, story, summary."""
     trip = selectors.trip_for(request.user, pk)
     membership = selectors.membership_of(request.user, trip)
     invite_url = None
@@ -99,30 +129,17 @@ def trip_detail(request, pk):
     calendar_url, webcal_url = _calendar_urls(request, membership)
     return render(
         request,
-        "trips/detail.html",
+        "trips/tools.html",
         {
             "trip": trip,
             "membership": membership,
             "invite_url": invite_url,
-            "shared_places": by_city(
-                selectors.shared_places(trip, viewer=request.user, with_visited=True),
-                no_city=_("Without a city"),
-            ),
-            "stops": selectors.stops_of(trip),
             "members": selectors.active_members(trip),
-            "days": _plan_overview(trip),
-            "weather_text": weather.text(),
-            "packing_count": trip.packing.count(),
-            "packed_count": trip.packing.filter(packed=True).count(),
-            "has_phrases": bool(
-                phrases.for_trip(selectors.stops_of(trip), own_language=get_language())
-            ),
             "calendar_url": calendar_url,
             "webcal_url": webcal_url,
             "story_url": request.build_absolute_uri(reverse("trips:story", args=[trip.story_token]))
             if trip.story_token
             else None,
-            "add_day": min(max(timezone.localdate(), trip.starts_on), trip.ends_on),
             "missing_maps": [stop for stop in selectors.stops_of(trip) if not stop.offline_map_at],
             "push_enabled": settings.PUSH_ENABLED,
             "vapid_public_key": settings.VAPID_PUBLIC_KEY,
@@ -627,7 +644,7 @@ def stop_offline_map(request, pk, stop_pk):
     trip = selectors.trip_for(request.user, pk)
     stop = get_object_or_404(selectors.stops_of(trip), pk=stop_pk)
     services.mark_offline_map(request.user, stop, done=request.POST.get("done") == "1")
-    return redirect("trips:detail", pk=trip.pk)
+    return redirect(reverse("trips:tools", args=[trip.pk]) + "#offline-maps")
 
 
 @login_required
@@ -712,7 +729,7 @@ def morning_summary(request, pk):
     on = request.POST.get("on") == "1"
     services.set_morning_summary(request.user, trip, on=on)
     messages.success(request, _("Morning summary on.") if on else _("Morning summary off."))
-    return redirect("trips:detail", pk=trip.pk)
+    return redirect("trips:tools", pk=trip.pk)
 
 
 # Inviting people
@@ -755,7 +772,7 @@ def invite_renew(request, pk):
     except services.TripError as error:
         raise PermissionDenied(str(error)) from error
     messages.success(request, _("New link made. The old one doesn't work any more."))
-    return redirect(reverse("trips:detail", args=[trip.pk]) + "#people")
+    return redirect(reverse("trips:tools", args=[trip.pk]) + "#people")
 
 
 @login_required
@@ -773,7 +790,7 @@ def member_remove(request, pk, member_pk):
             request,
             _("%(name)s was removed from the trip.") % {"name": member.user.display_name},
         )
-    return redirect(reverse("trips:detail", args=[trip.pk]) + "#people")
+    return redirect(reverse("trips:tools", args=[trip.pk]) + "#people")
 
 
 @login_required
@@ -805,7 +822,7 @@ def share_places(request, pk):
         if on
         else _("Your places stay private."),
     )
-    return redirect(reverse("trips:detail", args=[trip.pk]) + "#group-places")
+    return redirect(reverse("trips:tools", args=[trip.pk]) + "#sharing")
 
 
 def _shared_or_404(user, pk, saved_pk):
@@ -1069,7 +1086,7 @@ def calendar_link(request, pk):
     services.calendar_link(request.user, trip, on=on)
     if not on:
         messages.success(request, _("The calendar link no longer works."))
-    return redirect(reverse("trips:detail", args=[trip.pk]) + "#calendar")
+    return redirect(reverse("trips:tools", args=[trip.pk]) + "#calendar")
 
 
 @never_cache
@@ -1185,7 +1202,7 @@ def story_share(request, pk):
     on = request.POST.get("on") == "1"
     services.share_story(request.user, trip, on=on)
     messages.success(request, _("Link ready to share.") if on else _("The link no longer works."))
-    return redirect(reverse("trips:detail", args=[trip.pk]) + "#story")
+    return redirect(reverse("trips:tools", args=[trip.pk]) + "#story")
 
 
 @never_cache

@@ -19,7 +19,7 @@ DAY = date(2027, 5, 2)
 
 
 def link_of(owner_client, trip):
-    page = owner_client.get(reverse("trips:detail", args=[trip.pk])).content.decode()
+    page = owner_client.get(reverse("trips:tools", args=[trip.pk])).content.decode()
     trip.refresh_from_db()
     url = reverse("trips:join", args=[trip.invite_token])
     assert url in page
@@ -42,7 +42,7 @@ def owner_client(user):
 
 
 def test_the_owner_sees_a_link_to_share(owner_client, trip):
-    page = owner_client.get(reverse("trips:detail", args=[trip.pk])).content.decode()
+    page = owner_client.get(reverse("trips:tools", args=[trip.pk])).content.decode()
 
     assert "data-share-url=" in page
     assert len(trip.__class__.objects.get(pk=trip.pk).invite_token) >= 40
@@ -114,7 +114,7 @@ def test_everyone_on_the_trip_sees_and_renews_the_link(owner_client, friend_clie
     friend_client.post(url)
     token = trip.invite_token
 
-    page = friend_client.get(reverse("trips:detail", args=[trip.pk])).content.decode()
+    page = friend_client.get(reverse("trips:tools", args=[trip.pk])).content.decode()
     assert token in page
     friend_client.post(reverse("trips:invite_renew", args=[trip.pk]))
     trip.refresh_from_db()

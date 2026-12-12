@@ -79,7 +79,7 @@ def test_switching_sharing_off_hides_them(user, friend, trip):
     browser(friend).post(reverse("trips:share_places", args=[trip.pk]), {"on": "0"})
 
     assert selectors.shared_places(trip, viewer=user) == []
-    page = browser(friend).get(reverse("trips:detail", args=[trip.pk])).content.decode()
+    page = browser(friend).get(reverse("trips:tools", args=[trip.pk])).content.decode()
     assert "Your saved places are private on this trip." in page
 
 

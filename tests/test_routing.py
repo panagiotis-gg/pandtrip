@@ -238,7 +238,7 @@ def test_slow_travel_for_the_time_planned_is_flagged_by_mode(user, trip, two_sto
     with translation.override("en"):
         warnings = itinerary.day_warnings(items)
 
-    assert "(on foot), but only 5 planned" in warnings[second.pk][0]
+    assert "to get here, 5′ planned" in warnings[second.pk][0]
 
 
 # Screens
@@ -273,7 +273,7 @@ def test_choosing_a_mode_from_the_day(owner_client, trip, two_stops):
 @pytest.mark.django_db
 def test_the_trip_page_reminds_to_download_each_city_until_done(owner_client, trip):
     stop = trip.stops.get()
-    url = reverse("trips:detail", args=[trip.pk])
+    url = reverse("trips:tools", args=[trip.pk])
     assert "Lisbon: downloaded" in owner_client.get(url).content.decode()
 
     owner_client.post(reverse("trips:stop_offline_map", args=[trip.pk, stop.pk]), {"done": "1"})
