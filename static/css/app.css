@@ -1389,7 +1389,7 @@ a.app-row-title,
 }
 
 .app-sheet.is-open,
-.app-sheet:target {
+.app-sheet:target:not(.is-closed) {
   display: block;
 }
 

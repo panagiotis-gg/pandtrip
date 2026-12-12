@@ -30,19 +30,20 @@
     for (const child of children.flat()) if (child) node.append(child);
     return node;
   };
-  const personIcon = () => {
+  const icon = (paths, className = "") => {
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("class", "app-avatar-icon");
-    for (const d of ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21a8 8 0 0 1 16 0"]) {
+    if (className) svg.setAttribute("class", className);
+    for (const d of paths) {
       const path = document.createElementNS(ns, "path");
       path.setAttribute("d", d);
       svg.append(path);
     }
     return svg;
   };
+  const personIcon = () => icon(["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21a8 8 0 0 1 16 0"], "app-avatar-icon");
   // The day's forecast, filled in when it arrives; nothing shows offline without a kept answer.
   const weatherLine = (day) => {
     const node = el("span", { class: "app-weather", hidden: true });
@@ -485,16 +486,13 @@
         el(
           "span",
           { class: "app-head-actions" },
-          trip.can_edit
-            ? el(
-                "a",
-                { class: "app-round-button", href: `${dayUrl(trip.id, day.date)}#add-sheet`, "aria-label": t.add_to_day },
-                el("span", { "aria-hidden": "true", text: "+" }),
-              )
-            : null,
           el("a", { class: "app-avatar", href: t.profile_url, "aria-label": t.profile }, personIcon()),
         ),
       ),
+      // Adding sits at the bottom right, where the thumb is, as on a day's page.
+      trip.can_edit
+        ? el("a", { class: "app-fab", href: `${dayUrl(trip.id, day.date)}#add-sheet`, "aria-label": t.add_to_day }, icon(["M12 5v14M5 12h14"]))
+        : null,
       el(
         "div",
         { class: "app-day-switch" },

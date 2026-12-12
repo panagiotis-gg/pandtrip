@@ -149,13 +149,19 @@
   let opener = null;
   function openSheet(sheet, trigger) {
     opener = trigger;
+    sheet.classList.remove("is-closed");
     sheet.classList.add("is-open");
     document.body.classList.add("has-sheet");
     const first = sheet.querySelector(".app-sheet-panel a, .app-sheet-panel button, .app-sheet-panel input");
     first?.focus({ preventScroll: true });
   }
   function closeSheets() {
-    document.querySelectorAll(".app-sheet.is-open").forEach((sheet) => sheet.classList.remove("is-open"));
+    // Also one opened by the page's #address (a link from another page): dropping the address
+    // with replaceState doesn't make the browser forget it was the target, so mark it closed.
+    document.querySelectorAll(".app-sheet.is-open, .app-sheet:target").forEach((sheet) => {
+      sheet.classList.remove("is-open");
+      sheet.classList.add("is-closed");
+    });
     document.body.classList.remove("has-sheet");
     if (window.location.hash && document.querySelector(`.app-sheet${CSS.escape(window.location.hash)}`)) {
       history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -181,8 +187,11 @@
     }
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && document.querySelector(".app-sheet.is-open")) closeSheets();
+    if (event.key === "Escape" && document.querySelector(".app-sheet.is-open, .app-sheet:target:not(.is-closed)")) closeSheets();
   });
+  // Arriving with a sheet's #address open (such as Today's + button): treat it as opened here.
+  const targeted = window.location.hash && document.querySelector(`.app-sheet${CSS.escape(window.location.hash)}`);
+  if (targeted) openSheet(targeted, null);
   // Drag a sheet's grip down to close it.
   document.querySelectorAll(".app-sheet-panel").forEach((panel) => {
     let startY = null;
